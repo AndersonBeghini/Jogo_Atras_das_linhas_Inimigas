@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/mission_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "deserto_1"
+theater = "deserto"
+index = 1
+title = "Operação Vento Seco"
+briefing = "O inimigo instalou uma antena de radar no meio do deserto. Ela vigia o corredor aéreo que nossas tropas vão usar daqui a dois dias.
+
+Seu trabalho: chegar até a antena, plantar um explosivo de tempo e sair dali antes que ela voe pelos ares.
+
+A antena fica cercada de arame farpado e tem vigias por todo lado. Há trincheiras abandonadas a oeste e dunas com vegetação a leste.
+
+O helicóptero de resgate espera no extremo norte. Ele não espera para sempre."
+time_limit_s = 480.0
+base_points = 500
+objective_type = 1
+scene_path = "res://levels/deserto_1.tscn"
