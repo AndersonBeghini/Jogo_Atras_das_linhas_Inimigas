@@ -234,3 +234,9 @@ cumprir o objetivo é o que define o sucesso.
   inventário), usando GUT ou gdUnit4.
 - Ordem de construção. Sugestão: começar com uma missão vertical completa
   jogável e depois expandir.
+
+## 9. Retorno do Marco 1 (teste do usuário, 2026-12-07)
+
+1. **Perspectiva:** a visão não deve ser de cima ("top-down" puro). O usuário lembra de uma câmera **inclinada (3/4)**: o chão visto de cima em ângulo, e paredes, bunkers, tocos e soldados mostrando a face da frente e a altura. Marco 2: redesenhar terreno, objetos e soldados em 3/4, com arte original (sem copiar telas de referência), ordenação por profundidade (quem está mais abaixo na tela fica na frente) e colisão na base dos objetos.
+2. **Mapa em F2:** uma tecla dedicada (F2) abre o mapa da área com a posição do soldado. Proposta: o jogo pausa enquanto o mapa está aberto e F2 (ou Esc) fecha. Hoje o mapa fica dentro do menu de pausa (Tab/Esc); passa a ter a própria tecla.
+3. Ainda sem resposta: dificuldade no Veterano (tempo, visão e pontaria dos inimigos, ferimentos), controles clássicos e imunidade a tiros ao rastejar fora da trincheira.
