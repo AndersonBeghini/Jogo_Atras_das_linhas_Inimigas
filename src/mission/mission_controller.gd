@@ -1,0 +1,410 @@
+class_name MissionController
+extends Node2D
+## Raiz de cada fase. Monta a fase (_build_level), cria jogador, câmera, HUD, pausa e música,
+## e decide o fim da missão com MissionOutcome.resolve.
+
+signal ended(result: int)
+
+const PLAYER_SCENE := preload("res://src/actors/player/player.tscn")
+const ENEMY_SCENE := preload("res://src/actors/enemy/soldier_enemy.tscn")
+const NEST_SCENE := preload("res://src/actors/enemy/mg_nest.tscn")
+const BUNKER_SCENE := preload("res://src/actors/enemy/bunker.tscn")
+const MINE_SCENE := preload("res://src/actors/hazards/mine.tscn")
+const WIRE_SCENE := preload("res://src/actors/hazards/barbed_wire.tscn")
+const BUSH_SCENE := preload("res://src/actors/bush.tscn")
+const TILESET := preload("res://assets/tiles/terreno_tileset.tres")
+const END_DELAY_S := 2.0
+
+@export var def: MissionDef
+## Cor ambiente (CanvasModulate). Branco = dia.
+@export var ambient := Color.WHITE
+
+var skip_parachute := false
+var player: Player
+var clock: MissionClock
+var alarm_raised := false
+var objective_done := false
+var hud: Hud
+var pause_menu: PauseMenu
+
+var _level: int = Difficulty.Level.VETERANO
+var _aborted := false
+var _extracted := false
+var _ended := false
+var _music: AudioStreamPlayer
+var _music_alarm: AudioStreamPlayer
+var _extraction: ExtractionZone
+var _enemies_root: Node2D
+
+
+# ------------------------------------------------------------ montagem (usada pelas fases)
+## Sobrescrever nas fases: cria Terreno, Insercao, Extracao, alvos, inimigos etc.
+func _build_level() -> void:
+	pass
+
+
+func make_terrain(size: Vector2i, fill: Vector2i) -> TileMapLayer:
+	var t := TileMapLayer.new()
+	t.name = "Terreno"
+	t.tile_set = TILESET
+	t.z_index = -10
+	add_child(t)
+	for y in size.y:
+		for x in size.x:
+			t.set_cell(Vector2i(x, y), 0, fill)
+	return t
+
+
+func terrain() -> TileMapLayer:
+	return get_node_or_null(^"Terreno")
+
+
+func paint(cells: Array, atlas: Vector2i) -> void:
+	var t := terrain()
+	for c in cells:
+		t.set_cell(c, 0, atlas)
+
+
+func paint_rect(r: Rect2i, atlas: Vector2i) -> void:
+	var t := terrain()
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			t.set_cell(Vector2i(x, y), 0, atlas)
+
+
+func add_marker(n: String, pos: Vector2) -> Marker2D:
+	var m := Marker2D.new()
+	m.name = n
+	m.position = pos
+	add_child(m)
+	return m
+
+
+func add_extraction(pos: Vector2) -> ExtractionZone:
+	var e := ExtractionZone.new()
+	e.name = "Extracao"
+	e.position = pos
+	add_child(e)
+	return e
+
+
+func add_objective(n: String, pos: Vector2) -> ObjectiveTarget:
+	var o := ObjectiveTarget.new()
+	o.name = n
+	o.position = pos
+	add_child(o)
+	return o
+
+
+func _enemies() -> Node2D:
+	if _enemies_root == null:
+		_enemies_root = get_node_or_null(^"Inimigos")
+		if _enemies_root == null:
+			_enemies_root = Node2D.new()
+			_enemies_root.name = "Inimigos"
+			add_child(_enemies_root)
+	return _enemies_root
+
+
+func add_enemy(pos: Vector2, facing: Vector2, mode: String = "sentry", patrol: PackedVector2Array = PackedVector2Array()) -> SoldierEnemy:
+	var e: SoldierEnemy = ENEMY_SCENE.instantiate()
+	e.position = pos
+	e.facing = facing
+	e.mode = mode
+	e.patrol_points = patrol
+	_enemies().add_child(e)
+	return e
+
+
+func add_tower(pos: Vector2, facing: Vector2) -> SoldierEnemy:
+	var s := Sprite2D.new()
+	var at := AtlasTexture.new()
+	at.atlas = load("res://assets/sprites/objetos/torre.png")
+	at.region = Rect2(0, 0, 24, 24)
+	s.texture = at
+	s.position = pos
+	s.z_index = -1
+	add_child(s)
+	var e := add_enemy(pos, facing, "tower")
+	e.z_index = 1
+	return e
+
+
+func add_nest(pos: Vector2, facing: Vector2) -> MgNest:
+	var n: MgNest = NEST_SCENE.instantiate()
+	n.position = pos
+	n.facing = facing
+	_enemies().add_child(n)
+	return n
+
+
+func add_bunker(pos: Vector2, facing: Vector2) -> Bunker:
+	var b: Bunker = BUNKER_SCENE.instantiate()
+	b.position = pos
+	b.facing = facing
+	_enemies().add_child(b)
+	return b
+
+
+func add_mine(pos: Vector2) -> Mine:
+	var m: Mine = MINE_SCENE.instantiate()
+	m.position = pos
+	add_child(m)
+	return m
+
+
+func add_wire(pos: Vector2, size: Vector2) -> BarbedWire:
+	var w: BarbedWire = WIRE_SCENE.instantiate()
+	w.position = pos
+	w.size = size
+	add_child(w)
+	return w
+
+
+func add_bush(pos: Vector2, variant: int = -1) -> Bush:
+	var b: Bush = BUSH_SCENE.instantiate()
+	b.position = pos
+	b.variant = variant if variant >= 0 else randi() % 3
+	add_child(b)
+	return b
+
+
+func add_sign(pos: Vector2, text: String) -> Node2D:
+	var n := Node2D.new()
+	n.position = pos
+	var s := Sprite2D.new()
+	s.texture = load("res://assets/sprites/objetos/placa.png")
+	n.add_child(s)
+	var l := Tema.label(text, 16)
+	l.position = Vector2(-120, -44)
+	l.size = Vector2(240, 30)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD
+	l.add_theme_font_override("font", Tema.FONT)
+	n.add_child(l)
+	n.z_index = 4
+	add_child(n)
+	return n
+
+
+func spawn_pod(kit: int, pos: Vector2, animate: bool = true) -> SupplyPod:
+	var p := SupplyPod.new()
+	p.kit = kit
+	p.animate_drop = animate
+	p.position = pos
+	add_child(p)
+	p.picked.connect(func(k): if hud: hud.show_message("Cápsula: " + PodKit.description(k)))
+	return p
+
+
+# ------------------------------------------------------------ ciclo da missão
+func _ready() -> void:
+	_build_level()
+	if get_tree().get_first_node_in_group("noise_bus") == null:
+		var bus := NoiseBus.new()
+		bus.name = "NoiseBus"
+		add_child(bus)
+	var g := get_node_or_null(^"/root/Game")
+	if g and g.current:
+		_level = g.current.level
+	clock = MissionClock.new(Difficulty.time_limit(def.time_limit_s, _level) if def.time_limit_s > 0.0 else 0.0)
+	if ambient != Color.WHITE:
+		var cm := CanvasModulate.new()
+		cm.color = ambient
+		add_child(cm)
+	_spawn_player(g)
+	_setup_enemies()
+	for o in get_tree().get_nodes_in_group("objective"):
+		o.destroyed.connect(_on_objective_destroyed)
+	_extraction = get_node_or_null(^"Extracao")
+	if _extraction:
+		_extraction.extracted.connect(func(): _extracted = true)
+	if g:
+		for pod in g.pod_plan:
+			var drift := Vector2.from_angle(randf() * TAU) * randf() * PodKit.DRIFT_PX
+			spawn_pod(pod["kit"], pod["pos"] + drift)
+	hud = Hud.new()
+	hud.controller = self
+	add_child(hud)
+	pause_menu = PauseMenu.new()
+	pause_menu.controller = self
+	add_child(pause_menu)
+	_setup_music()
+	Input.joy_connection_changed.connect(_on_joy_changed)
+	if skip_parachute:
+		clock.running = true
+	else:
+		_parachute()
+
+
+func _spawn_player(g: Node) -> void:
+	player = PLAYER_SCENE.instantiate()
+	player.level = _level
+	player.wounds = WoundState.new(Difficulty.hits_to_die(_level))
+	var lo: Loadout = g.loadout if g and g.loadout else Loadout.default_for(Difficulty.carry_capacity(_level))
+	player.inventory = lo.to_inventory()
+	var start: Vector2 = get_node(^"Insercao").position
+	if g and g.drop_point != Vector2.INF:
+		start = g.drop_point
+	player.position = start
+	add_child(player)
+	var cam := ShakeCamera.new()
+	var t := terrain()
+	if t:
+		var r := t.get_used_rect()
+		cam.limit_left = r.position.x * 16
+		cam.limit_top = r.position.y * 16
+		cam.limit_right = r.end.x * 16
+		cam.limit_bottom = r.end.y * 16 + 24  # espaço para a barra do HUD
+	player.add_child(cam)
+	cam.make_current.call_deferred()
+
+
+func _setup_enemies() -> void:
+	for n in get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("destructible"):
+		if "level" in n:
+			n.level = _level
+		if n.has_signal("alarm_raised") and not n.alarm_raised.is_connected(_on_alarm):
+			n.alarm_raised.connect(_on_alarm)
+
+
+func _parachute() -> void:
+	player.controls_enabled = false
+	var chute := Sprite2D.new()
+	chute.texture = load("res://assets/sprites/objetos/paraquedas.png")
+	chute.z_index = 8
+	player.add_child(chute)
+	var drift := Vector2.from_angle(randf() * TAU) * randf() * 32.0
+	var target := player.position + drift
+	player.scale = Vector2(1.8, 1.8)
+	chute.position = Vector2(0, -10)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(player, "position", target, 3.0)
+	tw.tween_property(player, "scale", Vector2.ONE, 3.0).set_ease(Tween.EASE_OUT)
+	tw.tween_property(chute, "modulate:a", 0.0, 0.6).set_delay(2.6)
+	tw.chain().tween_callback(func():
+		chute.queue_free()
+		player.controls_enabled = true
+		clock.running = true
+		if hud:
+			hud.show_message(def.title, 3.0))
+
+
+func _setup_music() -> void:
+	_music = AudioStreamPlayer.new()
+	_music.stream = load("res://assets/music/missao_tensa.wav")
+	_music.bus = &"Music"
+	_music.volume_db = -6.0
+	add_child(_music)
+	_music.play()
+	_music_alarm = AudioStreamPlayer.new()
+	_music_alarm.stream = load("res://assets/music/missao_alarme.wav")
+	_music_alarm.bus = &"Music"
+	_music_alarm.volume_db = -60.0
+	add_child(_music_alarm)
+
+
+func _on_alarm() -> void:
+	if alarm_raised:
+		return
+	alarm_raised = true
+	if hud:
+		hud.show_message("Você foi visto!", 2.0)
+	if _music_alarm and _music_alarm.is_inside_tree():
+		_music_alarm.play()
+		var tw := create_tween().set_parallel()
+		tw.tween_property(_music_alarm, "volume_db", -4.0, 1.0)
+		tw.tween_property(_music, "volume_db", -60.0, 1.0)
+
+
+func _on_objective_destroyed() -> void:
+	for o in get_tree().get_nodes_in_group("objective"):
+		if not o.is_destroyed:
+			return
+	objective_done = true
+	if hud:
+		hud.show_message("Alvo destruído! Vá para o resgate.", 4.0)
+
+
+func abort() -> void:
+	_aborted = true
+	_check_end()
+
+
+func extraction_progress() -> float:
+	return _extraction.progress() if _extraction else 0.0
+
+
+func compass_target() -> Vector2:
+	if not objective_done and def.objective_type != MissionDef.Objective.NONE:
+		for o in get_tree().get_nodes_in_group("objective"):
+			if not o.is_destroyed:
+				return o.global_position
+	return _extraction.global_position if _extraction else player.global_position
+
+
+func _physics_process(delta: float) -> void:
+	if _ended:
+		return
+	clock.tick(delta)
+	_check_end()
+
+
+func _check_end() -> void:
+	if _ended or player == null:
+		return
+	var obj_ok := objective_done or def.objective_type == MissionDef.Objective.NONE
+	var r := MissionOutcome.resolve(player.is_dead(), _aborted, _extracted, obj_ok, clock.is_expired())
+	if r == -1:
+		return
+	_ended = true
+	clock.running = false
+	player.controls_enabled = false
+	ended.emit(r)
+	if hud:
+		hud.show_message(MissionOutcome.display_name(r), END_DELAY_S + 1.0)
+	if r == MissionOutcome.Result.SUCCESS or r == MissionOutcome.Result.FAIL_NO_OBJECTIVE:
+		player.visible = false  # embarcou no helicóptero
+	var stats := {
+		"hits_taken": player.wounds.total_hits_taken, "alarm_raised": alarm_raised,
+		"time_left_ratio": clock.elapsed_ratio_left(), "mission_id": def.id, "theater": def.theater,
+	}
+	get_tree().create_timer(END_DELAY_S, false).timeout.connect(_after_end.bind(r, stats))
+
+
+func _after_end(r: int, stats: Dictionary) -> void:
+	var g := get_node_or_null(^"/root/Game")
+	if g == null:
+		return
+	if g.current and g.current.in_progress_mission == def.id:
+		g.finish_mission(r, stats)
+	elif def.is_training:
+		var router := get_node_or_null(^"/root/Router")
+		if router:
+			router.go(&"mission_select")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _ended:
+		return
+	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"map"):
+		get_viewport().set_input_as_handled()
+		pause_menu.open()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not _ended and is_inside_tree():
+		_pause_now()
+
+
+func _on_joy_changed(_device: int, connected: bool) -> void:
+	if not connected and not _ended:
+		_pause_now()
+
+
+func _pause_now() -> void:
+	if pause_menu:
+		pause_menu.open()
+	else:
+		get_tree().paused = true
