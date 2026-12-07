@@ -1,0 +1,110 @@
+class_name TurretBase
+extends StaticBody2D
+## Base para posições fixas que atiram (ninho de metralhadora e bunker).
+
+signal alarm_raised
+signal destroyed_signal
+
+@export var facing := Vector2.DOWN
+
+var destroyed := false
+var level: int = Difficulty.Level.VETERANO
+var hit_extent := 10.0
+
+var _sprite: Sprite2D
+var _intact := AtlasTexture.new()
+var _broken := AtlasTexture.new()
+var _cd := 0.0
+var _seen_t := 0.0
+var _alarmed := false
+
+
+## Sobrescrever: [textura, tamanho_do_quadro, meia_largura_colisão, meia_altura_colisão, bloqueia_visão]
+func _config() -> Array:
+	return []
+
+
+func _accepts(_kind: StringName) -> bool:
+	return false
+
+
+func _fov_deg() -> float:
+	return 90.0
+
+
+func _range() -> float:
+	return 220.0
+
+
+## Retorna o intervalo até o próximo disparo.
+func _fire_at(_p: Player) -> float:
+	return 1.0
+
+
+func _ready() -> void:
+	add_to_group("damageable")
+	add_to_group("destructible")
+	var cfg := _config()
+	var tex: Texture2D = cfg[0]
+	var size: Vector2 = cfg[1]
+	collision_layer = 1 | (4 if cfg[4] else 0)
+	collision_mask = 0
+	_intact.atlas = tex
+	_intact.region = Rect2(Vector2.ZERO, size)
+	_broken.atlas = tex
+	_broken.region = Rect2(Vector2(size.x, 0), size)
+	_sprite = Sprite2D.new()
+	_sprite.texture = _intact
+	_sprite.rotation = facing.angle() - PI / 2.0
+	add_child(_sprite)
+	var shape := CollisionShape2D.new()
+	var r := RectangleShape2D.new()
+	r.size = Vector2(cfg[2], cfg[3]) * 2.0
+	shape.shape = r
+	shape.rotation = _sprite.rotation
+	add_child(shape)
+	hit_extent = maxf(cfg[2], cfg[3])
+
+
+func take_damage(kind: StringName) -> void:
+	if destroyed or not _accepts(kind):
+		return
+	destroyed = true
+	_sprite.texture = _broken
+	remove_from_group("damageable")
+	destroyed_signal.emit()
+
+
+func _physics_process(delta: float) -> void:
+	if destroyed:
+		return
+	_cd = maxf(_cd - delta, 0.0)
+	var p = get_tree().get_first_node_in_group("player")
+	if not (p is Player) or p.is_dead():
+		_seen_t = 0.0
+		return
+	var off: Vector2 = p.global_position - global_position
+	var eff := Vision.effective_range(Difficulty.vision_range(_range(), level), p.posture, p.in_bush, p.in_trench)
+	var sees := off.length() <= eff and absf(rad_to_deg(facing.angle_to(off))) <= _fov_deg() / 2.0
+	if sees:
+		var q := PhysicsRayQueryParameters2D.create(global_position + off.normalized() * (hit_extent + 2.0), p.global_position, 4)
+		q.exclude = [get_rid()]
+		sees = get_world_2d().direct_space_state.intersect_ray(q).is_empty()
+	if not sees:
+		_seen_t = 0.0
+		return
+	if not _alarmed:
+		_alarmed = true
+		alarm_raised.emit()
+	_seen_t += delta
+	if _seen_t >= Difficulty.enemy_reaction_s(level) and _cd <= 0.0:
+		_cd = _fire_at(p)
+
+
+func _shot(p: Player, accuracy: float) -> void:
+	var dir := (p.global_position - global_position).normalized()
+	if randf() > accuracy:
+		dir = dir.rotated(deg_to_rad(randf_range(8.0, 15.0) * (1.0 if randf() < 0.5 else -1.0)))
+	Bullet.spawn(get_parent(), global_position + dir * (hit_extent + 3.0), dir, false, _range() + 30.0)
+	Sfx.play(self, "res://assets/sfx/tiro.wav", global_position, -5.0)
+	NoiseBus.emit_from(self, global_position, NoiseBus.GUNSHOT)

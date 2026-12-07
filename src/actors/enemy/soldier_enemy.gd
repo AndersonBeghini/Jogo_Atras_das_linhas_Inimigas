@@ -1,0 +1,230 @@
+class_name SoldierEnemy
+extends CharacterBody2D
+## Soldado inimigo: sentinela, patrulha ou torre. Vê com cone + raycast, ouve ruídos, atira.
+
+signal alarm_raised
+signal killed
+
+enum State { SENTRY, PATROL, INVESTIGATE, ATTACK, DEAD }
+
+const BASE_VISION := 200.0
+const TOWER_VISION_MULT := 1.5
+const PATROL_SPEED := 30.0
+const INVESTIGATE_SPEED := 50.0
+const FIRE_INTERVAL := 0.9
+const SHOT_RANGE := 230.0
+const LOSE_SIGHT_S := 3.0
+const SEARCH_WAIT_S := 3.0
+const SCAN_DEG := 45.0
+const SCAN_PERIOD := 5.0
+
+## "sentry", "patrol" ou "tower"
+@export var mode := "sentry"
+@export var facing := Vector2.DOWN
+## Pontos (globais) da ronda, para mode = "patrol".
+@export var patrol_points: PackedVector2Array = PackedVector2Array()
+## Sentinela olha de um lado para o outro.
+@export var scan := true
+
+var state: int = State.SENTRY
+var level: int = Difficulty.Level.VETERANO
+var hit_extent := 4.0
+
+var _anim: SoldierAnim
+var _cone: Polygon2D
+var _home := Vector2.ZERO
+var _base_facing := Vector2.DOWN
+var _patrol_i := 0
+var _target := Vector2.ZERO
+var _seen_t := 0.0
+var _unseen_t := 0.0
+var _wait_t := 0.0
+var _fire_cd := 0.0
+var _scan_t := 0.0
+var _alarmed := false
+var _shoot_anim_t := 0.0
+
+
+func _ready() -> void:
+	add_to_group("enemy")
+	add_to_group("damageable")
+	collision_layer = 2
+	collision_mask = 1
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	_home = global_position
+	facing = facing.normalized() if facing != Vector2.ZERO else Vector2.DOWN
+	_base_facing = facing
+	_scan_t = randf() * SCAN_PERIOD
+	state = State.PATROL if mode == "patrol" and patrol_points.size() > 1 else State.SENTRY
+	var shape := CollisionShape2D.new()
+	var c := CircleShape2D.new()
+	c.radius = 4.0
+	shape.shape = c
+	add_child(shape)
+	_cone = Polygon2D.new()
+	_cone.z_index = -1
+	add_child(_cone)
+	_anim = SoldierAnim.new()
+	_anim.setup("res://assets/sprites/soldados/inimigo.png")
+	add_child(_anim)
+	var bus := get_tree().get_first_node_in_group("noise_bus")
+	if bus:
+		bus.noise.connect(_on_noise)
+	_build_cone()
+
+
+func vision_range() -> float:
+	var r := Difficulty.vision_range(BASE_VISION, level)
+	return r * TOWER_VISION_MULT if mode == "tower" else r
+
+
+func _physics_process(delta: float) -> void:
+	if state == State.DEAD:
+		return
+	_fire_cd = maxf(_fire_cd - delta, 0.0)
+	_shoot_anim_t = maxf(_shoot_anim_t - delta, 0.0)
+	var player := _player()
+	var sees := player != null and _can_see(player)
+	if sees:
+		_target = player.global_position
+		_unseen_t = 0.0
+		if state != State.ATTACK:
+			_enter_attack()
+	var move := Vector2.ZERO
+	match state:
+		State.SENTRY:
+			if scan and mode != "tower":
+				_scan_t += delta
+				facing = _base_facing.rotated(deg_to_rad(SCAN_DEG) * sin(TAU * _scan_t / SCAN_PERIOD))
+			elif mode == "tower":
+				_scan_t += delta
+				facing = _base_facing.rotated(TAU * _scan_t / (SCAN_PERIOD * 3.0))
+		State.PATROL:
+			var goal: Vector2 = patrol_points[_patrol_i]
+			if global_position.distance_to(goal) < 3.0:
+				_patrol_i = (_patrol_i + 1) % patrol_points.size()
+			else:
+				move = (goal - global_position).normalized() * PATROL_SPEED
+				facing = move.normalized()
+		State.INVESTIGATE:
+			if global_position.distance_to(_target) > 6.0 and mode != "tower":
+				move = (_target - global_position).normalized() * INVESTIGATE_SPEED
+				facing = move.normalized()
+			elif _target == _home and mode != "tower":
+				state = State.SENTRY
+				facing = _base_facing
+			else:
+				if mode == "tower" and _target != global_position:
+					facing = (_target - global_position).normalized()
+				_wait_t += delta
+				if _wait_t >= SEARCH_WAIT_S:
+					_return_to_post()
+		State.ATTACK:
+			facing = (_target - global_position).normalized() if _target != global_position else facing
+			if sees:
+				_seen_t += delta
+				if _seen_t >= Difficulty.enemy_reaction_s(level) and _fire_cd <= 0.0 \
+						and global_position.distance_to(_target) <= SHOT_RANGE:
+					_shoot(player)
+			else:
+				_unseen_t += delta
+				if _unseen_t >= LOSE_SIGHT_S:
+					state = State.INVESTIGATE
+					_wait_t = 0.0
+	velocity = move
+	move_and_slide()
+	if move != Vector2.ZERO and get_slide_collision_count() > 0 and state == State.INVESTIGATE:
+		_wait_t += delta * 2.0
+	_update_visuals(move != Vector2.ZERO)
+
+
+func _player() -> Player:
+	var p = get_tree().get_first_node_in_group("player")
+	return p if p is Player and not p.is_dead() else null
+
+
+func _can_see(p: Player) -> bool:
+	if not Vision.can_see(global_position, facing, p.global_position, vision_range(), p.posture, p.in_bush, p.in_trench):
+		return false
+	var space := get_world_2d().direct_space_state
+	var q := PhysicsRayQueryParameters2D.create(global_position, p.global_position, 4)
+	return space.intersect_ray(q).is_empty()
+
+
+func _enter_attack() -> void:
+	state = State.ATTACK
+	_seen_t = 0.0
+	if not _alarmed:
+		_alarmed = true
+		alarm_raised.emit()
+
+
+func _shoot(p: Player) -> void:
+	_fire_cd = FIRE_INTERVAL
+	_shoot_anim_t = 0.2
+	var dir := (p.global_position - global_position).normalized()
+	if randf() > Difficulty.enemy_accuracy(level):
+		dir = dir.rotated(deg_to_rad(randf_range(9.0, 16.0) * (1.0 if randf() < 0.5 else -1.0)))
+	Bullet.spawn(get_parent(), global_position + dir * 7.0, dir, false, SHOT_RANGE + 20.0)
+	Sfx.play(self, "res://assets/sfx/tiro.wav", global_position, -6.0)
+	NoiseBus.emit_from(self, global_position, NoiseBus.GUNSHOT)
+
+
+func _on_noise(pos: Vector2, radius: float) -> void:
+	if state == State.DEAD or state == State.ATTACK:
+		return
+	if global_position.distance_to(pos) <= radius:
+		state = State.INVESTIGATE
+		_target = pos
+		_wait_t = 0.0
+
+
+func _return_to_post() -> void:
+	_wait_t = 0.0
+	if mode == "patrol" and patrol_points.size() > 1:
+		state = State.PATROL
+	elif mode == "tower" or global_position.distance_to(_home) <= 6.0:
+		state = State.SENTRY
+		facing = _base_facing
+	else:
+		# volta andando até o posto; ao chegar vira sentinela de novo
+		state = State.INVESTIGATE
+		_target = _home
+
+
+func take_damage(_kind: StringName) -> void:
+	die(_kind == &"knife")
+
+
+func die(_silent: bool = false) -> void:
+	if state == State.DEAD:
+		return
+	state = State.DEAD
+	remove_from_group("enemy")
+	remove_from_group("damageable")
+	collision_layer = 0
+	velocity = Vector2.ZERO
+	_cone.visible = false
+	_anim.show_state("dead", facing)
+	z_index = -2
+	killed.emit()
+
+
+func _build_cone() -> void:
+	var r := vision_range()
+	var pts := PackedVector2Array([Vector2.ZERO])
+	var half := deg_to_rad(Vision.FOV_DEG / 2.0)
+	for i in 9:
+		pts.append(Vector2.from_angle(-half + 2.0 * half * i / 8.0) * r)
+	_cone.polygon = pts
+
+
+func _update_visuals(moving: bool) -> void:
+	_cone.rotation = facing.angle()
+	_cone.color = Color(1, 0.25, 0.15, 0.28) if state == State.ATTACK else Color(1, 0.97, 0.75, 0.2)
+	var s := "idle"
+	if _shoot_anim_t > 0.0:
+		s = "shoot"
+	elif moving:
+		s = "run" if state == State.INVESTIGATE else "walk"
+	_anim.show_state(s, facing)
