@@ -122,3 +122,18 @@ func test_mines_show_when_walking_close_and_fully_when_crawling():
 	p.posture = Vision.Posture.CRAWL
 	await wait_process_frames(2)
 	assert_eq(m.visibility(), 1.0, "rastejando perto: totalmente visível")
+
+
+func test_revealed_mine_shows_a_visible_marker():
+	var lvl := _desert()
+	var p := lvl.player
+	p.controls_enabled = false
+	var m: Mine = lvl.find_children("*", "Mine", true, false)[0]
+	p.posture = Vision.Posture.WALK
+	p.global_position = m.global_position + Vector2(0, 100)
+	await wait_process_frames(2)
+	assert_false(m.marker_shown(), "longe: sem marca")
+	p.global_position = m.global_position + Vector2(0, 44)
+	await wait_process_frames(2)
+	assert_true(m.marker_shown(), "perto: marca de alerta aparece")
+	assert_gte(m.marker_radius(), 6.0, "marca grande o bastante para ver (o desenho antigo tinha ~2 px)")

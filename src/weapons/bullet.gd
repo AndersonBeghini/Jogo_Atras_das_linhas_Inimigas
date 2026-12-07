@@ -10,6 +10,7 @@ var max_range := 220.0
 var from_player := true
 var _travelled := 0.0
 var _ignore: Array[RID] = []
+var _origin := Vector2.ZERO
 
 
 static func spawn(parent: Node, pos: Vector2, dir: Vector2, p_from_player: bool, p_range: float = 220.0) -> Bullet:
@@ -19,6 +20,7 @@ static func spawn(parent: Node, pos: Vector2, dir: Vector2, p_from_player: bool,
 	b.max_range = p_range
 	parent.add_child(b)
 	b.global_position = pos
+	b._origin = pos
 	return b
 
 
@@ -71,7 +73,11 @@ static func sweep(node: Node2D, from: Vector2, to: Vector2, ignore: Array[RID]) 
 ## Trata o impacto. Retorna true se a bala para aqui.
 func _on_body(body: Node) -> bool:
 	if body is Player:
-		return not from_player and body.apply_hit()
+		if from_player:
+			return false
+		var took: bool = body.apply_hit()
+		EventLog.write("tiro vindo de %s %s o jogador em %s" % [_origin, "acertou" if took else "não feriu (trincheira)", body.global_position])
+		return took
 	if body.is_in_group("enemy"):
 		if not from_player:
 			return false

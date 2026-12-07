@@ -22,6 +22,9 @@ static func spawn(parent: Node, pos: Vector2, p_radius: float, p_kind: StringNam
 
 func _ready() -> void:
 	z_index = 5
+	var p = get_tree().get_first_node_in_group("player")
+	EventLog.write("explosão %s (raio %d) em %s; jogador a %s px" % [kind, radius, global_position,
+		"%.0f" % p.global_position.distance_to(global_position) if p is Node2D else "?"])
 	_damage()
 	NoiseBus.emit_from(self, global_position, NoiseBus.EXPLOSION)
 	Sfx.play(self, "res://assets/sfx/explosao.ogg", global_position, 2.0)

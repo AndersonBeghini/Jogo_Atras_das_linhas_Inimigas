@@ -194,7 +194,9 @@ func _take_hits(n: int) -> void:
 		wounds.take_hit()
 	hit.emit()
 	Sfx.play(self, "res://assets/sfx/ferido.ogg", global_position)
+	EventLog.write("jogador ferido (%d) em %s, postura %d, ferimentos %d/%d" % [n, global_position, posture, wounds.total_hits_taken, wounds.hits_to_die])
 	if wounds.is_dead():
+		EventLog.write("jogador morreu")
 		velocity = Vector2.ZERO
 		_anim.show_state("dead", facing)
 		died.emit()

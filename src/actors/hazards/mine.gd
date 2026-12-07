@@ -6,11 +6,13 @@ extends Area2D
 const REVEAL_PX := 48.0
 const ALPHA_FAR := 0.12
 const ALPHA_WALK := 0.6
+const MARK_R := 6.0
 const RADIUS := 24.0
 const TEX := preload("res://assets/sprites/objetos/mina.png")
 
 var hit_extent := 3.0
 var _sprite: Sprite2D
+var _marker: Node2D
 var _armed := true
 
 
@@ -30,7 +32,16 @@ func _ready() -> void:
 	_sprite.texture = at
 	_sprite.z_index = -3
 	add_child(_sprite)
-	body_entered.connect(func(b): if b is Player or b is SoldierEnemy: detonate())
+	# marca de alerta desenhada por código: o sprite sozinho some na areia
+	_marker = Node2D.new()
+	_marker.z_index = -2
+	_marker.visible = false
+	_marker.draw.connect(_draw_marker)
+	add_child(_marker)
+	body_entered.connect(func(b):
+		if b is Player or b is SoldierEnemy:
+			EventLog.write("mina pisada por %s em %s" % [b.name, global_position])
+			detonate())
 
 
 func _process(_delta: float) -> void:
@@ -39,6 +50,26 @@ func _process(_delta: float) -> void:
 	if p is Player and p.global_position.distance_to(global_position) <= REVEAL_PX:
 		alpha = 1.0 if p.posture == Vision.Posture.CRAWL else ALPHA_WALK
 	_sprite.modulate.a = alpha
+	_marker.visible = alpha > ALPHA_FAR
+	if _marker.visible:
+		_marker.modulate.a = alpha
+		_marker.queue_redraw()
+
+
+func _draw_marker() -> void:
+	var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 6.0)
+	_marker.draw_circle(Vector2.ZERO, MARK_R, Color(0.16, 0.13, 0.1))
+	_marker.draw_arc(Vector2.ZERO, MARK_R, 0.0, TAU, 20, Color(0.95, 0.15, 0.1), 1.5)
+	_marker.draw_circle(Vector2.ZERO, 1.5, Color(1.0, 0.35, 0.2))
+	_marker.draw_arc(Vector2.ZERO, MARK_R + 3.0 + pulse * 2.0, 0.0, TAU, 24, Color(1.0, 0.2, 0.1, 0.3 + 0.5 * pulse), 1.0)
+
+
+func marker_shown() -> bool:
+	return _marker.visible
+
+
+func marker_radius() -> float:
+	return MARK_R
 
 
 func visibility() -> float:
