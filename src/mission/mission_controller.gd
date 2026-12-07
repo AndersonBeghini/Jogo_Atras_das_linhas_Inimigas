@@ -176,16 +176,48 @@ func add_sign(pos: Vector2, text: String) -> Node2D:
 	s.texture = load("res://assets/sprites/objetos/placa.png")
 	n.add_child(s)
 	var l := Tema.label(text, 16)
-	l.position = Vector2(-120, -44)
-	l.size = Vector2(240, 30)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD
 	l.add_theme_font_override("font", Tema.FONT)
-	n.add_child(l)
+	l.add_theme_constant_override("line_spacing", -4)
+	l.custom_minimum_size = Vector2(120, 0)
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", Tema._box(Color(0, 0, 0, 0.55), Color(0, 0, 0, 0), 2))
+	box.add_child(l)
+	n.add_child(box)
+	# posiciona a caixa acima da placa depois que o texto for medido
+	box.resized.connect(func(): box.position = Vector2(-box.size.x / 2.0, -12.0 - box.size.y))
 	n.z_index = 4
 	add_child(n)
 	return n
+
+
+## Área (em pixels) que chama cb(player) quando o jogador entra. once = só na primeira vez.
+func add_trigger(r: Rect2, cb: Callable, once: bool = true) -> Area2D:
+	var a := Area2D.new()
+	a.collision_layer = 0
+	a.collision_mask = 2
+	a.position = r.get_center()
+	var s := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = r.size
+	s.shape = shape
+	a.add_child(s)
+	add_child(a)
+	a.body_entered.connect(func(b):
+		if b is Player:
+			cb.call(b)
+			if once:
+				a.set_deferred("monitoring", false))
+	return a
+
+
+func add_training_target(pos: Vector2) -> TrainingTarget:
+	var t := TrainingTarget.new()
+	t.position = pos
+	add_child(t)
+	return t
 
 
 func spawn_pod(kit: int, pos: Vector2, animate: bool = true) -> SupplyPod:

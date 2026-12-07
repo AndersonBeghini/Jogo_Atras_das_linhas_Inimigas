@@ -4,6 +4,8 @@ extends CharacterBody2D
 
 signal alarm_raised
 signal killed
+## Só no treino: o guarda "marcou" o jogador (sem tiros).
+signal spotted
 
 enum State { SENTRY, PATROL, INVESTIGATE, ATTACK, DEAD }
 
@@ -25,6 +27,10 @@ const SCAN_PERIOD := 5.0
 @export var patrol_points: PackedVector2Array = PackedVector2Array()
 ## Sentinela olha de um lado para o outro.
 @export var scan := true
+## Guarda de treino: não atira, só avisa que viu o jogador.
+@export var training := false
+
+var _spot_cd := 0.0
 
 var state: int = State.SENTRY
 var level: int = Difficulty.Level.VETERANO
@@ -85,6 +91,12 @@ func _physics_process(delta: float) -> void:
 	_shoot_anim_t = maxf(_shoot_anim_t - delta, 0.0)
 	var player := _player()
 	var sees := player != null and _can_see(player)
+	if training:
+		_spot_cd = maxf(_spot_cd - delta, 0.0)
+		if sees and _spot_cd <= 0.0:
+			_spot_cd = 2.0
+			spotted.emit()
+		sees = false
 	if sees:
 		_target = player.global_position
 		_unseen_t = 0.0

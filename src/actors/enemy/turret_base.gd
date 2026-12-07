@@ -6,6 +6,8 @@ signal alarm_raised
 signal destroyed_signal
 
 @export var facing := Vector2.DOWN
+## Posição de treino: nunca atira.
+@export var inert := false
 
 var destroyed := false
 var level: int = Difficulty.Level.VETERANO
@@ -76,7 +78,7 @@ func take_damage(kind: StringName) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if destroyed:
+	if destroyed or inert:
 		return
 	_cd = maxf(_cd - delta, 0.0)
 	var p = get_tree().get_first_node_in_group("player")
