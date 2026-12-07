@@ -239,4 +239,7 @@ cumprir o objetivo é o que define o sucesso.
 
 1. **Perspectiva:** a visão não deve ser de cima ("top-down" puro). O usuário lembra de uma câmera **inclinada (3/4)**: o chão visto de cima em ângulo, e paredes, bunkers, tocos e soldados mostrando a face da frente e a altura. Marco 2: redesenhar terreno, objetos e soldados em 3/4, com arte original (sem copiar telas de referência), ordenação por profundidade (quem está mais abaixo na tela fica na frente) e colisão na base dos objetos.
 2. **Mapa em F2:** uma tecla dedicada (F2) abre o mapa da área com a posição do soldado. Proposta: o jogo pausa enquanto o mapa está aberto e F2 (ou Esc) fecha. Hoje o mapa fica dentro do menu de pausa (Tab/Esc); passa a ter a própria tecla.
-3. Ainda sem resposta: dificuldade no Veterano (tempo, visão e pontaria dos inimigos, ferimentos), controles clássicos e imunidade a tiros ao rastejar fora da trincheira.
+3. **Tempo:** ok.
+4. **Controles clássicos:** bons, mantidos.
+5. **Rastejar:** confirmado — fora da trincheira a bala acerta; só dentro da trincheira o soldado rastejando fica imune. Regra atual mantida.
+6. **Dificuldade (visão, pontaria, ferimentos):** ainda sem avaliação — o teste foi só no Campo de Treinamento (guarda parado, inofensivo). Falta jogar a Operação Vento Seco.
