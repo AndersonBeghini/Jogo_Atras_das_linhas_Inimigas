@@ -176,10 +176,17 @@ func add_bunker(pos: Vector2, facing: Vector2) -> Bunker:
 	return b
 
 
+## Distância mínima entre arbusto e mina: arbusto nunca esconde mina.
+const MINE_BUSH_CLEAR_PX := 24.0
+
+
 func add_mine(pos: Vector2) -> Mine:
 	var m: Mine = MINE_SCENE.instantiate()
 	m.position = pos
 	add_child(m)
+	for b in find_children("*", "Bush", false, false):
+		if b.position.distance_to(pos) <= MINE_BUSH_CLEAR_PX:
+			b.free()
 	return m
 
 
@@ -191,7 +198,11 @@ func add_wire(pos: Vector2, size: Vector2) -> BarbedWire:
 	return w
 
 
+## Retorna null se o lugar fica perto demais de uma mina.
 func add_bush(pos: Vector2, variant: int = -1) -> Bush:
+	for m in find_children("*", "Mine", false, false):
+		if m.position.distance_to(pos) <= MINE_BUSH_CLEAR_PX:
+			return null
 	var b: Bush = BUSH_SCENE.instantiate()
 	b.position = pos
 	b.variant = variant if variant >= 0 else randi() % 3

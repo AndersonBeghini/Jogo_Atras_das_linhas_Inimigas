@@ -85,3 +85,23 @@ func test_time_bomb_at_antenna_destroys_it_and_player_who_ran_survives():
 	assert_true(antenna.is_destroyed, "antena destruída")
 	assert_true(lvl.objective_done)
 	assert_false(p.is_dead())
+
+
+func test_no_bush_hides_a_mine():
+	var lvl := _desert()
+	var mines := lvl.find_children("*", "Mine", true, false)
+	var bushes := get_tree().get_nodes_in_group("bush")
+	assert_gt(mines.size(), 0)
+	for m in mines:
+		for b in bushes:
+			var d: float = m.global_position.distance_to(b.global_position)
+			assert_gt(d, 24.0, "arbusto em %s cobre a mina em %s" % [b.global_position, m.global_position])
+
+
+func test_builder_keeps_bushes_off_mines_in_any_order():
+	var lvl := _desert()
+	var spot := Vector2(16 * 20 + 8, 16 * 20 + 8)
+	var before := lvl.add_bush(spot)
+	lvl.add_mine(spot + Vector2(5, 0))
+	assert_false(is_instance_valid(before), "mina colocada depois remove o arbusto")
+	assert_null(lvl.add_bush(spot + Vector2(0, 6)), "arbusto colocado depois é recusado")
