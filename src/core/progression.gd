@@ -1,0 +1,58 @@
+class_name Progression
+## Pontos, patentes e medalhas da carreira.
+
+const RANKS := [
+	[0, "Recruta"], [500, "Soldado"], [1500, "Cabo"], [3000, "3º Sargento"],
+	[5000, "2º Sargento"], [7500, "1º Sargento"], [10500, "Subtenente"],
+	[14000, "2º Tenente"], [18000, "1º Tenente"], [23000, "Capitão"],
+]
+
+const MEDAL_NAMES := {
+	"sem_ferimentos": "Coração de Aço",
+	"fantasma": "Sombra",
+	"cenario_deserto": "Estrela do Deserto",
+	"cenario_artico": "Estrela do Ártico",
+	"cenario_floresta": "Estrela da Floresta",
+}
+
+const MEDAL_DESCRIPTIONS := {
+	"sem_ferimentos": "Cumprir uma missão sem ser ferido.",
+	"fantasma": "Cumprir uma missão sem disparar o alarme.",
+	"cenario_deserto": "Cumprir todas as missões do deserto.",
+	"cenario_artico": "Cumprir todas as missões do ártico.",
+	"cenario_floresta": "Cumprir todas as missões da floresta.",
+}
+
+
+static func rank_for(points: int) -> String:
+	var result: String = RANKS[0][1]
+	for r in RANKS:
+		if points >= r[0]:
+			result = r[1]
+	return result
+
+
+static func mission_points(base_points: int, level: int, time_left_ratio: float, is_repeat: bool) -> int:
+	var pts := roundi(base_points * Difficulty.points_multiplier(level)
+		+ base_points * 0.5 * clampf(time_left_ratio, 0.0, 1.0))
+	if is_repeat:
+		pts = pts / 2
+	return pts
+
+
+static func medals_for(stats: Dictionary, completed_after: Dictionary, theater_ids: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	if int(stats.get("hits_taken", 1)) == 0:
+		out.append("sem_ferimentos")
+	if not bool(stats.get("alarm_raised", true)):
+		out.append("fantasma")
+	var theater: String = stats.get("theater", "")
+	if theater_ids.has(theater):
+		var all_done := true
+		for id in theater_ids[theater]:
+			if not completed_after.has(id):
+				all_done = false
+				break
+		if all_done:
+			out.append("cenario_" + theater)
+	return out
