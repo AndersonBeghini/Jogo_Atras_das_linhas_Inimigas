@@ -37,6 +37,12 @@ func _build() -> void:
 	_refresh()
 
 
+func _revive(c: Career) -> void:
+	c.revive()
+	game().save()
+	_refresh()
+
+
 func _refresh() -> void:
 	for c in _list.get_children():
 		c.queue_free()
@@ -54,7 +60,12 @@ func _refresh() -> void:
 			if not c.medals.is_empty():
 				info += " · " + ", ".join(c.medals.map(func(m): return Progression.MEDAL_NAMES.get(m, m)))
 			var l := Tema.label(info, 16)
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(l)
+			var rb := Tema.button("Reviver", _revive.bind(c))
+			row.add_child(rb)
+			if _first_focus == null:
+				_first_focus = rb
 			continue
 		var b := Tema.button(info, _pick.bind(c))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT

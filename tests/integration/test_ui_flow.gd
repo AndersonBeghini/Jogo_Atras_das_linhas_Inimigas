@@ -89,3 +89,30 @@ func test_briefing_places_pods_and_drop_point():
 	assert_eq(Game.pod_plan.size(), 1)
 	assert_eq(Game.pod_plan[0]["kit"], PodKit.Kit.EXPLOSIVOS)
 	assert_eq(Game.drop_point, Vector2(400, 1400))
+
+
+func test_revive_after_death_keeps_career_and_mission():
+	var c := Game.create_career("Teimoso", Difficulty.Level.VETERANO)
+	Game.current = c
+	Game.choose_mission(MissionCatalog.get_def("deserto_1"))
+	c.begin_mission("deserto_1")
+	Game.record_result(MissionOutcome.Result.KIA, {"mission_id": "deserto_1", "theater": "deserto"})
+	assert_eq(Game.active_careers().size(), 0)
+	Game.revive_current()
+	assert_eq(Game.active_careers().size(), 1)
+	assert_eq(Game.mission.id, "deserto_1", "volta para a mesma missão")
+	var saved: Career = CareerStore.load_all(P)[0]
+	assert_true(saved.is_active())
+	assert_eq(saved.revives, 1)
+
+
+func test_result_after_death_offers_revive():
+	var c := Game.create_career("Caido", Difficulty.Level.VETERANO)
+	Game.current = c
+	Game.choose_mission(MissionCatalog.get_def("deserto_1"))
+	Game.record_result(MissionOutcome.Result.KIA, {"mission_id": "deserto_1", "theater": "deserto"})
+	var scene: Control = load("res://src/ui/result.tscn").instantiate()
+	add_child_autofree(scene)
+	await wait_process_frames(2)
+	var focus := get_viewport().gui_get_focus_owner()
+	assert_true(focus is Button and focus.text.begins_with("Reviver"), "primeira opção é reviver")

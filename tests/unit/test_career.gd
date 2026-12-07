@@ -56,3 +56,18 @@ func test_roundtrip():
 	assert_eq(d.medals, c.medals)
 	assert_true(d.completed.has("deserto_1"))
 	assert_eq(d.status, Career.Status.MIA)
+
+
+func test_revive_restores_active_and_counts():
+	var c := Career.new()
+	c.points = 300
+	c.apply_result("deserto_1", MissionOutcome.Result.KIA, 0, [] as Array[String])
+	assert_false(c.is_active())
+	c.revive()
+	assert_true(c.is_active())
+	assert_eq(c.revives, 1)
+	assert_eq(c.points, 300, "pontos ficam")
+	c.apply_result("deserto_1", MissionOutcome.Result.MIA, 0, [] as Array[String])
+	c.revive()
+	assert_eq(c.revives, 2)
+	assert_eq(Career.from_dict(c.to_dict()).revives, 2, "salva o número de vezes")

@@ -14,6 +14,7 @@ var completed: Dictionary = {}
 var missions_flown: int = 0
 var status: int = Status.ACTIVE
 var in_progress_mission: String = ""
+var revives: int = 0
 
 
 func rank() -> String:
@@ -22,6 +23,13 @@ func rank() -> String:
 
 func is_active() -> bool:
 	return status == Status.ACTIVE
+
+
+## Volta à ativa depois de morrer ou desaparecer; pontos e medalhas ficam.
+func revive() -> void:
+	if status != Status.ACTIVE:
+		status = Status.ACTIVE
+		revives += 1
 
 
 func begin_mission(mission_id: String) -> void:
@@ -60,7 +68,7 @@ func to_dict() -> Dictionary:
 	return {
 		"name": name, "level": level, "points": points, "medals": medals.duplicate(),
 		"completed": completed.keys(), "missions_flown": missions_flown,
-		"status": status, "in_progress_mission": in_progress_mission,
+		"status": status, "in_progress_mission": in_progress_mission, "revives": revives,
 	}
 
 
@@ -76,4 +84,5 @@ static func from_dict(d: Dictionary) -> Career:
 	c.missions_flown = int(d.get("missions_flown", 0))
 	c.status = clampi(int(d.get("status", Status.ACTIVE)), 0, Status.size() - 1)
 	c.in_progress_mission = str(d.get("in_progress_mission", ""))
+	c.revives = maxi(int(d.get("revives", 0)), 0)
 	return c

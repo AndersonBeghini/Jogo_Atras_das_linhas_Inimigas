@@ -55,6 +55,16 @@ func choose_mission(def: MissionDef) -> void:
 	drop_point = Vector2.INF
 
 
+## Revive o soldado atual e prepara de novo a mesma missão (carga e cápsulas zeradas).
+func revive_current() -> void:
+	if current == null:
+		return
+	current.revive()
+	save()
+	if mission:
+		choose_mission(mission)
+
+
 func start_mission() -> void:
 	if current and mission and not mission.is_training:
 		current.begin_mission(mission.id)

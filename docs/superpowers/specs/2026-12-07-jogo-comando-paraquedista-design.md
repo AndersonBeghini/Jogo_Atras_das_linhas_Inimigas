@@ -243,3 +243,4 @@ cumprir o objetivo é o que define o sucesso.
 4. **Controles clássicos:** bons, mantidos.
 5. **Rastejar:** confirmado — fora da trincheira a bala acerta; só dentro da trincheira o soldado rastejando fica imune. Regra atual mantida.
 6. **Dificuldade (visão, pontaria, ferimentos):** ainda sem avaliação — o teste foi só no Campo de Treinamento (guarda parado, inofensivo). Falta jogar a Operação Vento Seco.
+7. **Reviver:** o usuário não quer criar um soldado novo a cada morte. Implementado já no Marco 1: após morte ou tempo esgotado, a tela de resultado oferece "Reviver e tentar de novo" (mesmo soldado, pontos e medalhas mantidos, volta ao briefing da mesma missão) ou "Encerrar carreira" (memorial). O memorial também tem "Reviver". A carreira guarda quantas vezes o soldado foi revivido. Isso substitui a regra "morte/MIA encerra a carreira" da seção 6.

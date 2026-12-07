@@ -20,14 +20,24 @@ func _build() -> void:
 			v.add_child(Tema.title("Promovido a %s!" % rep.get("rank_after", ""), 20, Tema.C_DESTAQUE))
 	elif over:
 		var name_ := c.name if c else "O soldado"
-		var txt := "%s não voltou. Seu nome vai para o memorial,\ncom a patente de %s e %d pontos." % [name_, c.rank() if c else "", c.points if c else 0]
+		var txt := "%s não voltou. Patente de %s, %d pontos.\nReviva para tentar de novo ou encerre a carreira." % [name_, c.rank() if c else "", c.points if c else 0]
 		v.add_child(Tema.label(txt, 16))
 	else:
 		v.add_child(Tema.label("Você voltou vivo, mas sem cumprir o objetivo.\nA carreira continua.", 16))
 	if c:
 		v.add_child(Tema.label("%s — %s — %d pontos" % [c.name, c.rank(), c.points], 16, Tema.C_APAGADO))
-	_first_focus = Tema.button("Continuar", _on_back)
-	v.add_child(_first_focus)
+	if over and c:
+		_first_focus = Tema.button("Reviver e tentar de novo", _on_revive)
+		v.add_child(_first_focus)
+		v.add_child(Tema.button("Encerrar carreira (memorial)", _on_back))
+	else:
+		_first_focus = Tema.button("Continuar", _on_back)
+		v.add_child(_first_focus)
+
+
+func _on_revive() -> void:
+	game().revive_current()
+	go(&"briefing" if game().mission else &"mission_select")
 
 
 func _on_back() -> void:

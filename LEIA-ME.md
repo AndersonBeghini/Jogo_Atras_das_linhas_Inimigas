@@ -50,10 +50,10 @@ Abra `build/windows/AtrasDasLinhasInimigas.exe`. Não precisa instalar nada nem 
 | Objetivo cumprido e resgate a tempo | Pontos, promoção e medalhas |
 | Resgate sem cumprir o objetivo | Falha, a carreira continua |
 | Abortar a missão (ou fechar o jogo no meio) | Falha, a carreira continua |
-| Tempo esgotado | Desaparecido em ação: a carreira termina |
-| Morte | A carreira termina |
+| Tempo esgotado | Desaparecido em ação |
+| Morte | Morto em combate |
 
-Carreiras encerradas ficam no **Memorial**. O jogo salva em
+Depois de morrer ou desaparecer, você escolhe: **Reviver e tentar de novo** (mesmo soldado, mesmos pontos e medalhas, volta ao briefing da missão) ou **Encerrar carreira**, que leva o soldado ao **Memorial**. No Memorial também dá para reviver. O jogo salva em
 `%APPDATA%\Godot\app_userdata\Atrás das Linhas Inimigas\carreiras.json`.
 
 ## Para desenvolvedores
