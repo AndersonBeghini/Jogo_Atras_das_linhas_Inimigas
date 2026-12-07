@@ -73,9 +73,7 @@ func _ready() -> void:
 	_anim = SoldierAnim.new()
 	_anim.setup("res://assets/sprites/soldados/inimigo.png")
 	add_child(_anim)
-	var bus := get_tree().get_first_node_in_group("noise_bus")
-	if bus:
-		bus.noise.connect(_on_noise)
+	listen_to_noise()
 	_build_cone()
 
 
@@ -147,6 +145,14 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if move != Vector2.ZERO and get_slide_collision_count() > 0 and state == State.INVESTIGATE:
 		_wait_t += delta * 2.0
+		if _wait_t >= SEARCH_WAIT_S:
+			if _target == _home:
+				# nem o caminho de volta está livre: vira sentinela onde está
+				_wait_t = 0.0
+				state = State.SENTRY
+				facing = _base_facing
+			else:
+				_return_to_post()
 	_update_visuals(move != Vector2.ZERO)
 
 
@@ -180,6 +186,13 @@ func _shoot(p: Player) -> void:
 	Bullet.spawn(get_parent(), global_position + dir * 7.0, dir, false, SHOT_RANGE + 20.0)
 	Sfx.play(self, "res://assets/sfx/tiro.wav", global_position, -6.0)
 	NoiseBus.emit_from(self, global_position, NoiseBus.GUNSHOT)
+
+
+## Conecta ao barramento de ruído (se existir e ainda não conectado).
+func listen_to_noise() -> void:
+	var bus := get_tree().get_first_node_in_group("noise_bus")
+	if bus and not bus.noise.is_connected(_on_noise):
+		bus.noise.connect(_on_noise)
 
 
 func _on_noise(pos: Vector2, radius: float) -> void:

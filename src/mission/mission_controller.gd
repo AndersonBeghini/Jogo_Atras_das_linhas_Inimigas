@@ -48,6 +48,7 @@ func make_terrain(size: Vector2i, fill: Vector2i) -> TileMapLayer:
 	t.name = "Terreno"
 	t.tile_set = TILESET
 	t.z_index = -10
+	t.add_to_group("terreno")
 	add_child(t)
 	for y in size.y:
 		for x in size.x:
@@ -57,6 +58,35 @@ func make_terrain(size: Vector2i, fill: Vector2i) -> TileMapLayer:
 
 func terrain() -> TileMapLayer:
 	return get_node_or_null(^"Terreno")
+
+
+## Centro da célula livre (não sólida) mais próxima de pos, dentro do mapa.
+func free_spot(pos: Vector2) -> Vector2:
+	var t := terrain()
+	if t == null:
+		return pos
+	var rect := t.get_used_rect()
+	var c0 := t.local_to_map(pos)
+	c0 = Vector2i(clampi(c0.x, rect.position.x, rect.end.x - 1), clampi(c0.y, rect.position.y, rect.end.y - 1))
+	if not t.get_cell_atlas_coords(c0) in Terreno.SOLIDOS:
+		return pos if rect.has_point(t.local_to_map(pos)) else t.map_to_local(c0)
+	for r in range(1, maxi(rect.size.x, rect.size.y)):
+		var best := Vector2i(-1, -1)
+		var best_d := INF
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				if maxi(absi(dx), absi(dy)) != r:
+					continue
+				var c := c0 + Vector2i(dx, dy)
+				if not rect.has_point(c) or t.get_cell_atlas_coords(c) in Terreno.SOLIDOS:
+					continue
+				var d := Vector2(c - c0).length_squared()
+				if d < best_d:
+					best_d = d
+					best = c
+		if best_d < INF:
+			return t.map_to_local(best)
+	return pos
 
 
 func paint(cells: Array, atlas: Vector2i) -> void:
@@ -224,7 +254,7 @@ func spawn_pod(kit: int, pos: Vector2, animate: bool = true) -> SupplyPod:
 	var p := SupplyPod.new()
 	p.kit = kit
 	p.animate_drop = animate
-	p.position = pos
+	p.position = free_spot(pos)
 	add_child(p)
 	p.picked.connect(func(k): if hud: hud.show_message("Cápsula: " + PodKit.description(k)))
 	return p
@@ -232,11 +262,12 @@ func spawn_pod(kit: int, pos: Vector2, animate: bool = true) -> SupplyPod:
 
 # ------------------------------------------------------------ ciclo da missão
 func _ready() -> void:
-	_build_level()
+	# o barramento de ruído vem antes da fase: os inimigos se conectam a ele no _ready
 	if get_tree().get_first_node_in_group("noise_bus") == null:
 		var bus := NoiseBus.new()
 		bus.name = "NoiseBus"
 		add_child(bus)
+	_build_level()
 	var g := get_node_or_null(^"/root/Game")
 	if g and g.current:
 		_level = g.current.level
@@ -279,7 +310,7 @@ func _spawn_player(g: Node) -> void:
 	var start: Vector2 = get_node(^"Insercao").position
 	if g and g.drop_point != Vector2.INF:
 		start = g.drop_point
-	player.position = start
+	player.position = free_spot(start)
 	add_child(player)
 	var cam := ShakeCamera.new()
 	var t := terrain()
@@ -299,6 +330,8 @@ func _setup_enemies() -> void:
 			n.level = _level
 		if n.has_signal("alarm_raised") and not n.alarm_raised.is_connected(_on_alarm):
 			n.alarm_raised.connect(_on_alarm)
+		if n is SoldierEnemy:
+			n.listen_to_noise()
 
 
 func _parachute() -> void:
@@ -308,7 +341,7 @@ func _parachute() -> void:
 	chute.z_index = 8
 	player.add_child(chute)
 	var drift := Vector2.from_angle(randf() * TAU) * randf() * 32.0
-	var target := player.position + drift
+	var target := free_spot(player.position + drift)
 	player.scale = Vector2(1.8, 1.8)
 	chute.position = Vector2(0, -10)
 	var tw := create_tween().set_parallel()
@@ -402,15 +435,20 @@ func _check_end() -> void:
 		"hits_taken": player.wounds.total_hits_taken, "alarm_raised": alarm_raised,
 		"time_left_ratio": clock.elapsed_ratio_left(), "mission_id": def.id, "theater": def.theater,
 	}
-	get_tree().create_timer(END_DELAY_S, false).timeout.connect(_after_end.bind(r, stats))
+	# grava já: fechar o jogo durante a pausa final não desfaz o resultado
+	var g := get_node_or_null(^"/root/Game")
+	var counts: bool = g != null and g.current != null and g.current.in_progress_mission == def.id
+	if counts:
+		g.record_result(r, stats)
+	get_tree().create_timer(END_DELAY_S, false).timeout.connect(_after_end.bind(counts))
 
 
-func _after_end(r: int, stats: Dictionary) -> void:
+func _after_end(counts: bool) -> void:
 	var g := get_node_or_null(^"/root/Game")
 	if g == null:
 		return
-	if g.current and g.current.in_progress_mission == def.id:
-		g.finish_mission(r, stats)
+	if counts:
+		g.show_result()
 	elif def.is_training:
 		var router := get_node_or_null(^"/root/Router")
 		if router:

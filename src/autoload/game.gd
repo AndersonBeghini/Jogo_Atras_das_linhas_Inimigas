@@ -63,6 +63,12 @@ func start_mission() -> void:
 
 
 func finish_mission(result: int, stats: Dictionary) -> void:
+	record_result(result, stats)
+	show_result()
+
+
+## Aplica o resultado à carreira e salva na hora (sem trocar de tela).
+func record_result(result: int, stats: Dictionary) -> void:
 	var c := current
 	var rank_before := c.rank()
 	var pts := 0
@@ -83,6 +89,9 @@ func finish_mission(result: int, stats: Dictionary) -> void:
 		"rank_before": rank_before, "rank_after": c.rank(),
 		"career_over": MissionOutcome.ends_career(result),
 	}
+
+
+func show_result() -> void:
 	_go(&"result")
 
 

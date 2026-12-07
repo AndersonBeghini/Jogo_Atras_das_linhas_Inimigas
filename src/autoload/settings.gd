@@ -63,6 +63,8 @@ func rebind(action: StringName, event: InputEventKey) -> void:
 
 
 func key_label(action: StringName) -> String:
+	if _rebinds.has(action):
+		return OS.get_keycode_string(_rebinds[action].physical_keycode)
 	for ev in InputMap.action_get_events(action):
 		if ev is InputEventKey:
 			return OS.get_keycode_string(ev.physical_keycode)
@@ -75,11 +77,22 @@ func _apply_rebind(action: StringName, event: InputEventKey) -> void:
 	var novo := InputEventKey.new()
 	novo.physical_keycode = event.physical_keycode
 	novo.device = -1
-	for ev in InputMap.action_get_events(action):
-		if ev is InputEventKey:
-			InputMap.action_erase_event(action, ev)
+	# substitui, na mesma posição, a troca anterior (ou a 1ª tecla padrão); o resto fica
+	var events := InputMap.action_get_events(action)
+	var antigo: InputEventKey = _rebinds.get(action)
+	var idx := -1
+	for i in events.size():
+		var ev = events[i]
+		if ev is InputEventKey and (antigo == null or ev.physical_keycode == antigo.physical_keycode):
+			idx = i
 			break
-	InputMap.action_add_event(action, novo)
+	if idx >= 0:
+		events[idx] = novo
+	else:
+		events.append(novo)
+	InputMap.action_erase_events(action)
+	for ev in events:
+		InputMap.action_add_event(action, ev)
 	_rebinds[action] = novo
 
 

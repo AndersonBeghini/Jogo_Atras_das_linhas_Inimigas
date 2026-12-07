@@ -42,6 +42,17 @@ func test_gunshot_noise_draws_enemy():
 	assert_eq(e.state, SoldierEnemy.State.INVESTIGATE)
 
 
+func test_enemy_blocked_by_wall_gives_up_investigating():
+	var e: SoldierEnemy = arena.get_node("SentinelaAtrasDaParede")
+	arena.get_node("Player").global_position = Vector2(600, 600)  # fora da vista: só a parede importa
+	# o ruído vem do outro lado da parede de rocha: o caminho reto está bloqueado
+	_bus().emit_noise(Vector2(104, 60), 320)
+	await wait_physics_frames(2)
+	assert_eq(e.state, SoldierEnemy.State.INVESTIGATE)
+	await wait_seconds(8.0)
+	assert_eq(e.state, SoldierEnemy.State.SENTRY)
+
+
 func test_rifle_does_not_kill_bunker_but_bomb_does():
 	var b = arena.get_node("Bunker")
 	b.take_damage(&"bullet")

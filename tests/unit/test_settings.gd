@@ -31,6 +31,22 @@ func test_invalid_file_gives_defaults():
 	s.load_settings()
 	assert_eq(s.scheme, s.Scheme.CLASSIC)
 
+func test_rebind_shows_new_key_and_keeps_others():
+	var s = _new_settings()
+	var j := InputEventKey.new()
+	j.physical_keycode = KEY_J
+	s.rebind(&"move_left", j)
+	assert_eq(s.key_label(&"move_left"), "J")
+	var k := InputEventKey.new()
+	k.physical_keycode = KEY_K
+	s.rebind(&"move_left", k)
+	assert_eq(s.key_label(&"move_left"), "K")
+	var codes := InputMap.action_get_events(&"move_left").filter(func(e): return e is InputEventKey).map(func(e): return e.physical_keycode)
+	assert_true(codes.has(KEY_A), "WASD continua")
+	assert_false(codes.has(KEY_J), "troca anterior foi substituída")
+	InputMap.load_from_project_settings()
+
+
 func test_actions_exist():
 	for a in ["move_left", "move_right", "move_up", "move_down", "fire", "posture_cycle",
 			"use_item", "item_next", "item_prev", "knife", "pause", "map"]:
