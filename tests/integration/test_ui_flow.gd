@@ -1,0 +1,91 @@
+extends GutTest
+
+const P := "user://test_fluxo.json"
+var _old_path: String
+var _old_careers: Array
+
+
+func before_each():
+	_old_path = Game.save_path
+	_old_careers = Game.careers
+	Game.save_path = P
+	Game.careers = []
+
+
+func after_each():
+	Game.save_path = _old_path
+	Game.careers = _old_careers
+	Game.current = null
+	if FileAccess.file_exists(P):
+		DirAccess.remove_absolute(P)
+
+
+func test_finish_mission_updates_and_saves():
+	var c := Career.new()
+	c.name = "Fluxo"
+	c.level = Difficulty.Level.VETERANO
+	Game.careers.append(c)
+	Game.current = c
+	Game.mission = MissionCatalog.get_def("deserto_1")
+	c.begin_mission("deserto_1")
+	Game.finish_mission(MissionOutcome.Result.SUCCESS, {"hits_taken": 0, "alarm_raised": true,
+		"time_left_ratio": 0.4, "mission_id": "deserto_1", "theater": "deserto"})
+	assert_eq(c.points, 850)
+	assert_eq(Game.last_report.rank_after, "Soldado")
+	assert_eq(Game.last_report.rank_before, "Recruta")
+	assert_eq(Game.last_report.medals, ["sem_ferimentos"] as Array[String])
+	assert_eq(CareerStore.load_all(P)[0].points, 850)
+
+
+func test_repeat_mission_gives_half_points():
+	var c := Game.create_career("Repete", Difficulty.Level.VETERANO)
+	Game.current = c
+	Game.mission = MissionCatalog.get_def("deserto_1")
+	var stats := {"hits_taken": 1, "alarm_raised": true, "time_left_ratio": 0.4, "mission_id": "deserto_1", "theater": "deserto"}
+	Game.finish_mission(MissionOutcome.Result.SUCCESS, stats)
+	Game.finish_mission(MissionOutcome.Result.SUCCESS, stats)
+	assert_eq(c.points, 850 + 425)
+
+
+func test_death_ends_career_in_report():
+	var c := Game.create_career("Morto", Difficulty.Level.SOLDADO)
+	Game.current = c
+	Game.mission = MissionCatalog.get_def("deserto_1")
+	Game.finish_mission(MissionOutcome.Result.KIA, {"mission_id": "deserto_1", "theater": "deserto"})
+	assert_true(Game.last_report.career_over)
+	assert_eq(Game.fallen_careers().size(), 1)
+	assert_eq(Game.active_careers().size(), 0)
+
+
+func test_choose_mission_uses_difficulty_capacity():
+	Game.current = Game.create_career("Cap", Difficulty.Level.RECRUTA)
+	Game.choose_mission(MissionCatalog.get_def("deserto_1"))
+	assert_eq(Game.loadout.used_capacity(), 18)
+	assert_eq(Game.pod_plan, [])
+
+
+func test_screens_build_without_errors():
+	Game.current = Game.create_career("Telas", Difficulty.Level.VETERANO)
+	Game.choose_mission(MissionCatalog.get_def("deserto_1"))
+	Game.last_report = {"result": MissionOutcome.Result.SUCCESS, "points": 850, "medals": ["fantasma"] as Array[String],
+		"rank_before": "Recruta", "rank_after": "Soldado", "career_over": false}
+	for s in ["title", "careers", "mission_select", "briefing", "result", "options", "credits"]:
+		var scene: Control = load("res://src/ui/%s.tscn" % s).instantiate()
+		add_child_autofree(scene)
+		await wait_process_frames(2)
+		assert_not_null(get_viewport().gui_get_focus_owner(), "foco inicial em " + s)
+		scene.queue_free()
+		await wait_process_frames(1)
+
+
+func test_briefing_places_pods_and_drop_point():
+	Game.current = Game.create_career("Pods", Difficulty.Level.VETERANO)
+	Game.choose_mission(MissionCatalog.get_def("deserto_1"))
+	var b = load("res://src/ui/briefing.tscn").instantiate()
+	add_child_autofree(b)
+	await wait_process_frames(2)
+	b.place_pod(0, PodKit.Kit.EXPLOSIVOS, Vector2(1000, 900))
+	b.set_drop_point(Vector2(400, 1400))
+	assert_eq(Game.pod_plan.size(), 1)
+	assert_eq(Game.pod_plan[0]["kit"], PodKit.Kit.EXPLOSIVOS)
+	assert_eq(Game.drop_point, Vector2(400, 1400))

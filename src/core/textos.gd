@@ -8,3 +8,20 @@ const ERR_NAME_LONG := "Use no máximo 20 caracteres."
 const ERR_NAME_TAKEN := "Já existe uma carreira ativa com esse nome."
 
 const WARN_NO_BOMB := "Sem explosivo de tempo você não conseguirá destruir o alvo."
+
+const CREDITS := """ATRÁS DAS LINHAS INIMIGAS
+
+Jogo original. Terreno, soldados, objetos, sons de tiro, sirene, helicóptero e todas as músicas foram criados por código para este projeto.
+
+Pacotes de terceiros (CC0, domínio público), de Kenney (www.kenney.nl):
+- Particle Pack: fumaça, fogo e faíscas
+- Impact Sounds: passos, ferimento, faca
+- Sci-fi Sounds: explosão
+- Interface Sounds: clique, item coletado, tique do explosivo
+- Kenney Fonts: Kenney Pixel e Kenney Future Narrow
+
+Ferramentas:
+- Godot Engine 4.7 (licença MIT)
+- GUT, para os testes (licença MIT)
+
+Obrigado por jogar."""

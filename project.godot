@@ -5,12 +5,14 @@ config_version=5
 [application]
 
 config/name="Atrás das Linhas Inimigas"
+run/main_scene="res://src/ui/title.tscn"
 config/features=PackedStringArray("4.7")
 
 [autoload]
 
 Settings="*res://src/autoload/settings.gd"
 Game="*res://src/autoload/game.gd"
+Router="*res://src/autoload/router.gd"
 
 [display]
 
