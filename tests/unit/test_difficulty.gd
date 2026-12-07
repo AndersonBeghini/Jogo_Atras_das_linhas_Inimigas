@@ -16,8 +16,9 @@ func test_enemy_skill():
 	assert_almost_eq(Difficulty.enemy_reaction_s(Difficulty.Level.SOLDADO), 0.8, 0.001)
 
 func test_hits_and_capacity():
-	assert_eq(Difficulty.hits_to_die(Difficulty.Level.RECRUTA), 3)
-	assert_eq(Difficulty.hits_to_die(Difficulty.Level.VETERANO), 2)
+	assert_eq(Difficulty.hits_to_die(Difficulty.Level.RECRUTA), 4)
+	assert_eq(Difficulty.hits_to_die(Difficulty.Level.SOLDADO), 3)
+	assert_eq(Difficulty.hits_to_die(Difficulty.Level.VETERANO), 3)
 	assert_eq(Difficulty.carry_capacity(Difficulty.Level.SOLDADO), 14)
 	assert_eq(Difficulty.carry_capacity(Difficulty.Level.RECRUTA), 18)
 

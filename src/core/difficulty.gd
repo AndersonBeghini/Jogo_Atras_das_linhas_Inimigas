@@ -7,14 +7,14 @@ const _TIME_MULT := [1.5, 1.2, 1.0]
 const _VISION_MULT := [0.70, 0.85, 1.0]
 const _ACCURACY := [0.35, 0.55, 0.75]
 const _REACTION_S := [1.2, 0.8, 0.5]
-const _HITS_TO_DIE := [3, 2, 2]
+const _HITS_TO_DIE := [4, 3, 3]
 const _CAPACITY := [18, 14, 12]
 const _POINTS_MULT := [0.5, 1.0, 1.5]
 const _NAMES := ["Recruta", "Soldado", "Veterano"]
 const _DESCRIPTIONS := [
-	"Mais tempo, inimigos enxergam menos e erram mais. Aguenta três tiros.",
-	"Um pouco mais de folga que o clássico.",
-	"A dificuldade original do gênero. Dois tiros e acabou.",
+	"Mais tempo, inimigos enxergam menos e erram mais. Aguenta quatro tiros.",
+	"Um pouco mais de folga que o clássico. Aguenta três tiros.",
+	"A dificuldade original do gênero. Três tiros e acabou.",
 ]
 
 

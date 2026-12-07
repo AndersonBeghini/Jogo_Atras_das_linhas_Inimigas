@@ -9,9 +9,9 @@ Jogo de ação tática visto de cima. Você é um soldado sozinho, lançado de p
 Abra `build/windows/AtrasDasLinhasInimigas.exe`. Não precisa instalar nada nem ter internet.
 
 1. **Jogar → Nova carreira**: dê um nome ao soldado e escolha a dificuldade.
-   - **Recruta**: mais tempo, inimigos enxergam menos e erram mais; aguenta 3 tiros.
+   - **Recruta**: mais tempo, inimigos enxergam menos e erram mais; aguenta 4 tiros.
    - **Soldado**: um pouco mais de folga que o clássico.
-   - **Veterano**: a dificuldade "do jeito que era". Dois tiros e acabou.
+   - **Veterano**: a dificuldade "do jeito que era". Três tiros e acabou.
 2. Faça o **Campo de Treinamento** (não conta para a carreira).
 3. Escolha a missão e, no **briefing**:
    - monte a carga (cada item ocupa espaço; a capacidade depende da dificuldade);
@@ -38,7 +38,7 @@ Abra `build/windows/AtrasDasLinhasInimigas.exe`. Não precisa instalar nada nem 
 - **Posturas**: correr é rápido mas chama atenção; rastejar é lento e quase invisível, mas não dá para atirar.
 - **Trincheira**: rastejando dentro dela, ninguém te vê de longe nem te acerta.
 - **Arbustos**: escondem bem quem está dentro.
-- **Ferimentos**: o 1º tiro fere e deixa você mais lento; o próximo mata (no Veterano). O kit médico cura um ferimento. Explosão perto é fatal.
+- **Ferimentos**: cada tiro fere e deixa você mais lento; no Veterano o 3º tiro mata. O kit médico cura um ferimento. Explosão perto é fatal.
 - **Barulho**: tiros, explosões e arame farpado atraem os inimigos próximos.
 - **Armas**: o fuzil não derruba bunker nem ninho. Granada derruba ninho; explosivo de tempo e foguete derrubam bunker; **só o explosivo de tempo destrói a antena** (10 segundos: plante e corra).
 - **Minas**: só aparecem para quem rasteja perto.
