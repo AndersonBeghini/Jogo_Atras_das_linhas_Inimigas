@@ -1,0 +1,75 @@
+# Atrás das Linhas Inimigas
+
+Jogo de ação tática visto de cima. Você é um soldado sozinho, lançado de paraquedas atrás das linhas inimigas, com pouca munição e o relógio correndo. Cumpra o objetivo e chegue ao helicóptero antes que o tempo acabe.
+
+> Versão de teste (Marco 1): Campo de Treinamento e a 1ª missão do deserto, "Operação Vento Seco". As outras 11 missões vêm no Marco 2.
+
+## Como jogar
+
+Abra `build/windows/AtrasDasLinhasInimigas.exe`. Não precisa instalar nada nem ter internet.
+
+1. **Jogar → Nova carreira**: dê um nome ao soldado e escolha a dificuldade.
+   - **Recruta**: mais tempo, inimigos enxergam menos e erram mais; aguenta 3 tiros.
+   - **Soldado**: um pouco mais de folga que o clássico.
+   - **Veterano**: a dificuldade "do jeito que era". Dois tiros e acabou.
+2. Faça o **Campo de Treinamento** (não conta para a carreira).
+3. Escolha a missão e, no **briefing**:
+   - monte a carga (cada item ocupa espaço; a capacidade depende da dificuldade);
+   - clique no mapa para escolher o **ponto de salto**;
+   - escolha o conteúdo das **3 cápsulas de suprimento** e posicione cada uma no mapa.
+4. **Saltar!** Cumpra o objetivo e fique 1 segundo no helicóptero para ser resgatado.
+
+### Controles
+
+| Ação | Teclado (clássico) | Controle |
+|---|---|---|
+| Mover (8 direções) | Setas ou WASD | Analógico esquerdo / direcional |
+| Atirar (para onde está virado) | Espaço | A |
+| Trocar postura (andar → correr → rastejar) | Shift | B |
+| Usar item | Ctrl | X |
+| Próximo / item anterior | E / Q | RB / LB |
+| Faca (silenciosa) | F | Y |
+| Pausa e mapa | Esc ou Tab | Start / Back |
+
+**Modo moderno** (em Opções): WASD move, o mouse mira, o botão esquerdo atira e o direito usa o item. As teclas podem ser trocadas em Opções.
+
+### Regras importantes
+
+- **Posturas**: correr é rápido mas chama atenção; rastejar é lento e quase invisível, mas não dá para atirar.
+- **Trincheira**: rastejando dentro dela, ninguém te vê de longe nem te acerta.
+- **Arbustos**: escondem bem quem está dentro.
+- **Ferimentos**: o 1º tiro fere e deixa você mais lento; o próximo mata (no Veterano). O kit médico cura um ferimento. Explosão perto é fatal.
+- **Barulho**: tiros, explosões e arame farpado atraem os inimigos próximos.
+- **Armas**: o fuzil não derruba bunker nem ninho. Granada derruba ninho; explosivo de tempo e foguete derrubam bunker; **só o explosivo de tempo destrói a antena** (10 segundos: plante e corra).
+- **Minas**: só aparecem para quem rasteja perto.
+
+### Carreira
+
+| Resultado | O que acontece |
+|---|---|
+| Objetivo cumprido e resgate a tempo | Pontos, promoção e medalhas |
+| Resgate sem cumprir o objetivo | Falha, a carreira continua |
+| Abortar a missão (ou fechar o jogo no meio) | Falha, a carreira continua |
+| Tempo esgotado | Desaparecido em ação: a carreira termina |
+| Morte | A carreira termina |
+
+Carreiras encerradas ficam no **Memorial**. O jogo salva em
+`%APPDATA%\Godot\app_userdata\Atrás das Linhas Inimigas\carreiras.json`.
+
+## Para desenvolvedores
+
+Tudo é feito dentro desta pasta:
+
+```powershell
+powershell -File dev/baixar_ferramentas.ps1   # baixa Godot 4.7.2 (portátil), modelos de exportação e GUT
+powershell -File dev/testes.ps1               # roda todos os testes
+powershell -File dev/gerar_arte.ps1           # regera arte, sons e músicas (tools/gerar_arte.gd)
+powershell -File dev/exportar.ps1             # testa e gera build/windows/AtrasDasLinhasInimigas.exe
+```
+
+Para abrir no editor: `ferramentas/godot/Godot_v4.7.2-stable_win64.exe --path . -e`.
+
+- `src/core/` — regras do jogo (dificuldade, ferimentos, tempo, carreira, save...), todas testadas.
+- `src/actors/`, `src/weapons/`, `src/mission/` — jogador, inimigos, armas, missão, HUD e pausa.
+- `src/ui/` — telas. `levels/` — fases (montadas por código). `data/missions/` — textos e números de cada missão.
+- Créditos e licenças: `CREDITOS.md`.

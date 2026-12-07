@@ -53,6 +53,7 @@ func _init() -> void:
 	gerar_soldado("jogador", JOGADOR)
 	gerar_soldado("inimigo", INIMIGO)
 	gerar_objetos()
+	gerar_icone()
 	gerar_sons()
 	gerar_musicas()
 	var args := OS.get_cmdline_user_args()
@@ -550,6 +551,28 @@ func _projeteis() -> void:
 	px(im, 38, 4, Color("c03020"))
 	outline(im, 0, 0, 40, 8)
 	salvar(im, "sprites/objetos/projeteis.png")
+
+
+# ================================================================ ícone
+## Paraquedista descendo sobre fundo de deserto ao entardecer; 32 px ampliado para 256.
+func gerar_icone() -> void:
+	var im := img(32, 32)
+	for y in 32:
+		var c := Color("e08a3c").lerp(Color("6a2f3a"), y / 31.0)
+		rect(im, 0, y, 32, 1, c)
+	ellipse(im, 16, 34, 22, 8, Color("b38a52"))
+	ellipse(im, 16, 10, 11, 7, Color("6c7a4a"))
+	ellipse(im, 16, 8, 11, 4, Color("8a9862"))
+	for x in [7, 12, 20, 25]:
+		for y in range(13, 21):
+			px(im, int(lerpf(x, 16, (y - 13) / 8.0)), y, Color("2b2b2b"))
+	ellipse(im, 16, 23, 2.6, 3.2, JOGADOR.uniforme)
+	ellipse(im, 16, 20.5, 2.2, 2.0, JOGADOR.capacete)
+	rect(im, 14, 26, 1, 2, JOGADOR.uniforme_esc)
+	rect(im, 17, 26, 1, 2, JOGADOR.uniforme_esc)
+	outline(im, 0, 0, 32, 32)
+	im.resize(256, 256, Image.INTERPOLATE_NEAREST)
+	salvar(im, "icone.png")
 
 
 # ================================================================ áudio
