@@ -1,0 +1,723 @@
+extends SceneTree
+## Gera toda a arte em pixel art e os sons/músicas originais do jogo.
+## Uso: Godot --headless --path . -s tools/gerar_arte.gd -- <pasta_cc0_kenney>
+## A pasta CC0 é opcional; sem ela, partículas e sons da Kenney não são copiados.
+
+const OUT := "res://assets/"
+const SR := 22050
+
+# ---------------------------------------------------------------- paleta
+const C_AREIA := Color("d9b77a")
+const C_AREIA2 := Color("cfa96b")
+const C_AREIA_ESC := Color("b38a52")
+const C_AREIA_CLARA := Color("ead1a0")
+const C_ESTRADA := Color("8a7458")
+const C_TRINCHEIRA := Color("6b4e2e")
+const C_TRINCHEIRA_ESC := Color("4a3420")
+const C_ROCHA := Color("8c7e70")
+const C_ROCHA_ESC := Color("5e544a")
+const C_ROCHA_CLARA := Color("b0a292")
+const C_CONCRETO := Color("9a9a90")
+const C_CONCRETO_ESC := Color("6e6e66")
+const C_GRAMA := Color("5f8a3a")
+const C_GRAMA2 := Color("547d33")
+const C_GRAMA_CLARA := Color("7aa64c")
+const C_TERRA := Color("7a5a3a")
+const C_SACO := Color("c2a56e")
+const C_SACO_ESC := Color("8f774a")
+const C_CONTORNO := Color("1e1a16")
+const C_PELE := Color("d9a77c")
+const C_ARMA := Color("2b2b2b")
+const C_SANGUE := Color("6e1414")
+const C_SOMBRA := Color(0, 0, 0, 0.28)
+
+const JOGADOR := {
+	"uniforme": Color("4f6b2f"), "uniforme_esc": Color("3b5223"), "mancha": Color("6d7f3a"),
+	"capacete": Color("3f5527"), "capacete_claro": Color("5b7536"), "mochila": Color("6b5433"),
+	"boina": false,
+}
+const INIMIGO := {
+	"uniforme": Color("8c7a4f"), "uniforme_esc": Color("6b5c3a"), "mancha": Color("a08c5c"),
+	"capacete": Color("a83a2a"), "capacete_claro": Color("c95a40"), "mochila": Color("5a4a30"),
+	"boina": true,
+}
+
+var rng := RandomNumberGenerator.new()
+
+
+func _init() -> void:
+	rng.seed = 1987
+	for d in ["tiles", "sprites/soldados", "sprites/objetos", "sprites/particulas", "sfx", "music", "fonts"]:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT + d))
+	gerar_terreno()
+	gerar_soldado("jogador", JOGADOR)
+	gerar_soldado("inimigo", INIMIGO)
+	gerar_objetos()
+	gerar_sons()
+	gerar_musicas()
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		copiar_cc0(args[0])
+	print("Arte gerada.")
+	quit()
+
+
+# ================================================================ util
+func img(w: int, h: int) -> Image:
+	return Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
+
+
+func px(im: Image, x: int, y: int, c: Color) -> void:
+	if x >= 0 and y >= 0 and x < im.get_width() and y < im.get_height():
+		if c.a >= 1.0:
+			im.set_pixel(x, y, c)
+		else:
+			im.set_pixel(x, y, im.get_pixel(x, y).blend(c))
+
+
+func rect(im: Image, x: int, y: int, w: int, h: int, c: Color) -> void:
+	for j in h:
+		for i in w:
+			px(im, x + i, y + j, c)
+
+
+func ellipse(im: Image, cx: float, cy: float, rx: float, ry: float, c: Color) -> void:
+	for y in range(floori(cy - ry), ceili(cy + ry) + 1):
+		for x in range(floori(cx - rx), ceili(cx + rx) + 1):
+			var dx := (x + 0.5 - cx) / rx
+			var dy := (y + 0.5 - cy) / ry
+			if dx * dx + dy * dy <= 1.0:
+				px(im, x, y, c)
+
+
+func speckle(im: Image, ox: int, oy: int, w: int, h: int, cores: Array, n: int) -> void:
+	for i in n:
+		px(im, ox + rng.randi_range(0, w - 1), oy + rng.randi_range(0, h - 1), cores[rng.randi() % cores.size()])
+
+
+## Contorno escuro de 1 px em volta dos pixels opacos dentro da região.
+func outline(im: Image, ox: int, oy: int, w: int, h: int, c: Color = C_CONTORNO) -> void:
+	var marcar: Array[Vector2i] = []
+	for y in range(oy, oy + h):
+		for x in range(ox, ox + w):
+			if im.get_pixel(x, y).a > 0.5:
+				continue
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var q: Vector2i = Vector2i(x, y) + d
+				if q.x >= ox and q.y >= oy and q.x < ox + w and q.y < oy + h and im.get_pixel(q.x, q.y).a > 0.5 \
+						and im.get_pixel(q.x, q.y) != C_SOMBRA:
+					marcar.append(Vector2i(x, y))
+					break
+	for p in marcar:
+		im.set_pixel(p.x, p.y, c)
+
+
+func salvar(im: Image, caminho: String) -> void:
+	var err := im.save_png(ProjectSettings.globalize_path(OUT + caminho))
+	if err != OK:
+		push_error("Falha ao salvar " + caminho)
+
+
+# ================================================================ terreno
+func gerar_terreno() -> void:
+	var im := img(16 * Terreno.COLS, 16 * Terreno.ROWS)
+	var t := func(v: Vector2i) -> Vector2i: return v * 16
+	# areia
+	for spec in [[Terreno.AREIA, C_AREIA], [Terreno.AREIA2, C_AREIA2]]:
+		var o: Vector2i = t.call(spec[0])
+		rect(im, o.x, o.y, 16, 16, spec[1])
+		speckle(im, o.x, o.y, 16, 16, [C_AREIA_ESC, C_AREIA_CLARA], 14)
+	var o := t.call(Terreno.AREIA_ESCURA) as Vector2i
+	rect(im, o.x, o.y, 16, 16, C_AREIA_ESC)
+	speckle(im, o.x, o.y, 16, 16, [C_AREIA2, C_TRINCHEIRA], 12)
+	# duna: faixas onduladas claras e sombra
+	o = t.call(Terreno.DUNA)
+	rect(im, o.x, o.y, 16, 16, C_AREIA)
+	for x in 16:
+		var y := int(6 + 2.5 * sin(x * 0.45))
+		px(im, o.x + x, o.y + y, C_AREIA_CLARA)
+		px(im, o.x + x, o.y + y + 1, C_AREIA_CLARA)
+		px(im, o.x + x, o.y + y + 2, C_AREIA_ESC)
+		var y2 := int(13 + 1.5 * sin(x * 0.45 + 2.0))
+		px(im, o.x + x, o.y + y2, C_AREIA_ESC)
+	# estrada de terra batida com marcas de pneu
+	o = t.call(Terreno.ESTRADA)
+	rect(im, o.x, o.y, 16, 16, C_ESTRADA)
+	speckle(im, o.x, o.y, 16, 16, [C_AREIA_ESC, C_TERRA], 16)
+	for y in 16:
+		if (y + 1) % 3 != 0:
+			px(im, o.x + 4, o.y + y, C_TERRA)
+			px(im, o.x + 11, o.y + y, C_TERRA)
+	# trincheira: fosso escuro com bordas de terra
+	o = t.call(Terreno.TRINCHEIRA)
+	rect(im, o.x, o.y, 16, 16, C_TRINCHEIRA)
+	rect(im, o.x + 2, o.y + 2, 12, 12, C_TRINCHEIRA_ESC)
+	speckle(im, o.x + 2, o.y + 2, 12, 12, [C_TRINCHEIRA], 10)
+	# rocha
+	o = t.call(Terreno.ROCHA)
+	rect(im, o.x, o.y, 16, 16, C_AREIA_ESC)
+	ellipse(im, o.x + 8, o.y + 8.5, 7.5, 7, C_ROCHA_ESC)
+	ellipse(im, o.x + 7.5, o.y + 7.5, 6.5, 6, C_ROCHA)
+	ellipse(im, o.x + 6, o.y + 5.5, 3, 2.5, C_ROCHA_CLARA)
+	speckle(im, o.x + 3, o.y + 3, 10, 10, [C_ROCHA_ESC], 5)
+	# concreto
+	o = t.call(Terreno.CONCRETO)
+	rect(im, o.x, o.y, 16, 16, C_CONCRETO)
+	rect(im, o.x, o.y + 15, 16, 1, C_CONCRETO_ESC)
+	rect(im, o.x + 15, o.y, 1, 16, C_CONCRETO_ESC)
+	rect(im, o.x, o.y, 16, 1, C_ROCHA_CLARA)
+	speckle(im, o.x + 1, o.y + 1, 14, 14, [C_CONCRETO_ESC], 6)
+	# grama
+	for spec in [[Terreno.GRAMA, C_GRAMA], [Terreno.GRAMA2, C_GRAMA2]]:
+		o = t.call(spec[0])
+		rect(im, o.x, o.y, 16, 16, spec[1])
+		for i in 10:
+			var gx := o.x + rng.randi_range(0, 15)
+			var gy := o.y + rng.randi_range(1, 15)
+			px(im, gx, gy, C_GRAMA_CLARA)
+			px(im, gx, gy - 1, C_GRAMA_CLARA)
+	o = t.call(Terreno.TERRA)
+	rect(im, o.x, o.y, 16, 16, C_TERRA)
+	speckle(im, o.x, o.y, 16, 16, [C_TRINCHEIRA, C_ESTRADA], 14)
+	# sacos de areia
+	o = t.call(Terreno.SACOS)
+	rect(im, o.x, o.y, 16, 16, C_AREIA_ESC)
+	for row in 3:
+		for col in 2:
+			var sx := o.x + col * 8 + (4 if row % 2 else 0) - 2
+			var sy := o.y + 1 + row * 5
+			ellipse(im, sx + 4, sy + 2.5, 4, 2.5, C_SACO_ESC)
+			ellipse(im, sx + 4, sy + 2, 3.5, 2, C_SACO)
+	# piso (treino)
+	o = t.call(Terreno.PISO)
+	rect(im, o.x, o.y, 16, 16, C_CONCRETO)
+	rect(im, o.x, o.y, 16, 1, C_CONCRETO_ESC)
+	rect(im, o.x, o.y, 1, 16, C_CONCRETO_ESC)
+	salvar(im, "tiles/terreno.png")
+	_criar_tileset()
+
+
+func _criar_tileset() -> void:
+	# A textura precisa estar importada: carregamos a imagem direto do disco.
+	var tex := ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(OUT + "tiles/terreno.png")))
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(16, 16)
+	ts.add_physics_layer()
+	ts.set_physics_layer_collision_layer(0, 1)       # mundo
+	ts.set_physics_layer_collision_mask(0, 0)
+	ts.add_physics_layer()
+	ts.set_physics_layer_collision_layer(1, 4)       # oclusão de visão (camada 3)
+	ts.set_physics_layer_collision_mask(1, 0)
+	var src := TileSetAtlasSource.new()
+	src.texture = tex
+	src.texture_region_size = Vector2i(16, 16)
+	ts.add_source(src, 0)
+	var quad := PackedVector2Array([Vector2(-8, -8), Vector2(8, -8), Vector2(8, 8), Vector2(-8, 8)])
+	for y in Terreno.ROWS:
+		for x in Terreno.COLS:
+			var c := Vector2i(x, y)
+			if y == 1 and x > 4:
+				continue
+			src.create_tile(c)
+			var td := src.get_tile_data(c, 0)
+			if c in Terreno.SOLIDOS:
+				td.add_collision_polygon(0)
+				td.set_collision_polygon_points(0, 0, quad)
+			if c in Terreno.OPACOS:
+				td.add_collision_polygon(1)
+				td.set_collision_polygon_points(1, 0, quad)
+	# A textura será trocada pela importada ao carregar o .tres: salvamos com caminho externo.
+	src.texture = load_png_resource("tiles/terreno.png")
+	ResourceSaver.save(ts, OUT + "tiles/terreno_tileset.tres")
+
+
+## Retorna a textura importada se já existir; senão uma ImageTexture que aponta ao caminho do PNG.
+func load_png_resource(rel: String) -> Texture2D:
+	var path := OUT + rel
+	if ResourceLoader.exists(path):
+		return load(path)
+	var t := ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(path)))
+	return t
+
+
+# ================================================================ soldados
+const ESTADOS := ["idle", "walk", "run", "crawl", "shoot", "dead"]
+## Direções desenhadas: L, SE, S, NE, N (as outras espelham).
+const DIRS := [0.0, 45.0, 90.0, -45.0, -90.0]
+
+
+func gerar_soldado(nome: String, pal: Dictionary) -> void:
+	var im := img(16 * 5 * 4, 16 * 6)
+	for s in ESTADOS.size():
+		for d in DIRS.size():
+			for f in 4:
+				var ox := (d * 4 + f) * 16
+				var oy := s * 16
+				_desenhar_soldado(im, ox, oy, deg_to_rad(DIRS[d]), ESTADOS[s], f, pal)
+	salvar(im, "sprites/soldados/%s.png" % nome)
+
+
+## Desenha um soldado visto de cima girado pelo ângulo; formas analíticas amostradas por pixel.
+func _desenhar_soldado(im: Image, ox: int, oy: int, ang: float, estado: String, f: int, pal: Dictionary) -> void:
+	var cx := 8.0
+	var cy := 8.0
+	var fwd := Vector2.from_angle(ang)
+	var side := fwd.orthogonal()
+	var passo: float = [0.0, 1.0, 0.0, -1.0][f]
+	var formas: Array = []   # [tipo, centro_local, raio_ou_tamanho, cor]
+	match estado:
+		"crawl":
+			var arr: float = [0.0, 0.7, 0.0, -0.7][f]
+			formas.append(["e", Vector2(-5.5, -1.6 + arr * 0.0), Vector2(2.2, 1.1), pal.uniforme_esc])
+			formas.append(["e", Vector2(-5.5 - arr, 1.6), Vector2(2.2, 1.1), pal.uniforme_esc])
+			formas.append(["e", Vector2(-1.0, 0.0), Vector2(4.2, 2.6), pal.uniforme])
+			formas.append(["e", Vector2(-1.5, 0.0), Vector2(2.0, 1.8), pal.mochila])
+			formas.append(["r", Vector2(3.0, 1.2), Vector2(4.5, 0.7), C_ARMA])
+			formas.append(["e", Vector2(3.5 + arr, -1.8), Vector2(1.0, 0.8), C_PELE])
+			formas.append(["e", Vector2(3.0, 0.0), Vector2(1.9, 1.9), pal.capacete])
+		"dead":
+			formas.append(["e", Vector2(0.0, 0.5), Vector2(5.5, 3.5), C_SANGUE])
+			formas.append(["e", Vector2(-4.0, -1.2), Vector2(2.0, 1.0), pal.uniforme_esc])
+			formas.append(["e", Vector2(-4.0, 1.6), Vector2(2.0, 1.0), pal.uniforme_esc])
+			formas.append(["e", Vector2(-0.5, 0.0), Vector2(3.8, 2.6), pal.uniforme])
+			formas.append(["e", Vector2(3.5, 0.3), Vector2(1.8, 1.8), pal.capacete])
+			formas.append(["r", Vector2(1.0, 4.5), Vector2(3.5, 0.6), C_ARMA])
+		_:
+			var amp := 0.0
+			if estado == "walk":
+				amp = 1.6
+			elif estado == "run":
+				amp = 2.6
+			formas.append(["e", Vector2(passo * amp, -2.2), Vector2(1.6, 1.2), pal.uniforme_esc])
+			formas.append(["e", Vector2(-passo * amp, 2.2), Vector2(1.6, 1.2), pal.uniforme_esc])
+			formas.append(["e", Vector2(-2.6, 0.0), Vector2(1.6, 3.0), pal.mochila])
+			formas.append(["e", Vector2(0.0, 0.0), Vector2(2.6, 4.4), pal.uniforme])
+			formas.append(["e", Vector2(0.5, -1.6), Vector2(0.9, 0.9), pal.mancha])
+			var recuo := 0.0
+			if estado == "shoot" and f < 2:
+				recuo = -0.8 * (1 - f)
+			var arma_len := 4.0 if estado != "shoot" else 5.0
+			formas.append(["r", Vector2(1.5 + recuo, 1.6), Vector2(arma_len, 0.7), C_ARMA])
+			formas.append(["e", Vector2(2.6 + recuo, 1.6), Vector2(0.8, 0.8), C_PELE])
+			formas.append(["e", Vector2(1.6, -2.4), Vector2(0.9, 0.9), C_PELE])
+			formas.append(["e", Vector2(0.3, 0.0), Vector2(2.4, 2.4), pal.capacete])
+			formas.append(["e", Vector2(1.0, -0.7), Vector2(0.9, 0.8), pal.capacete_claro])
+			if pal.boina:
+				formas.append(["e", Vector2(-0.5, 0.8), Vector2(1.0, 1.0), pal.uniforme_esc])
+			if estado == "shoot" and f == 0:
+				formas.append(["e", Vector2(1.5 + arma_len + 1.0, 1.6), Vector2(1.1, 1.1), Color("ffe680")])
+	# sombra
+	if estado != "dead":
+		ellipse(im, ox + cx + 1.0, oy + cy + 1.5, 4.5, 3.5, C_SOMBRA)
+	# rasterização
+	for y in 16:
+		for x in 16:
+			var p := Vector2(x + 0.5 - cx, y + 0.5 - cy)
+			var local := Vector2(p.dot(fwd), p.dot(side))
+			var cor := Color(0, 0, 0, 0)
+			for forma in formas:
+				var c: Vector2 = forma[1]
+				var r: Vector2 = forma[2]
+				var d := local - c
+				var dentro := false
+				if forma[0] == "e":
+					dentro = (d.x * d.x) / (r.x * r.x) + (d.y * d.y) / (r.y * r.y) <= 1.0
+				else:
+					dentro = d.x >= 0.0 and d.x <= r.x and absf(d.y) <= r.y
+				if dentro:
+					cor = forma[3]
+			if cor.a > 0.0:
+				im.set_pixel(ox + x, oy + y, cor)
+	outline(im, ox, oy, 16, 16)
+
+
+# ================================================================ objetos
+func gerar_objetos() -> void:
+	_radar()
+	_bunker()
+	_ninho()
+	_torre()
+	_mina()
+	_arbusto()
+	_capsula()
+	_paraquedas()
+	_helicoptero()
+	_arame()
+	_placa()
+	_alvo()
+	_projeteis()
+
+
+func _radar() -> void:
+	var im := img(64, 32)
+	for fr in 2:
+		var o := fr * 32
+		rect(im, o + 4, 4, 24, 24, C_CONCRETO_ESC)
+		rect(im, o + 5, 5, 22, 22, C_CONCRETO)
+		if fr == 0:
+			ellipse(im, o + 17, 17, 11, 9, C_SOMBRA)
+			ellipse(im, o + 16, 15, 11, 9, Color("c8ccd0"))
+			ellipse(im, o + 16, 15, 8, 6.5, Color("e6eaee"))
+			ellipse(im, o + 16, 15, 2, 2, Color("6c7076"))
+			rect(im, o + 16, 6, 1, 9, Color("6c7076"))
+			px(im, o + 16, 5, Color("ff4030"))
+		else:
+			ellipse(im, o + 16, 16, 10, 8, Color("2a2420"))
+			for i in 9:
+				var a := i * TAU / 9.0
+				rect(im, o + 16 + int(cos(a) * 8), 16 + int(sin(a) * 6), 2, 2, Color("8a8e94"))
+			speckle(im, o + 6, o * 0 + 6, 20, 20, [Color("3a3430"), Color("1e1a16")], 30)
+		outline(im, o, 0, 32, 32)
+	salvar(im, "sprites/objetos/radar.png")
+
+
+func _bunker() -> void:
+	var im := img(64, 24)
+	for fr in 2:
+		var o := fr * 32
+		ellipse(im, o + 17, 13, 14, 10, C_SOMBRA)
+		rect(im, o + 3, 3, 26, 18, C_CONCRETO_ESC)
+		rect(im, o + 4, 3, 24, 16, C_CONCRETO)
+		rect(im, o + 4, 3, 24, 2, C_ROCHA_CLARA)
+		if fr == 0:
+			rect(im, o + 9, 16, 14, 2, Color("141414"))
+		else:
+			ellipse(im, o + 16, 11, 9, 6, Color("2a2420"))
+			speckle(im, o + 5, 4, 22, 14, [Color("1e1a16"), C_CONCRETO_ESC], 40)
+		outline(im, o, 0, 32, 24)
+	salvar(im, "sprites/objetos/bunker.png")
+
+
+func _ninho() -> void:
+	var im := img(48, 24)
+	for fr in 2:
+		var o := fr * 24
+		for i in 10:
+			var a := PI * 0.15 + i * PI * 1.0 / 9.0
+			var x := o + 12 + cos(a) * 8
+			var y := 12 + sin(a) * 8
+			ellipse(im, x, y + 0.5, 3, 2.2, C_SACO_ESC)
+			ellipse(im, x, y, 2.6, 1.8, C_SACO)
+		if fr == 0:
+			rect(im, o + 11, 4, 2, 9, C_ARMA)
+			ellipse(im, o + 12, 12, 2, 2, C_ARMA)
+		else:
+			ellipse(im, o + 12, 11, 4, 4, Color("2a2420"))
+			rect(im, o + 7, 8, 5, 1, C_ARMA)
+		outline(im, o, 0, 24, 24)
+	salvar(im, "sprites/objetos/ninho.png")
+
+
+func _torre() -> void:
+	var im := img(48, 24)
+	var madeira := Color("7a5634")
+	var madeira_clara := Color("9c7044")
+	for fr in 2:
+		var o := fr * 24
+		if fr == 0:
+			ellipse(im, o + 14, 14, 10, 8, C_SOMBRA)
+			for c in [Vector2(3, 3), Vector2(19, 3), Vector2(3, 19), Vector2(19, 19)]:
+				rect(im, o + int(c.x), int(c.y), 2, 2, madeira)
+			rect(im, o + 4, 4, 16, 16, madeira)
+			for i in 4:
+				rect(im, o + 5, 5 + i * 4, 14, 3, madeira_clara)
+			rect(im, o + 4, 4, 16, 1, Color("5a3e24"))
+		else:
+			for i in 6:
+				rect(im, o + 2 + rng.randi_range(0, 14), 3 + rng.randi_range(0, 16), 6, 2, madeira)
+			speckle(im, o + 2, 2, 20, 20, [Color("2a2420")], 25)
+		outline(im, o, 0, 24, 24)
+	salvar(im, "sprites/objetos/torre.png")
+
+
+func _mina() -> void:
+	var im := img(16, 8)
+	ellipse(im, 4, 4, 2.6, 2.6, Color("4a4a40", 0.5))
+	ellipse(im, 12, 4, 2.6, 2.6, Color("4a4a40"))
+	px(im, 12, 4, Color("c03020"))
+	salvar(im, "sprites/objetos/mina.png")
+
+
+func _arbusto() -> void:
+	var im := img(48, 16)
+	var tons := [Color("3f5f24"), Color("4f7430"), Color("6a9040")]
+	for v in 3:
+		var o := v * 16
+		ellipse(im, o + 9, 10, 6.5, 4.5, C_SOMBRA)
+		for i in 6:
+			ellipse(im, o + 8 + rng.randf_range(-3.5, 3.5), 8 + rng.randf_range(-3, 3), rng.randf_range(2.5, 4), rng.randf_range(2.2, 3.5), tons[0])
+		for i in 5:
+			ellipse(im, o + 8 + rng.randf_range(-3, 3), 7 + rng.randf_range(-3, 2), rng.randf_range(1.5, 2.8), rng.randf_range(1.5, 2.5), tons[1])
+		for i in 3:
+			px(im, o + 8 + rng.randi_range(-3, 3), 6 + rng.randi_range(-3, 2), tons[2])
+		outline(im, o, 0, 16, 16)
+	salvar(im, "sprites/objetos/arbusto.png")
+
+
+func _capsula() -> void:
+	var im := img(12, 12)
+	rect(im, 1, 1, 10, 10, Color("4a5a2a"))
+	rect(im, 2, 2, 8, 8, Color("5e7034"))
+	rect(im, 1, 5, 10, 2, Color("d9c040"))
+	rect(im, 5, 1, 2, 10, Color("3a4620"))
+	outline(im, 0, 0, 12, 12)
+	salvar(im, "sprites/objetos/capsula.png")
+
+
+func _paraquedas() -> void:
+	var im := img(32, 32)
+	ellipse(im, 16, 16, 14, 14, Color("6c7a4a"))
+	for i in 8:
+		var a := i * TAU / 8.0
+		for r in range(3, 14):
+			px(im, 16 + int(cos(a) * r), 16 + int(sin(a) * r), Color("525e36"))
+	ellipse(im, 16, 16, 3, 3, Color("8a9862"))
+	outline(im, 0, 0, 32, 32)
+	salvar(im, "sprites/objetos/paraquedas.png")
+
+
+func _helicoptero() -> void:
+	var im := img(96, 48)
+	var casco := Color("4a5a3a")
+	var casco_claro := Color("62744c")
+	for fr in 2:
+		var o := fr * 48
+		ellipse(im, o + 26, 26, 12, 7, C_SOMBRA)
+		rect(im, o + 6, 22, 18, 3, casco)
+		rect(im, o + 4, 19, 3, 9, casco)
+		ellipse(im, o + 28, 23, 11, 7, casco)
+		ellipse(im, o + 30, 22, 7, 4, casco_claro)
+		ellipse(im, o + 36, 23, 3, 4, Color("8fb0c0"))
+		rect(im, o + 20, 31, 18, 1, Color("2b2b2b"))
+		rect(im, o + 20, 15, 18, 1, Color("2b2b2b"))
+		outline(im, o, 0, 48, 48)
+		var base := fr * PI / 4.0
+		for k in 2:
+			var a := base + k * PI / 2.0
+			for r in range(-20, 21):
+				px(im, o + 28 + int(cos(a) * r), 23 + int(sin(a) * r), Color(0.1, 0.1, 0.1, 0.75))
+		ellipse(im, o + 28, 23, 1.5, 1.5, Color("1e1e1e"))
+	salvar(im, "sprites/objetos/helicoptero.png")
+
+
+func _arame() -> void:
+	var im := img(16, 16)
+	var metal := Color("8a8a8a")
+	for k in 2:
+		var y0 := 4 + k * 8
+		for x in 16:
+			px(im, x, y0 + int(round(sin(x * 0.8) * 1.5)), metal)
+		for x in range(1, 16, 4):
+			px(im, x, y0 - 1, Color("c0c0c0"))
+			px(im, x, y0 + 1, Color("5a5a5a"))
+	rect(im, 0, 2, 1, 13, Color("6b4e2e"))
+	salvar(im, "sprites/objetos/arame.png")
+
+
+func _placa() -> void:
+	var im := img(16, 16)
+	rect(im, 7, 9, 2, 6, Color("6b4e2e"))
+	rect(im, 2, 2, 12, 8, Color("9c7044"))
+	rect(im, 3, 3, 10, 6, Color("c89a60"))
+	for i in 3:
+		rect(im, 4, 4 + i * 2, 8 - i * 2, 1, Color("6b4e2e"))
+	outline(im, 0, 0, 16, 16)
+	salvar(im, "sprites/objetos/placa.png")
+
+
+func _alvo() -> void:
+	var im := img(32, 16)
+	ellipse(im, 8, 8, 6, 6, Color("e8e0d0"))
+	ellipse(im, 8, 8, 4, 4, Color("c03020"))
+	ellipse(im, 8, 8, 2, 2, Color("e8e0d0"))
+	px(im, 8, 8, Color("c03020"))
+	rect(im, 18, 10, 12, 3, Color("9c7044"))
+	outline(im, 0, 0, 32, 16)
+	salvar(im, "sprites/objetos/alvo.png")
+
+
+func _projeteis() -> void:
+	var im := img(40, 8)
+	rect(im, 2, 3, 3, 2, Color("ffe680"))             # bala
+	px(im, 5, 3, Color("fff6c0"))
+	ellipse(im, 12, 4, 2.2, 2.2, Color("3f5527"))      # granada
+	px(im, 12, 2, Color("8a8a8a"))
+	rect(im, 17, 2, 6, 4, Color("4a3a2a"))             # bomba (aceso)
+	px(im, 22, 2, Color("ff3020"))
+	rect(im, 25, 2, 6, 4, Color("4a3a2a"))             # bomba (apagado)
+	rect(im, 32, 3, 6, 2, Color("5a6a3a"))             # foguete
+	px(im, 38, 3, Color("c03020"))
+	px(im, 38, 4, Color("c03020"))
+	outline(im, 0, 0, 40, 8)
+	salvar(im, "sprites/objetos/projeteis.png")
+
+
+# ================================================================ áudio
+func _wav(amostras: PackedFloat32Array, caminho: String, loop: bool) -> void:
+	var pcm := PackedByteArray()
+	pcm.resize(amostras.size() * 2)
+	for i in amostras.size():
+		pcm.encode_s16(i * 2, int(clampf(amostras[i], -1.0, 1.0) * 32000.0))
+	var f := FileAccess.open(ProjectSettings.globalize_path(OUT + caminho), FileAccess.WRITE)
+	var smpl_size := 36 + 24 if loop else 0
+	f.store_buffer("RIFF".to_ascii_buffer())
+	f.store_32(4 + 24 + 8 + pcm.size() + (8 + smpl_size if loop else 0))
+	f.store_buffer("WAVEfmt ".to_ascii_buffer())
+	f.store_32(16)
+	f.store_16(1)
+	f.store_16(1)
+	f.store_32(SR)
+	f.store_32(SR * 2)
+	f.store_16(2)
+	f.store_16(16)
+	f.store_buffer("data".to_ascii_buffer())
+	f.store_32(pcm.size())
+	f.store_buffer(pcm)
+	if loop:
+		f.store_buffer("smpl".to_ascii_buffer())
+		f.store_32(smpl_size)
+		for v in [0, 0, 0, 60, 0, 0, 0, 1, 0]:
+			f.store_32(v)
+		for v in [0, 0, 0, amostras.size() - 1, 0, 0]:
+			f.store_32(v)
+	f.close()
+
+
+func _ruido() -> float:
+	return rng.randf_range(-1.0, 1.0)
+
+
+func gerar_sons() -> void:
+	# tiro: estalo de ruído + baque grave
+	var n := int(SR * 0.22)
+	var a := PackedFloat32Array()
+	a.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		lp = lerpf(lp, _ruido(), 0.45)
+		a[i] = lp * exp(-t * 28.0) * 1.1 + sin(TAU * 90.0 * t) * exp(-t * 35.0) * 0.6
+	_wav(a, "sfx/tiro.wav", false)
+	# alarme: sirene subindo e descendo
+	n = int(SR * 2.0)
+	a = PackedFloat32Array()
+	a.resize(n)
+	var fase := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var freq := 520.0 + 280.0 * (0.5 - 0.5 * cos(TAU * t / 2.0))
+		fase += TAU * freq / SR
+		a[i] = (1.0 if sin(fase) > 0 else -1.0) * 0.22
+	_wav(a, "sfx/alarme.wav", true)
+	# helicóptero: pulsos graves de pá
+	n = int(SR * 1.0)
+	a = PackedFloat32Array()
+	a.resize(n)
+	lp = 0.0
+	for i in n:
+		var t := float(i) / SR
+		var pulso := pow(0.5 + 0.5 * cos(TAU * 12.0 * t), 6.0)
+		lp = lerpf(lp, _ruido(), 0.08)
+		a[i] = (lp * 1.4 + sin(TAU * 48.0 * t) * 0.5) * pulso * 0.8
+	_wav(a, "sfx/helicoptero.wav", true)
+
+
+## Bumbo, caixa e notas graves numa grade de semicolcheias.
+func _musica(bpm: float, compassos: int, padrao_bumbo: String, padrao_caixa: String, baixo: Array, drone_freq: float, drone_vol: float, caminho: String) -> void:
+	var semi := 60.0 / bpm / 4.0
+	var passos := compassos * 16
+	var n := int(semi * passos * SR)
+	var a := PackedFloat32Array()
+	a.resize(n)
+	# drone
+	for i in n:
+		var t := float(i) / SR
+		a[i] = (sin(TAU * drone_freq * t) * 0.6 + sin(TAU * drone_freq * 1.5 * t + sin(t * 0.7)) * 0.25) * drone_vol \
+			* (0.75 + 0.25 * sin(TAU * t / (semi * 32.0)))
+	for p in passos:
+		var ini := int(p * semi * SR)
+		var k := p % padrao_bumbo.length()
+		if padrao_bumbo[k] == "x":
+			for j in int(0.25 * SR):
+				if ini + j >= n:
+					break
+				var t := float(j) / SR
+				a[ini + j] += sin(TAU * (55.0 + 80.0 * exp(-t * 30.0)) * t) * exp(-t * 9.0) * 0.7
+		k = p % padrao_caixa.length()
+		if padrao_caixa[k] != ".":
+			var vol := 0.35 if padrao_caixa[k] == "x" else 0.12
+			var lp := 0.0
+			for j in int(0.18 * SR):
+				if ini + j >= n:
+					break
+				var t := float(j) / SR
+				lp = lerpf(lp, _ruido(), 0.6)
+				a[ini + j] += lp * exp(-t * 22.0) * vol
+		var nota = baixo[p % baixo.size()]
+		if nota > 0:
+			var freq := 55.0 * pow(2.0, (nota - 1) / 12.0)
+			for j in int(semi * 1.8 * SR):
+				if ini + j >= n:
+					break
+				var t := float(j) / SR
+				var onda := 2.0 * absf(2.0 * fmod(freq * t, 1.0) - 1.0) - 1.0
+				a[ini + j] += onda * exp(-t * 6.0) * 0.28
+	# normaliza
+	var pico := 0.0
+	for v in a:
+		pico = maxf(pico, absf(v))
+	if pico > 0.0:
+		for i in n:
+			a[i] = a[i] / pico * 0.8
+	_wav(a, caminho, true)
+
+
+func gerar_musicas() -> void:
+	# notas: 1 = Lá1 (55 Hz); 0 = pausa. Tudo composto aqui, em lá menor.
+	_musica(84.0, 8, "x.......x.......", "....o.......x...",
+		[1, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 6, 0, 0, 0],
+		110.0, 0.35, "music/menu.wav")
+	_musica(96.0, 8, "x.........x.....", "......o.......o.",
+		[1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 2, 0],
+		55.0, 0.5, "music/missao_tensa.wav")
+	_musica(138.0, 8, "x...x...x...x.x.", "....x.......x.ox",
+		[1, 0, 1, 0, 1, 0, 4, 0, 1, 0, 1, 0, 6, 0, 4, 0, 1, 0, 1, 0, 1, 0, 8, 0, 6, 0, 4, 0, 2, 0, 0, 0],
+		55.0, 0.3, "music/missao_alarme.wav")
+
+
+# ================================================================ CC0 (Kenney)
+func copiar_cc0(pasta: String) -> void:
+	var sons := {
+		"impact-sounds/Audio/footstep_grass_000.ogg": "sfx/passos.ogg",
+		"impact-sounds/Audio/impactPunch_heavy_000.ogg": "sfx/ferido.ogg",
+		"impact-sounds/Audio/impactSoft_heavy_000.ogg": "sfx/faca.ogg",
+		"sci-fi-sounds/Audio/lowFrequency_explosion_000.ogg": "sfx/explosao.ogg",
+		"interface-sounds/Audio/click_001.ogg": "sfx/clique.ogg",
+		"interface-sounds/Audio/confirmation_001.ogg": "sfx/pegar.ogg",
+		"interface-sounds/Audio/tick_001.ogg": "sfx/tique.ogg",
+		"kenney-fonts/Fonts/Kenney Pixel.ttf": "fonts/pixel.ttf",
+		"kenney-fonts/Fonts/Kenney Future Narrow.ttf": "fonts/titulo.ttf",
+	}
+	for src in sons:
+		var de := pasta.path_join(src)
+		var para := ProjectSettings.globalize_path(OUT + sons[src])
+		if DirAccess.copy_absolute(de, para) != OK:
+			push_error("Não achei " + de)
+	var particulas := {
+		"particle-pack/PNG (Transparent)/smoke_04.png": "fumaca.png",
+		"particle-pack/PNG (Transparent)/fire_01.png": "fogo.png",
+		"particle-pack/PNG (Transparent)/spark_01.png": "faisca.png",
+	}
+	for src in particulas:
+		var im := Image.load_from_file(pasta.path_join(src))
+		if im == null:
+			push_error("Não achei " + src)
+			continue
+		im.resize(32, 32, Image.INTERPOLATE_BILINEAR)
+		# reduz a poucos níveis de alfa para ficar com cara de pixel art
+		for y in 32:
+			for x in 32:
+				var c := im.get_pixel(x, y)
+				c.a = snappedf(c.a, 0.25)
+				im.set_pixel(x, y, Color(1, 1, 1, c.a))
+		salvar(im, "sprites/particulas/" + particulas[src])

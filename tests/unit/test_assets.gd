@@ -1,0 +1,64 @@
+extends GutTest
+
+const REQUIRED := [
+	"res://assets/tiles/terreno_tileset.tres",
+	"res://assets/sprites/soldados/jogador.png",
+	"res://assets/sprites/soldados/inimigo.png",
+	"res://assets/sprites/objetos/radar.png",
+	"res://assets/sprites/objetos/bunker.png",
+	"res://assets/sprites/objetos/ninho.png",
+	"res://assets/sprites/objetos/torre.png",
+	"res://assets/sprites/objetos/mina.png",
+	"res://assets/sprites/objetos/arbusto.png",
+	"res://assets/sprites/objetos/capsula.png",
+	"res://assets/sprites/objetos/paraquedas.png",
+	"res://assets/sprites/objetos/helicoptero.png",
+	"res://assets/sprites/objetos/arame.png",
+	"res://assets/sprites/objetos/placa.png",
+	"res://assets/sprites/objetos/alvo.png",
+	"res://assets/sprites/objetos/projeteis.png",
+	"res://assets/sprites/particulas/fumaca.png",
+	"res://assets/sprites/particulas/fogo.png",
+	"res://assets/sprites/particulas/faisca.png",
+	"res://assets/sfx/tiro.wav",
+	"res://assets/sfx/explosao.ogg",
+	"res://assets/sfx/faca.ogg",
+	"res://assets/sfx/passos.ogg",
+	"res://assets/sfx/alarme.wav",
+	"res://assets/sfx/helicoptero.wav",
+	"res://assets/sfx/pegar.ogg",
+	"res://assets/sfx/ferido.ogg",
+	"res://assets/sfx/clique.ogg",
+	"res://assets/sfx/tique.ogg",
+	"res://assets/music/menu.wav",
+	"res://assets/music/missao_tensa.wav",
+	"res://assets/music/missao_alarme.wav",
+	"res://assets/fonts/pixel.ttf",
+]
+
+
+func test_required_assets_exist():
+	for p in REQUIRED:
+		assert_true(ResourceLoader.exists(p), p)
+
+
+func test_soldier_sheet_size():
+	for who in ["jogador", "inimigo"]:
+		var t: Texture2D = load("res://assets/sprites/soldados/%s.png" % who)
+		assert_eq(t.get_width(), 16 * 5 * 4, who)
+		assert_eq(t.get_height(), 16 * 6, who)
+
+
+func test_tileset_has_collision_on_rock():
+	var ts: TileSet = load("res://assets/tiles/terreno_tileset.tres")
+	assert_eq(ts.tile_size, Vector2i(16, 16))
+	var src: TileSetAtlasSource = ts.get_source(0)
+	var rock := src.get_tile_data(Terreno.ROCHA, 0)
+	assert_gt(rock.get_collision_polygons_count(0), 0)
+	var sand := src.get_tile_data(Terreno.AREIA, 0)
+	assert_eq(sand.get_collision_polygons_count(0), 0)
+
+
+func test_music_loops():
+	var m: AudioStreamWAV = load("res://assets/music/missao_tensa.wav")
+	assert_eq(m.loop_mode, AudioStreamWAV.LOOP_FORWARD)
