@@ -41,7 +41,7 @@ Abra `build/windows/AtrasDasLinhasInimigas.exe`. Não precisa instalar nada nem 
 - **Ferimentos**: cada tiro fere e deixa você mais lento; no Veterano o 3º tiro mata. O kit médico cura um ferimento. Explosão perto é fatal.
 - **Barulho**: tiros, explosões e arame farpado atraem os inimigos próximos.
 - **Armas**: o fuzil não derruba bunker nem ninho. Granada derruba ninho; explosivo de tempo e foguete derrubam bunker; **só o explosivo de tempo destrói a antena** (10 segundos: plante e corra).
-- **Minas**: só aparecem para quem rasteja perto.
+- **Minas**: quase invisíveis de longe; de perto aparecem em parte andando e por inteiro rastejando.
 
 ### Carreira
 

@@ -1,8 +1,11 @@
 class_name Mine
 extends Area2D
-## Mina terrestre: quase invisível; aparece a 24 px para quem rasteja. Explode ao contato.
+## Mina terrestre: quase invisível de longe; a até 48 px aparece em parte para quem anda
+## e por inteiro para quem rasteja. Explode ao contato.
 
-const REVEAL_PX := 24.0
+const REVEAL_PX := 48.0
+const ALPHA_FAR := 0.12
+const ALPHA_WALK := 0.6
 const RADIUS := 24.0
 const TEX := preload("res://assets/sprites/objetos/mina.png")
 
@@ -32,10 +35,14 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var p = get_tree().get_first_node_in_group("player")
-	var alpha := 0.12
-	if p is Player and p.posture == Vision.Posture.CRAWL and p.global_position.distance_to(global_position) <= REVEAL_PX:
-		alpha = 1.0
+	var alpha := ALPHA_FAR
+	if p is Player and p.global_position.distance_to(global_position) <= REVEAL_PX:
+		alpha = 1.0 if p.posture == Vision.Posture.CRAWL else ALPHA_WALK
 	_sprite.modulate.a = alpha
+
+
+func visibility() -> float:
+	return _sprite.modulate.a
 
 
 ## Explosões próximas também detonam a mina.

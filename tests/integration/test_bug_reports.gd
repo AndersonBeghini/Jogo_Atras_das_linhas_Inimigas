@@ -105,3 +105,20 @@ func test_builder_keeps_bushes_off_mines_in_any_order():
 	lvl.add_mine(spot + Vector2(5, 0))
 	assert_false(is_instance_valid(before), "mina colocada depois remove o arbusto")
 	assert_null(lvl.add_bush(spot + Vector2(0, 6)), "arbusto colocado depois é recusado")
+
+
+func test_mines_show_when_walking_close_and_fully_when_crawling():
+	var lvl := _desert()
+	var p := lvl.player
+	p.controls_enabled = false
+	var m: Mine = lvl.find_children("*", "Mine", true, false)[0]
+	p.posture = Vision.Posture.WALK
+	p.global_position = m.global_position + Vector2(0, 100)
+	await wait_process_frames(2)
+	assert_lt(m.visibility(), 0.2, "longe: quase invisível")
+	p.global_position = m.global_position + Vector2(0, 44)
+	await wait_process_frames(2)
+	assert_between(m.visibility(), 0.5, 0.8, "andando perto: dá para ver")
+	p.posture = Vision.Posture.CRAWL
+	await wait_process_frames(2)
+	assert_eq(m.visibility(), 1.0, "rastejando perto: totalmente visível")
