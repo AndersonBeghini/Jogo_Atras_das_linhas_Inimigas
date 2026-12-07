@@ -123,3 +123,26 @@ func test_explosion_kills_nearby_enemy():
 	Explosion.spawn(arena, e.global_position + Vector2(10, 0), 32.0, &"grenade")
 	await wait_physics_frames(2)
 	assert_eq(e.state, SoldierEnemy.State.DEAD)
+
+
+func test_bullet_stops_at_rock_wall():
+	var e: SoldierEnemy = arena.get_node("SentinelaAtrasDaParede")
+	var p: Player = arena.get_node("Player")
+	p.global_position = Vector2(104, 110)
+	p.facing = Vector2.DOWN
+	p.fire_once()
+	await wait_physics_frames(40)
+	assert_ne(e.state, SoldierEnemy.State.DEAD, "a parede de rocha segura a bala")
+
+
+func test_rocket_hits_bunker_and_destroys_it():
+	var b = arena.get_node("Bunker")
+	var p: Player = arena.get_node("Player")
+	p.wounds = WoundState.new(99)
+	p.inventory.rockets = 1
+	p.selected_item = &"rockets"
+	p.global_position = b.global_position + Vector2(-100, 0)
+	p.facing = Vector2.RIGHT
+	p.use_selected()
+	await wait_physics_frames(40)
+	assert_true(b.destroyed)

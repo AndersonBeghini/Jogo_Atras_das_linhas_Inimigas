@@ -9,6 +9,7 @@ var direction := Vector2.RIGHT
 var max_range := 220.0
 var from_player := true
 var _travelled := 0.0
+var _ignore: Array[RID] = []
 
 
 static func spawn(parent: Node, pos: Vector2, dir: Vector2, p_from_player: bool, p_range: float = 220.0) -> Bullet:
@@ -37,32 +38,45 @@ func _ready() -> void:
 	s.texture = at
 	s.rotation = direction.angle()
 	add_child(s)
-	body_entered.connect(_on_body)
+	# A área não detecta corpos estáticos (ninho, bunker, antena, rocha): o impacto
+	# é medido por um raio no trecho percorrido a cada quadro.
+	monitoring = false
 
 
 func _physics_process(delta: float) -> void:
+	if is_queued_for_deletion():
+		return
 	var step := SPEED * delta
-	position += direction * step
+	var to := global_position + direction * step
+	var hit := Bullet.sweep(self, global_position, to, _ignore)
+	while not hit.is_empty():
+		global_position = hit.position
+		if _on_body(hit.collider):
+			queue_free()
+			return
+		_ignore.append(hit.rid)
+		hit = Bullet.sweep(self, global_position, to, _ignore)
+	global_position = to
 	_travelled += step
 	if _travelled >= max_range:
 		queue_free()
 
 
-func _on_body(body: Node) -> void:
-	if is_queued_for_deletion():
-		return
+## Primeiro corpo (mundo ou atores) no segmento from→to, ignorando os RIDs dados.
+static func sweep(node: Node2D, from: Vector2, to: Vector2, ignore: Array[RID]) -> Dictionary:
+	var q := PhysicsRayQueryParameters2D.create(from, to, 1 | 2, ignore)
+	return node.get_world_2d().direct_space_state.intersect_ray(q)
+
+
+## Trata o impacto. Retorna true se a bala para aqui.
+func _on_body(body: Node) -> bool:
 	if body is Player:
-		if from_player:
-			return
-		if body.apply_hit():
-			queue_free()
-		return
+		return not from_player and body.apply_hit()
 	if body.is_in_group("enemy"):
 		if not from_player:
-			return
+			return false
 		body.take_damage(&"bullet")
-		queue_free()
-		return
+		return true
 	if body.has_method("take_damage"):
 		body.take_damage(&"bullet")
-	queue_free()
+	return true

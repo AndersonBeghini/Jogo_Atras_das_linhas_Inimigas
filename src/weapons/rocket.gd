@@ -11,6 +11,7 @@ const SMOKE := preload("res://assets/sprites/particulas/fumaca.png")
 var direction := Vector2.RIGHT
 var _travelled := 0.0
 var _done := false
+var _ignore: Array[RID] = []
 
 
 static func fire(parent: Node, pos: Vector2, dir: Vector2) -> Rocket:
@@ -48,15 +49,23 @@ func _ready() -> void:
 	trail.color = Color(0.8, 0.78, 0.74, 0.6)
 	trail.position = -direction * 4
 	add_child(trail)
-	body_entered.connect(func(body):
-		if body is Player:
-			return
-		_explode())
+	monitoring = false  # impacto por raio (ver Bullet.sweep)
 
 
 func _physics_process(delta: float) -> void:
+	if _done:
+		return
 	var step := SPEED * delta
-	position += direction * step
+	var to := global_position + direction * step
+	var hit := Bullet.sweep(self, global_position, to, _ignore)
+	while not hit.is_empty() and hit.collider is Player:
+		_ignore.append(hit.rid)
+		hit = Bullet.sweep(self, global_position, to, _ignore)
+	if not hit.is_empty():
+		global_position = hit.position
+		_explode()
+		return
+	global_position = to
 	_travelled += step
 	if _travelled >= MAX_RANGE:
 		_explode()
