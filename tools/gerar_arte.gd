@@ -244,92 +244,130 @@ func load_png_resource(rel: String) -> Texture2D:
 # ================================================================ soldados
 const ESTADOS := ["idle", "walk", "run", "crawl", "shoot", "dead"]
 ## Direções desenhadas: L, SE, S, NE, N (as outras espelham).
-const DIRS := [0.0, 45.0, 90.0, -45.0, -90.0]
+const DIRS := ["L", "SE", "S", "NE", "N"]
+## Quadro do soldado em pé (3/4): o pé fica na base do quadro.
+const QW := 16
+const QH := 24
+
+# Grades de pixel do soldado em pé (perspectiva 3/4). Já trazem o contorno ("o").
+# h/H capacete, u/U uniforme, p/q mochila, k cinto, s/d pele, g arma, b bota, r sangue.
+const TRONCO := {
+	"S": ["....oooo....", "...oHHhho...", "..oHhhhhho..", "..ohhhhhho..", "..oooooooo..",
+		"...osssso...", "...osddso...", "....oooo....", "..ouuuuuuo..", ".ouuukuuuuo.",
+		".ouukuuuuuo.", ".osggggggso.", ".ouukuuuuuo.", ".ooukkkkuoo."],
+	"SE": ["....oooo....", "...ohHHHo...", "..ohhhhHHo..", "..ohhhhhho..", "..oooooooo..",
+		"....osssso..", "....ossdso..", "....ooooo...", "..ouuuuuuo..", ".opuuukuuuo.",
+		".opuukuuuuo.", ".opuuussgggg", ".opuukuuuuo.", ".ooukkkkuoo."],
+	"N": ["....oooo....", "...ohhHHo...", "..ohhhhhHo..", "..ohhhhhho..", "..oooooooo..",
+		"...oUuuUo...", "...oUuuUo...", "..oooooooo..", "..oupppppo..", ".ouppppppuo.",
+		".oupqppqpuo.", ".ouppppppuo.", ".ouppppppuo.", ".ooukkkkuoo."],
+	"NE": ["....oooo....", "...ohhHHo...", "..ohhhhhHo..", "..ohhhhhho..", "..oooooooo..",
+		"...oUuuUo...", "...oUuuUo...", "..oooooooo..", "..ouppppuo..", ".ouppppppuo.",
+		".oupqppqpuog", ".ouppppppusg", ".ouppppppuog", ".ooukkkkuoo."],
+	"L": ["......oooo......", ".....ohHHHo.....", "....ohhhhHHo....", "....ohhhhhhoo...",
+		"....ooooooooo...", "......osssso....", "......ossdso....", "......ooooo.....",
+		"....opuuuuo.....", "...oppuuuuo.....", "...oppuusggggo..", "...oppuuuso.....",
+		"...ooppuuuo.....", "....okkkkko....."],
+}
+const PERNAS_FRENTE := {
+	"parado": ["..ouuoouuo..", "..ouuoouuo..", "..oUUooUUo..", "..oUUooUUo..", "..obboobbo..", "..oooooooo.."],
+	"passo": ["..ouuoouuo..", "..oUUoouuo..", "..oUUooUUo..", "..obbooUUo..", "..ooooobbo..", "......oooo.."],
+}
+const PERNAS_LADO := {
+	"parado": ["....ouuuuo......", "....ouuuuo......", "....oUUUUo......", "....oUUUUo......",
+		"....obbbbbo.....", "....ooooooo....."],
+	"passo": ["....ouuoouo.....", "....ouuoouuo....", "...oUUo.oUUo....", "...oUUo..oUUo...",
+		"..obbbo..obbbo..", "..ooooo..ooooo.."],
+	"corrida": ["...ouuo.ouuo....", "..ouuo...ouuo...", "..oUUo...oUUo...", ".oUUo.....oUUo..",
+		".obbbo....obbbo.", ".ooooo....ooooo."],
+}
+const RASTEJA := {
+	"L": ["..........oooo..", ".........ohhHHo.", ".ooooooooohhhhoo", "obUUuupppuuoossg",
+		"obUUuupppuuooooo", ".oooooooooooooo."],
+	"S": ["......oooo......", ".....obUUbo.....", ".....ouppuo.....", "....oupppuuo....",
+		"....ouppppuo....", "...osoooooooso..", "...oshhHHhhso...", "....oooooooo...."],
+	"N": ["....oooooooo....", "...oshhhhhhso...", "...osoooooooso..", "....ouppppuo....",
+		"....ouppppuo....", ".....ouppuo.....", ".....obUUbo.....", "......oooo......"],
+}
+const MORTO := ["...rrrr.........", ".oooooooooooooo.", "obbUUuuuuuuohhHo", "obbUUuuuussohhho",
+	".oooooooooooooo.", "...rrrrrr..ggggo"]
+## Ponto da boca da arma por direção (no quadro), para o clarão do tiro.
+const BOCA := {"L": Vector2i(14, 13), "SE": Vector2i(15, 14), "S": Vector2i(8, 19), "NE": Vector2i(14, 9), "N": Vector2i(12, 7)}
 
 
 func gerar_soldado(nome: String, pal: Dictionary) -> void:
-	var im := img(16 * 5 * 4, 16 * 6)
+	var im := img(QW * DIRS.size() * 4, QH * ESTADOS.size())
 	for s in ESTADOS.size():
 		for d in DIRS.size():
 			for f in 4:
-				var ox := (d * 4 + f) * 16
-				var oy := s * 16
-				_desenhar_soldado(im, ox, oy, deg_to_rad(DIRS[d]), ESTADOS[s], f, pal)
+				_desenhar_soldado(im, (d * 4 + f) * QW, s * QH, DIRS[d], ESTADOS[s], f, pal)
 	salvar(im, "sprites/soldados/%s.png" % nome)
 
 
-## Desenha um soldado visto de cima girado pelo ângulo; formas analíticas amostradas por pixel.
-func _desenhar_soldado(im: Image, ox: int, oy: int, ang: float, estado: String, f: int, pal: Dictionary) -> void:
-	var cx := 8.0
-	var cy := 8.0
-	var fwd := Vector2.from_angle(ang)
-	var side := fwd.orthogonal()
-	var passo: float = [0.0, 1.0, 0.0, -1.0][f]
-	var formas: Array = []   # [tipo, centro_local, raio_ou_tamanho, cor]
-	match estado:
-		"crawl":
-			var arr: float = [0.0, 0.7, 0.0, -0.7][f]
-			formas.append(["e", Vector2(-5.5, -1.6 + arr * 0.0), Vector2(2.2, 1.1), pal.uniforme_esc])
-			formas.append(["e", Vector2(-5.5 - arr, 1.6), Vector2(2.2, 1.1), pal.uniforme_esc])
-			formas.append(["e", Vector2(-1.0, 0.0), Vector2(4.2, 2.6), pal.uniforme])
-			formas.append(["e", Vector2(-1.5, 0.0), Vector2(2.0, 1.8), pal.mochila])
-			formas.append(["r", Vector2(3.0, 1.2), Vector2(4.5, 0.7), C_ARMA])
-			formas.append(["e", Vector2(3.5 + arr, -1.8), Vector2(1.0, 0.8), C_PELE])
-			formas.append(["e", Vector2(3.0, 0.0), Vector2(1.9, 1.9), pal.capacete])
-		"dead":
-			formas.append(["e", Vector2(0.0, 0.5), Vector2(5.5, 3.5), C_SANGUE])
-			formas.append(["e", Vector2(-4.0, -1.2), Vector2(2.0, 1.0), pal.uniforme_esc])
-			formas.append(["e", Vector2(-4.0, 1.6), Vector2(2.0, 1.0), pal.uniforme_esc])
-			formas.append(["e", Vector2(-0.5, 0.0), Vector2(3.8, 2.6), pal.uniforme])
-			formas.append(["e", Vector2(3.5, 0.3), Vector2(1.8, 1.8), pal.capacete])
-			formas.append(["r", Vector2(1.0, 4.5), Vector2(3.5, 0.6), C_ARMA])
-		_:
-			var amp := 0.0
-			if estado == "walk":
-				amp = 1.6
-			elif estado == "run":
-				amp = 2.6
-			formas.append(["e", Vector2(passo * amp, -2.2), Vector2(1.6, 1.2), pal.uniforme_esc])
-			formas.append(["e", Vector2(-passo * amp, 2.2), Vector2(1.6, 1.2), pal.uniforme_esc])
-			formas.append(["e", Vector2(-2.6, 0.0), Vector2(1.6, 3.0), pal.mochila])
-			formas.append(["e", Vector2(0.0, 0.0), Vector2(2.6, 4.4), pal.uniforme])
-			formas.append(["e", Vector2(0.5, -1.6), Vector2(0.9, 0.9), pal.mancha])
-			var recuo := 0.0
-			if estado == "shoot" and f < 2:
-				recuo = -0.8 * (1 - f)
-			var arma_len := 4.0 if estado != "shoot" else 5.0
-			formas.append(["r", Vector2(1.5 + recuo, 1.6), Vector2(arma_len, 0.7), C_ARMA])
-			formas.append(["e", Vector2(2.6 + recuo, 1.6), Vector2(0.8, 0.8), C_PELE])
-			formas.append(["e", Vector2(1.6, -2.4), Vector2(0.9, 0.9), C_PELE])
-			formas.append(["e", Vector2(0.3, 0.0), Vector2(2.4, 2.4), pal.capacete])
-			formas.append(["e", Vector2(1.0, -0.7), Vector2(0.9, 0.8), pal.capacete_claro])
-			if pal.boina:
-				formas.append(["e", Vector2(-0.5, 0.8), Vector2(1.0, 1.0), pal.uniforme_esc])
-			if estado == "shoot" and f == 0:
-				formas.append(["e", Vector2(1.5 + arma_len + 1.0, 1.6), Vector2(1.1, 1.1), Color("ffe680")])
-	# sombra
-	if estado != "dead":
-		ellipse(im, ox + cx + 1.0, oy + cy + 1.5, 4.5, 3.5, C_SOMBRA)
-	# rasterização
-	for y in 16:
-		for x in 16:
-			var p := Vector2(x + 0.5 - cx, y + 0.5 - cy)
-			var local := Vector2(p.dot(fwd), p.dot(side))
-			var cor := Color(0, 0, 0, 0)
-			for forma in formas:
-				var c: Vector2 = forma[1]
-				var r: Vector2 = forma[2]
-				var d := local - c
-				var dentro := false
-				if forma[0] == "e":
-					dentro = (d.x * d.x) / (r.x * r.x) + (d.y * d.y) / (r.y * r.y) <= 1.0
-				else:
-					dentro = d.x >= 0.0 and d.x <= r.x and absf(d.y) <= r.y
-				if dentro:
-					cor = forma[3]
-			if cor.a > 0.0:
-				im.set_pixel(ox + x, oy + y, cor)
-	outline(im, ox, oy, 16, 16)
+func _cores_soldado(pal: Dictionary) -> Dictionary:
+	return {"o": C_CONTORNO, "h": pal.capacete, "H": pal.capacete_claro, "u": pal.uniforme,
+		"U": pal.uniforme_esc, "p": pal.mochila, "q": pal.mochila.darkened(0.25), "k": pal.mochila.darkened(0.4),
+		"s": C_PELE, "d": C_PELE.darkened(0.2), "g": C_ARMA, "b": Color("2a2420"), "r": C_SANGUE}
+
+
+## Copia uma grade de caracteres para a imagem; espelhar inverte cada linha.
+func _grade(im: Image, ox: int, oy: int, grade: Array, cores: Dictionary, espelhar: bool = false) -> void:
+	for r in grade.size():
+		var linha: String = grade[r]
+		for c in linha.length():
+			var ch: String = linha[linha.length() - 1 - c] if espelhar else linha[c]
+			if ch != ".":
+				px(im, ox + c, oy + r, cores[ch])
+
+
+## Soldado em pé visto em 3/4: tronco (14 linhas) + pernas (6 linhas), pé na linha 22 do quadro.
+func _desenhar_soldado(im: Image, ox: int, oy: int, dir: String, estado: String, f: int, pal: Dictionary) -> void:
+	var cores := _cores_soldado(pal)
+	var lado := dir == "L"
+	if estado == "dead":
+		_grade(im, ox, oy + QH - 7, MORTO, cores)
+		return
+	ellipse(im, ox + QW / 2.0 + 0.5, oy + 22.5, 5.5, 1.6, C_SOMBRA)
+	if estado == "crawl":
+		var g: Array = RASTEJA["L"] if dir in ["L", "SE", "NE"] else RASTEJA[dir]
+		var grade := g.duplicate()
+		if f % 2 == 1 and grade.size() == 6:
+			# braços e pernas alternam: troca as duas linhas do corpo
+			var t: String = grade[3]
+			grade[3] = grade[4]
+			grade[4] = t
+		_grade(im, ox, oy + QH - 1 - grade.size(), grade, cores)
+		return
+	var tronco: Array = TRONCO[dir]
+	var pernas: Array
+	if lado:
+		match estado:
+			"walk": pernas = PERNAS_LADO.passo if f % 2 == 1 else PERNAS_LADO.parado
+			"run": pernas = PERNAS_LADO.corrida if f % 2 == 1 else PERNAS_LADO.passo
+			_: pernas = PERNAS_LADO.parado
+	else:
+		pernas = PERNAS_FRENTE.parado
+	var espelhar_pernas := false
+	if not lado and estado in ["walk", "run"] and f % 2 == 1:
+		pernas = PERNAS_FRENTE.passo
+		espelhar_pernas = f == 3
+	var bob := 0
+	if estado == "run" and f % 2 == 1:
+		bob = -1
+	elif estado == "idle" and f >= 2:
+		bob = 1
+	var tw: int = tronco[0].length()
+	var pw: int = pernas[0].length()
+	var topo := oy + 3
+	_grade(im, ox + (QW - pw) / 2, topo + 14, pernas, cores, espelhar_pernas)
+	_grade(im, ox + (QW - tw) / 2, topo + bob, tronco, cores)
+	if estado == "shoot":
+		var b: Vector2i = BOCA[dir]
+		if dir == "S":
+			rect(im, ox + 7, topo + 11, 2, 5, C_ARMA)
+		if f == 0:
+			ellipse(im, ox + b.x + 0.5, oy + b.y + 0.5, 1.4, 1.4, Color("ffe680"))
+			px(im, ox + b.x, oy + b.y, Color("fff6c0"))
 
 
 # ================================================================ objetos

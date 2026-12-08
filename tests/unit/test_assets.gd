@@ -46,7 +46,16 @@ func test_soldier_sheet_size():
 	for who in ["jogador", "inimigo"]:
 		var t: Texture2D = load("res://assets/sprites/soldados/%s.png" % who)
 		assert_eq(t.get_width(), 16 * 5 * 4, who)
-		assert_eq(t.get_height(), 16 * 6, who)
+		assert_eq(t.get_height(), 24 * 6, who)
+
+
+func test_soldier_feet_at_origin():
+	var a := SoldierAnim.new()
+	a.setup("res://assets/sprites/soldados/jogador.png")
+	assert_eq(a.offset, Vector2(0, -12))
+	var tex: AtlasTexture = a.sprite_frames.get_frame_texture(&"idle_2", 0)
+	assert_eq(tex.region.size, Vector2(16, 24))
+	a.free()
 
 
 func test_tileset_has_collision_on_rock():
