@@ -8,13 +8,24 @@ const POSTURE_NAMES := {Vision.Posture.WALK: "Andando", Vision.Posture.RUN: "Cor
 var controller: MissionController
 var _time: Label
 var _ammo: Label
-var _items: Label
+var _items: HBoxContainer
+var _item_labels := {}
 var _wounds: Label
 var _posture: Label
 var _message: Label
 var _compass: Control
 var _msg_t := 0.0
 var _extract_bar: ProgressBar
+static var _SELECTED_BOX := _item_box(Tema.C_PERIGO)
+static var _PLAIN_BOX := _item_box(Color(0, 0, 0, 0))
+
+
+static func _item_box(bg: Color) -> StyleBoxFlat:
+	var b := StyleBoxFlat.new()
+	b.bg_color = bg
+	b.content_margin_left = 3
+	b.content_margin_right = 3
+	return b
 
 
 func _ready() -> void:
@@ -33,7 +44,12 @@ func _ready() -> void:
 	bar.add_child(row)
 	_time = Tema.label("08:00", 16, Tema.C_DESTAQUE)
 	_ammo = Tema.label("")
-	_items = Tema.label("")
+	_items = HBoxContainer.new()
+	_items.add_theme_constant_override("separation", 10)
+	for item in Player.ITEM_CYCLE:
+		var l := Tema.label("")
+		_item_labels[item] = l
+		_items.add_child(l)
 	_wounds = Tema.label("")
 	_posture = Tema.label("")
 	for l in [_time, _ammo, _items, _wounds, _posture]:
@@ -77,11 +93,8 @@ func _process(delta: float) -> void:
 	else:
 		_time.text = "Treino"
 	_ammo.text = "Balas %d" % p.inventory.rifle_ammo
-	var parts: Array[String] = []
 	for item in Player.ITEM_CYCLE:
-		var s := "%s %d" % [ITEM_NAMES[item], p.inventory.count(item)]
-		parts.append("[%s]" % s if item == p.selected_item else s)
-	_items.text = "  ".join(parts)
+		_show_item(_item_labels[item], item, p.inventory.count(item), item == p.selected_item)
 	var w := ""
 	for i in p.wounds.hits_to_die:
 		w += "+" if i < p.wounds.wounds else "o"
@@ -94,6 +107,13 @@ func _process(delta: float) -> void:
 	_extract_bar.visible = prog > 0.0
 	_extract_bar.value = prog
 	_compass.queue_redraw()
+
+
+## Item marcado para uso: etiqueta vermelha com texto claro. A fonte pixel tem traço
+## de 1 px; negrito falso (contorno ou cópia deslocada) borra as letras.
+func _show_item(l: Label, item: StringName, n: int, selected: bool) -> void:
+	l.text = "%s %d" % [ITEM_NAMES[item], n]
+	l.add_theme_stylebox_override("normal", _SELECTED_BOX if selected else _PLAIN_BOX)
 
 
 func _draw_compass() -> void:
