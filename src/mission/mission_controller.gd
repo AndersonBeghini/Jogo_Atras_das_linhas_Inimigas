@@ -26,6 +26,7 @@ var alarm_raised := false
 var objective_done := false
 var hud: Hud
 var pause_menu: PauseMenu
+var map_overlay: MapOverlay
 
 var _level: int = Difficulty.Level.VETERANO
 var _aborted := false
@@ -304,6 +305,9 @@ func _ready() -> void:
 	pause_menu = PauseMenu.new()
 	pause_menu.controller = self
 	add_child(pause_menu)
+	map_overlay = MapOverlay.new()
+	map_overlay.controller = self
+	add_child(map_overlay)
 	_setup_music()
 	Input.joy_connection_changed.connect(_on_joy_changed)
 	if skip_parachute:
@@ -469,9 +473,12 @@ func _after_end(counts: bool) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _ended:
 		return
-	if event.is_action_pressed(&"pause") or event.is_action_pressed(&"map"):
+	if event.is_action_pressed(&"pause"):
 		get_viewport().set_input_as_handled()
 		pause_menu.open()
+	elif event.is_action_pressed(&"map"):
+		get_viewport().set_input_as_handled()
+		map_overlay.open()
 
 
 func _notification(what: int) -> void:
@@ -485,6 +492,8 @@ func _on_joy_changed(_device: int, connected: bool) -> void:
 
 
 func _pause_now() -> void:
+	if map_overlay and map_overlay.visible:
+		map_overlay.close()
 	if pause_menu:
 		pause_menu.open()
 	else:

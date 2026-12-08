@@ -4,7 +4,7 @@ extends CanvasLayer
 
 var controller: MissionController
 var _panel: PanelContainer
-var _map: Control
+var _map: MissionMap
 var _confirm: PanelContainer
 var _scheme_btn: Button
 var _first: Button
@@ -28,9 +28,9 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12)
 	_panel.add_child(row)
-	_map = Control.new()
+	_map = MissionMap.new()
+	_map.controller = controller
 	_map.custom_minimum_size = Vector2(380, 290)
-	_map.draw.connect(_draw_map)
 	row.add_child(_map)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
@@ -41,7 +41,7 @@ func _ready() -> void:
 	_scheme_btn = Tema.button("", _toggle_scheme)
 	col.add_child(_scheme_btn)
 	col.add_child(Tema.button("Abortar missão", _ask_abort))
-	var legenda := Tema.label("Verde: você\nAmarelo: alvo\nAzul: resgate\nBranco: cápsulas", 16, Tema.C_APAGADO)
+	var legenda := Tema.label(MissionMap.LEGENDA, 16, Tema.C_APAGADO)
 	col.add_child(legenda)
 	_confirm = PanelContainer.new()
 	_confirm.position = Vector2(170, 130)
@@ -75,7 +75,7 @@ func resume() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and (event.is_action_pressed(&"pause") or event.is_action_pressed(&"map")):
+	if visible and event.is_action_pressed(&"pause"):
 		get_viewport().set_input_as_handled()
 		if _confirm.visible:
 			_confirm.visible = false
@@ -99,41 +99,3 @@ func _update_scheme_label() -> void:
 
 func _ask_abort() -> void:
 	_confirm.visible = true
-
-
-func _draw_map() -> void:
-	if controller == null:
-		return
-	var t := controller.terrain()
-	if t == null:
-		return
-	var used := t.get_used_rect()
-	var world := Rect2(Vector2(used.position) * 16.0, Vector2(used.size) * 16.0)
-	var area := _map.size
-	var k := minf(area.x / world.size.x, area.y / world.size.y)
-	var off := (area - world.size * k) / 2.0
-	var to_map := func(p: Vector2) -> Vector2: return off + (p - world.position) * k
-	_map.draw_rect(Rect2(off, world.size * k), Color("c9a86e"))
-	# terreno simplificado: tiles sólidos e trincheiras
-	for cell in t.get_used_cells():
-		var at := t.get_cell_atlas_coords(cell)
-		var col := Color.TRANSPARENT
-		if at in Terreno.SOLIDOS:
-			col = Color("6e6258")
-		elif at == Terreno.TRINCHEIRA:
-			col = Color("5a4128")
-		elif at == Terreno.ESTRADA:
-			col = Color("9c8668")
-		elif at == Terreno.GRAMA or at == Terreno.GRAMA2:
-			col = Color("6f9446")
-		if col.a > 0.0:
-			_map.draw_rect(Rect2(to_map.call(Vector2(cell) * 16.0), Vector2(16, 16) * k + Vector2.ONE * 0.5), col)
-	for o in controller.get_tree().get_nodes_in_group("objective"):
-		_map.draw_circle(to_map.call(o.global_position), 4, Tema.C_DESTAQUE)
-	for p in controller.get_tree().get_nodes_in_group("supply_pod"):
-		_map.draw_circle(to_map.call(p.global_position), 3, Color.WHITE)
-	var ext := controller.get_node_or_null("Extracao")
-	if ext:
-		_map.draw_circle(to_map.call(ext.global_position), 5, Color("5aa0e6"))
-	if controller.player:
-		_map.draw_circle(to_map.call(controller.player.global_position), 4, Tema.C_OK)

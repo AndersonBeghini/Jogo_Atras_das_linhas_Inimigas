@@ -246,3 +246,10 @@ cumprir o objetivo é o que define o sucesso.
 7. **Reviver:** o usuário não quer criar um soldado novo a cada morte. Implementado já no Marco 1: após morte ou tempo esgotado, a tela de resultado oferece "Reviver e tentar de novo" (mesmo soldado, pontos e medalhas mantidos, volta ao briefing da mesma missão) ou "Encerrar carreira" (memorial). O memorial também tem "Reviver". A carreira guarda quantas vezes o soldado foi revivido. Isso substitui a regra "morte/MIA encerra a carreira" da seção 6.
 8. **Ferimentos:** o usuário pediu 3 tiros para morrer no Veterano. Tabela nova: Recruta 4, Soldado 3, Veterano 3 (Soldado subiu de 2 para 3 para não ficar mais difícil que o Veterano). Substitui "hits 3/2/2" da tabela de dificuldade.
 9. **Minas:** o usuário explodiu duas vezes perto de arbustos (um arbusto cobria uma mina; depois, um arbusto na borda do campo minado atraiu-o para as minas invisíveis). Escolha do usuário: minas mais visíveis — a até 48 px aparecem em parte andando (alfa 0,6) e por inteiro rastejando; mais longe, quase invisíveis. Arbusto e mina mantêm 24 px de distância no montador.
+
+## 10. Segundo teste do usuário (2026-12-08)
+
+1. **Tempo, jogabilidade e minas:** aprovados. As minas visíveis de perto resolveram o problema da seção 9.
+2. **HUD:** o item marcado para uso era difícil de ver (só entre colchetes). O usuário pediu negrito e vermelho; negrito falso borra a fonte pixel de 1 px, então o item marcado ganhou uma etiqueta vermelha atrás do texto. Aprovado.
+3. **Mapa em F2:** feito e aprovado (item 2 da seção 9). F2 (Back no controle) abre o mapa em tela cheia e pausa; F2 ou Esc fecha. Esc abre a pausa, que mantém o mapa pequeno. Tab deixou de abrir o mapa.
+4. **Dificuldade no Veterano:** continua sem avaliação dedicada.

@@ -29,7 +29,8 @@ Abra `build/windows/AtrasDasLinhasInimigas.exe`. Não precisa instalar nada nem 
 | Usar item | Ctrl | X |
 | Próximo / item anterior | E / Q | RB / LB |
 | Faca (silenciosa) | F | Y |
-| Pausa e mapa | Esc ou Tab | Start / Back |
+| Pausa (com mapa) | Esc | Start |
+| Mapa da área (pausa o jogo; F2 ou Esc fecha) | F2 | Back |
 
 **Modo moderno** (em Opções): WASD move, o mouse mira, o botão esquerdo atira e o direito usa o item. As teclas podem ser trocadas em Opções.
 
