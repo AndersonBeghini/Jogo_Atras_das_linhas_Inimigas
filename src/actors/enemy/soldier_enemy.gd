@@ -37,6 +37,7 @@ var level: int = Difficulty.Level.VETERANO
 var hit_extent := 4.0
 
 var _anim: SoldierAnim
+var silhueta: Silhueta
 var _cone: Polygon2D
 var _home := Vector2.ZERO
 var _base_facing := Vector2.DOWN
@@ -73,6 +74,9 @@ func _ready() -> void:
 	_anim = SoldierAnim.new()
 	_anim.setup("res://assets/sprites/soldados/inimigo.png")
 	add_child(_anim)
+	silhueta = Silhueta.new()
+	add_child(silhueta)
+	silhueta.follow(_anim)
 	listen_to_noise()
 	_build_cone()
 
@@ -231,6 +235,7 @@ func die(_silent: bool = false) -> void:
 	velocity = Vector2.ZERO
 	_cone.visible = false
 	_anim.show_state("dead", facing)
+	silhueta.visible = false
 	z_index = -2
 	killed.emit()
 

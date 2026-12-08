@@ -13,4 +13,4 @@ func _ready() -> void:
 	at.atlas = TEX
 	at.region = Rect2((variant % 3) * 16, 0, 16, 16)
 	texture = at
-	z_index = 2
+	z_index = 0

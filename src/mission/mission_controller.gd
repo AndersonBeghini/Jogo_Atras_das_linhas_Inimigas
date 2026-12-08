@@ -133,6 +133,7 @@ func _enemies() -> Node2D:
 		if _enemies_root == null:
 			_enemies_root = Node2D.new()
 			_enemies_root.name = "Inimigos"
+			_enemies_root.y_sort_enabled = true
 			add_child(_enemies_root)
 	return _enemies_root
 
@@ -274,6 +275,8 @@ func spawn_pod(kit: int, pos: Vector2, animate: bool = true) -> SupplyPod:
 
 # ------------------------------------------------------------ ciclo da missão
 func _ready() -> void:
+	# 3/4: quem tem a base mais abaixo na tela é desenhado na frente
+	y_sort_enabled = true
 	# o barramento de ruído vem antes da fase: os inimigos se conectam a ele no _ready
 	if get_tree().get_first_node_in_group("noise_bus") == null:
 		var bus := NoiseBus.new()
