@@ -60,6 +60,20 @@ func _ready() -> void:
 	_terreno = get_tree().get_first_node_in_group("terreno")
 
 
+## A bordo do avião: invisível, sem colisão e fora dos grupos que inimigos, minas e
+## explosões procuram. Com on = false volta ao normal.
+func set_airborne(on: bool) -> void:
+	visible = not on
+	controls_enabled = not on
+	collision_layer = 0 if on else 2
+	collision_mask = 0 if on else 1
+	for g in [&"player", &"damageable"]:
+		if on:
+			remove_from_group(g)
+		elif not is_in_group(g):
+			add_to_group(g)
+
+
 func is_dead() -> bool:
 	return wounds.is_dead()
 
