@@ -176,9 +176,10 @@ func add_extraction(pos: Vector2) -> ExtractionZone:
 	return e
 
 
-func add_objective(n: String, pos: Vector2) -> ObjectiveTarget:
+func add_objective(n: String, pos: Vector2, art: StringName = &"radar") -> ObjectiveTarget:
 	var o := ObjectiveTarget.new()
 	o.name = n
+	o.art = art
 	o.position = pos
 	add_child(o)
 	return o
@@ -496,12 +497,20 @@ func _on_alarm() -> void:
 
 
 func _on_objective_destroyed() -> void:
-	for o in get_tree().get_nodes_in_group("objective"):
-		if not o.is_destroyed:
-			return
+	var left := objectives_left()
+	if left > 0:
+		if hud:
+			var total := get_tree().get_nodes_in_group("objective").size()
+			hud.show_message(Textos.MSG_TARGETS_LEFT % [total - left, total], 3.0)
+		return
 	objective_done = true
 	if hud:
 		hud.show_message("Alvo destruído! Vá para o resgate.", 4.0)
+
+
+## Alvos do grupo "objective" ainda de pé.
+func objectives_left() -> int:
+	return get_tree().get_nodes_in_group("objective").filter(func(o): return not o.is_destroyed).size()
 
 
 func abort() -> void:

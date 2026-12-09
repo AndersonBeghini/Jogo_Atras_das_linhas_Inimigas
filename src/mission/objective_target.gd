@@ -1,10 +1,16 @@
 class_name ObjectiveTarget
 extends StaticBody2D
-## Alvo da missão (antena de radar). Só o explosivo de tempo destrói.
+## Alvo da missão (antena de radar ou tanque de combustível). Só o explosivo de tempo destrói.
 
 signal destroyed
 
-const TEX := preload("res://assets/sprites/objetos/radar.png")
+const TEXTURES := {
+	&"radar": preload("res://assets/sprites/objetos/radar.png"),
+	&"tanque": preload("res://assets/sprites/objetos/tanque.png"),
+}
+
+## Desenho: &"radar" ou &"tanque" (mesma moldura 2×32×40). Definir antes de entrar na árvore.
+var art: StringName = &"radar"
 
 var is_destroyed := false
 var hit_extent := 14.0
@@ -23,9 +29,10 @@ func _ready() -> void:
 	shape.shape = r
 	add_child(shape)
 	var intact := AtlasTexture.new()
-	intact.atlas = TEX
+	var tex: Texture2D = TEXTURES[art]
+	intact.atlas = tex
 	intact.region = Rect2(0, 0, 32, 40)
-	_broken.atlas = TEX
+	_broken.atlas = tex
 	_broken.region = Rect2(32, 0, 32, 40)
 	_sprite = Sprite2D.new()
 	_sprite.texture = intact
