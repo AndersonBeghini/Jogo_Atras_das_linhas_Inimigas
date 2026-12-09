@@ -203,6 +203,7 @@ func _take_hits(n: int) -> void:
 		EventLog.write("jogador morreu")
 		velocity = Vector2.ZERO
 		_anim.show_state("dead", facing)
+		silhueta.visible = false
 		died.emit()
 
 

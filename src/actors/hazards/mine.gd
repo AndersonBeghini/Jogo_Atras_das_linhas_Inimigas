@@ -8,6 +8,9 @@ const ALPHA_FAR := 0.12
 const ALPHA_WALK := 0.6
 const MARK_R := 6.0
 const RADIUS := 24.0
+## 3/4: a mina é rente ao chão, mas é desenhada acima de tudo que fica em pé (z 0),
+## para nunca ficar escondida atrás de parede, rocha, bunker ou torre. Abaixo da silhueta (z 2).
+const Z := 1
 const TEX := preload("res://assets/sprites/objetos/mina.png")
 
 var hit_extent := 3.0
@@ -30,11 +33,13 @@ func _ready() -> void:
 	at.atlas = TEX
 	at.region = Rect2(8, 0, 8, 8)
 	_sprite.texture = at
-	_sprite.z_index = -3
+	_sprite.z_as_relative = false
+	_sprite.z_index = Z
 	add_child(_sprite)
 	# marca de alerta desenhada por código: o sprite sozinho some na areia
 	_marker = Node2D.new()
-	_marker.z_index = -2
+	_marker.z_as_relative = false
+	_marker.z_index = Z
 	_marker.visible = false
 	_marker.draw.connect(_draw_marker)
 	add_child(_marker)

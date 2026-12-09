@@ -194,3 +194,20 @@ func test_explosion_effects_lifted_damage_on_ground():
 	for p in e.find_children("*", "CPUParticles2D", false, false):
 		assert_eq(p.position, Explosion.EFFECT_LIFT)
 	assert_eq(e.global_position, Vector2(300, 300))
+
+
+func test_mine_drawn_above_standing_things():
+	var mine := m.add_mine(Vector2(200, 300))
+	assert_false(mine._sprite.z_as_relative)
+	assert_false(mine._marker.z_as_relative)
+	assert_eq(mine._sprite.z_index, Mine.Z)
+	assert_eq(mine._marker.z_index, Mine.Z)
+	assert_gt(Mine.Z, 0, "acima do conjunto ordenado (z 0): nada em pé cobre a mina")
+	assert_lt(Mine.Z, Silhueta.Z, "a silhueta do soldado fica por cima da mina")
+
+
+func test_dead_player_has_no_silhouette():
+	m.player.apply_explosion(5)
+	await wait_physics_frames(2)
+	assert_true(m.player.is_dead())
+	assert_false(m.player.silhueta.visible)
