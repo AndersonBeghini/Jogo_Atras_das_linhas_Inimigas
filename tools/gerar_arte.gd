@@ -45,6 +45,8 @@ const INIMIGO := {
 var rng := RandomNumberGenerator.new()
 ## Sequência própria do relevo 3/4: não desloca os sorteios do resto (sons e músicas aprovados).
 var rng_relevo := RandomNumberGenerator.new()
+## Sequência própria do som do avião (sobrevoo).
+var rng_aviao := RandomNumberGenerator.new()
 
 
 func _init() -> void:
@@ -61,6 +63,7 @@ func _init() -> void:
 	gerar_icone()
 	gerar_sons()
 	gerar_musicas()
+	gerar_som_aviao()
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		copiar_cc0(args[0])
@@ -650,6 +653,7 @@ func gerar_objetos() -> void:
 	_placa()
 	_alvo()
 	_projeteis()
+	_aviao()
 
 
 func _radar() -> void:
@@ -896,6 +900,36 @@ func _helicoptero() -> void:
 	salvar(im, "sprites/objetos/helicoptero.png")
 
 
+## Transporte bimotor visto de cima, nariz para a direita (+x). A sombra é feita no jogo.
+func _aviao() -> void:
+	var im := img(64, 64)
+	var casco := Color("56653f")
+	var casco_claro := Color("6e7f52")
+	var casco_esc := Color("414d2f")
+	# asa reta atravessando o meio
+	rect(im, 28, 3, 9, 58, casco_esc)
+	rect(im, 29, 3, 7, 58, casco)
+	rect(im, 30, 3, 2, 58, casco_claro)
+	# empenagem
+	rect(im, 6, 21, 7, 22, casco_esc)
+	rect(im, 7, 22, 5, 20, casco)
+	# fuselagem
+	ellipse(im, 32, 32, 27, 5, casco_esc)
+	ellipse(im, 32, 31, 26, 4, casco)
+	rect(im, 10, 30, 44, 2, casco_claro)
+	# motores e hélices
+	for ey in [17, 47]:
+		ellipse(im, 37, ey, 7, 3, casco_esc)
+		ellipse(im, 37, ey - 1, 6, 2, Color("7c7c72"))
+		for k in range(-6, 7):
+			px(im, 45, ey + k, Color(0.1, 0.1, 0.1, 0.8))
+	# cabine
+	ellipse(im, 52, 31, 3, 2, Color("8fb0c0"))
+	px(im, 53, 30, Color("c8dde6"))
+	outline(im, 0, 0, 64, 64)
+	salvar(im, "sprites/objetos/aviao.png")
+
+
 func _arame() -> void:
 	# ladrilho 16×16 da cerca: estaca com altura e rolos de arame em 3/4
 	var im := img(16, 16)
@@ -1052,6 +1086,33 @@ func gerar_sons() -> void:
 		lp = lerpf(lp, _ruido(), 0.08)
 		a[i] = (lp * 1.4 + sin(TAU * 48.0 * t) * 0.5) * pulso * 0.8
 	_wav(a, "sfx/helicoptero.wav", true)
+
+
+## Ronco dos dois motores do avião (loop de 2 s). Usa a própria sequência de sorteios.
+func gerar_som_aviao() -> void:
+	var antigo := rng
+	rng_aviao.seed = 1944
+	rng = rng_aviao
+	var n := int(SR * 2.0)
+	var fade := int(SR * 0.05)
+	# ruído passa do fim do laço; o excedente é misturado no começo para não estalar
+	var ruido := PackedFloat32Array()
+	ruido.resize(n + fade)
+	var lp := 0.0
+	for i in n + fade:
+		lp = lerpf(lp, _ruido(), 0.05)
+		ruido[i] = lp
+	for i in fade:
+		ruido[i] = lerpf(ruido[n + i], ruido[i], float(i) / fade)
+	var a := PackedFloat32Array()
+	a.resize(n)
+	for i in n:
+		var t := float(i) / SR
+		var motores := sin(TAU * 70.0 * t) * 0.32 + sin(TAU * 74.0 * t) * 0.28 + sin(TAU * 140.0 * t) * 0.12
+		var pulsar := 0.8 + 0.2 * sin(TAU * 2.0 * t)
+		a[i] = (motores + ruido[i] * 0.9) * pulsar * 0.75
+	_wav(a, "sfx/aviao.wav", true)
+	rng = antigo
 
 
 ## Bumbo, caixa e notas graves numa grade de semicolcheias.
