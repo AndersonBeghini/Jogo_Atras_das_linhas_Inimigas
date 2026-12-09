@@ -155,3 +155,17 @@ func test_player_dies_with_prisoners():
 	assert_signal_emitted_with_parameters(m, "ended", [MissionOutcome.Result.KIA])
 	for p in cell.prisoners:
 		assert_eq(p.velocity, Vector2.ZERO)
+
+
+func test_survivor_moves_up_the_line_and_counts():
+	_make()
+	await _open()
+	cell.prisoners[0].take_damage(&"grenade")
+	var ext: Vector2 = m.get_node("Extracao").global_position
+	m.player.global_position = ext + Vector2(0, 110)
+	await wait_seconds(7.0)
+	# o jogador para logo depois da borda da zona, a 22 px do centro
+	m.player.global_position = ext + Vector2(0, 22)
+	await wait_seconds(1.6)
+	assert_lt(cell.prisoners[1].global_position.distance_to(m.player.global_position), 20.0)
+	assert_signal_emitted_with_parameters(m, "ended", [MissionOutcome.Result.SUCCESS])

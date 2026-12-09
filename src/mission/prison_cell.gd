@@ -52,6 +52,15 @@ func _ready() -> void:
 	door.body_entered.connect(_on_door)
 
 
+## Recompacta a fila: os vivos ocupam os lugares 0, 1, … (chamado quando um prisioneiro morre).
+func reslot() -> void:
+	var s := 0
+	for p in prisoners:
+		if is_instance_valid(p) and not p.dead:
+			p.slot = s
+			s += 1
+
+
 func _on_door(b: Node) -> void:
 	if is_open or not (b is Player) or b.is_dead() or not b.is_in_group("player"):
 		return

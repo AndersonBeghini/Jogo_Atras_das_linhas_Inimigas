@@ -127,7 +127,7 @@ func _enemies_layout() -> void:
 	add_enemy(_px(40, 16), Vector2.RIGHT, "patrol", PackedVector2Array([_px(40, 16), _px(74, 16)]))
 	add_enemy(_px(40, 80), Vector2.RIGHT, "patrol", PackedVector2Array([_px(40, 80), _px(74, 82)]))
 	add_enemy(_px(140, 30), Vector2.DOWN, "patrol", PackedVector2Array([_px(140, 30), _px(142, 60)]))
-	add_enemy(_px(30, 40), Vector2.DOWN, "patrol", PackedVector2Array([_px(30, 40), _px(36, 64)]))
+	add_enemy(_px(25, 40), Vector2.DOWN, "patrol", PackedVector2Array([_px(25, 40), _px(25, 64)]))
 	add_enemy(_px(20, 20), Vector2.RIGHT, "patrol", PackedVector2Array([_px(20, 20), _px(34, 14)]))
 	# torres (2) em cantos opostos das ruínas
 	add_tower(_px(52, 26), Vector2(1, 1).normalized())

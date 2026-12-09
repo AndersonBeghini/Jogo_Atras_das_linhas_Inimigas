@@ -30,10 +30,14 @@ func to_inventory() -> Inventory:
 	return inv
 
 
-func warnings(objective_type: int) -> Array[String]:
+func warnings(objective_type: int, bombs_needed: int = 1) -> Array[String]:
 	var out: Array[String] = []
-	if objective_type == MissionDef.Objective.DESTROY and int(counts[&"time_bombs"]) == 0:
-		out.append(Textos.WARN_NO_BOMB)
+	var bombs := int(counts[&"time_bombs"])
+	if objective_type == MissionDef.Objective.DESTROY:
+		if bombs == 0:
+			out.append(Textos.WARN_NO_BOMB)
+		elif bombs < bombs_needed:
+			out.append(Textos.WARN_FEW_BOMBS % bombs_needed)
 	return out
 
 

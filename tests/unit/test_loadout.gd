@@ -25,3 +25,16 @@ func test_warning_without_bomb():
 	l.counts[&"time_bombs"] = 0
 	assert_eq(l.warnings(MissionDef.Objective.DESTROY), [Textos.WARN_NO_BOMB] as Array[String])
 	assert_eq(l.warnings(MissionDef.Objective.NONE), [] as Array[String])
+
+
+func test_warns_when_fewer_bombs_than_needed():
+	var l := Loadout.default_for(12)
+	l.counts[&"time_bombs"] = 1
+	assert_true(l.warnings(MissionDef.Objective.DESTROY, 2).has(Textos.WARN_FEW_BOMBS % 2))
+	l.counts[&"time_bombs"] = 2
+	assert_eq(l.warnings(MissionDef.Objective.DESTROY, 2).size(), 0)
+
+
+func test_brasa_negra_needs_two_bombs():
+	assert_eq(MissionCatalog.get_def("deserto_4").bombs_needed, 2)
+	assert_eq(MissionCatalog.get_def("deserto_1").bombs_needed, 1)

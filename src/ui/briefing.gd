@@ -146,7 +146,7 @@ func _refresh() -> void:
 			n.text = str(_counts[item])
 	_cap_label.text = "Carga: %d / %d" % [lo.used_capacity(), cap]
 	_cap_label.add_theme_color_override("font_color", Tema.C_PERIGO if not lo.fits(cap) else Tema.C_TEXTO)
-	var w := lo.warnings(_def.objective_type)
+	var w := lo.warnings(_def.objective_type, _def.bombs_needed)
 	if not lo.fits(cap):
 		w.append("Peso demais! Tire alguma coisa.")
 	_warn.text = " ".join(w)

@@ -133,7 +133,7 @@ func _enemies_layout() -> void:
 	back.reverse()
 	add_enemy(back[0], Vector2.UP, "patrol", back)
 	add_enemy(_px(40, 70), Vector2.UP, "patrol", PackedVector2Array([_px(40, 70), _px(42, 50), _px(56, 42)]))
-	add_enemy(_px(120, 40), Vector2.UP, "patrol", PackedVector2Array([_px(120, 40), _px(128, 22), _px(110, 16)]))
+	add_enemy(_px(120, 40), Vector2.UP, "patrol", PackedVector2Array([_px(120, 40), _px(128, 22), _px(110, 16), _px(128, 22)]))
 	add_enemy(_px(124, 12), Vector2.LEFT, "patrol", PackedVector2Array([_px(124, 12), _px(100, 14)]))
 	# torre de vigia (1) ao lado do acampamento
 	add_tower(_px(104, 38), Vector2(-1, 1).normalized())

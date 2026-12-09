@@ -20,3 +20,5 @@ enum Objective { NONE, DESTROY, COLLECT, RESCUE }
 @export var is_training: bool = false
 ## Multiplica o alcance de visão dos inimigos (noite = 0,7).
 @export var vision_mult: float = 1.0
+## Explosivos de tempo necessários (DESTROY): abaixo disso o briefing avisa.
+@export var bombs_needed: int = 1

@@ -152,6 +152,11 @@ func take_damage(kind: StringName) -> void:
 	remove_from_group("enemy")
 	remove_from_group("damageable")
 	_crush.set_deferred("monitoring", false)
+	# a carcaça bloqueia a passagem (camada do mundo); os outros jipes passam por ela
+	set_deferred("collision_layer", 1)
+	for j in get_tree().get_nodes_in_group("enemy"):
+		if j is Jeep:
+			j.add_collision_exception_with(self)
 	_update_sprite()
 	destroyed_signal.emit()
 

@@ -133,7 +133,7 @@ func _enemies_layout() -> void:
 	add_enemy(_px(60, 76), Vector2.RIGHT, "patrol", PackedVector2Array([_px(60, 76), _px(74, 76)]))
 	add_enemy(_px(100, 76), Vector2.LEFT, "patrol", PackedVector2Array([_px(100, 76), _px(88, 76)]))
 	add_enemy(_px(66, 22), Vector2.RIGHT, "patrol", PackedVector2Array([_px(66, 22), _px(96, 22)]))
-	add_enemy(_px(70, 54), Vector2.RIGHT, "patrol", PackedVector2Array([_px(70, 54), _px(94, 54)]))
+	add_enemy(_px(70, 56), Vector2.RIGHT, "patrol", PackedVector2Array([_px(70, 56), _px(94, 56)]))
 	# torres (2)
 	add_tower(_px(58, 34), Vector2(1, 1).normalized())
 	add_tower(_px(103, 60), Vector2(-1, -1).normalized())

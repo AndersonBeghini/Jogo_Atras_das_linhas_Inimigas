@@ -12,6 +12,7 @@ const MSG_FREED := "Prisioneiros libertados! Leve-os ao resgate."
 const MSG_PRISONERS_LOST := "Os prisioneiros morreram. Objetivo perdido."
 const MSG_TARGETS_LEFT := "Alvo destruído: %d de %d."
 
+const WARN_FEW_BOMBS := "Esta missão precisa de pelo menos %d explosivos de tempo (a cápsula de explosivos também traz)."
 const WARN_NO_BOMB := "Sem explosivo de tempo você não conseguirá destruir o alvo."
 
 const CREDITS := """ATRÁS DAS LINHAS INIMIGAS

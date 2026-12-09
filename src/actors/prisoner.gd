@@ -23,7 +23,8 @@ var in_trench := false
 var hit_extent := 4.0
 
 var _leader: Player
-var _slot := 0
+## Lugar na fila atrás do jogador (0 = primeiro). A cela recompacta quando alguém morre.
+var slot := 0
 ## Posições do jogador, da mais antiga para a mais nova.
 var _trail: Array[Vector2] = []
 ## Próximo ponto do rastro a alcançar.
@@ -59,7 +60,7 @@ func free_and_follow(leader: Player, slot: int, via: Vector2 = Vector2.INF) -> v
 		return
 	freed = true
 	_leader = leader
-	_slot = slot
+	slot = slot
 	_trail = []
 	if via != Vector2.INF:
 		_trail.append(via)
@@ -81,11 +82,11 @@ func _physics_process(_delta: float) -> void:
 		# anda pelo rastro, ponto a ponto, até ficar à distância da fila
 		while _next < _trail.size() - 1 and global_position.distance_to(_trail[_next]) < 3.0:
 			_next += 1
-		if _path_left() > GAP + SLOT_GAP * _slot:
+		if _path_left() > GAP + SLOT_GAP * slot:
 			var goal := _trail[_next]
 			var off := goal - global_position
 			var speed: float = Player.SPEED[posture]
-			if _path_left() > GAP + SLOT_GAP * _slot + CATCH_UP_PX:
+			if _path_left() > GAP + SLOT_GAP * slot + CATCH_UP_PX:
 				speed = maxf(speed, Player.SPEED[Vision.Posture.RUN])
 			velocity = off.normalized() * speed if off.length() > 0.5 else Vector2.ZERO
 			if velocity != Vector2.ZERO:

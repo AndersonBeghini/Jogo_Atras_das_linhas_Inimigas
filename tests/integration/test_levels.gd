@@ -215,3 +215,30 @@ func test_new_desert_reachable():
 		for g in _goals(lvl):
 			assert_true(_reachable(t, ins, g), "%s: inserção → objetivo %s" % [id, g])
 			assert_true(_reachable(t, g, ext), "%s: objetivo %s → extração" % [id, g])
+
+
+## Rotas de patrulha e de jipe não podem cruzar tiles sólidos (o guarda trava).
+func test_new_desert_routes_avoid_solids():
+	for id in NOVAS:
+		var lvl := _load(id)
+		var t: TileMapLayer = lvl.terrain()
+		var routes: Array = []
+		for e in _all(lvl):
+			if e is SoldierEnemy and e.mode == "patrol":
+				var r := Array(e.patrol_points)
+				r.append(r[0])
+				routes.append(r)
+			elif e is Jeep:
+				var r := Array(e.route)
+				r.append(r[0])
+				routes.append(r)
+		for r in routes:
+			for i in r.size() - 1:
+				var a: Vector2 = r[i]
+				var b: Vector2 = r[i + 1]
+				var n := int(a.distance_to(b) / 2.0) + 1
+				for k in n + 1:
+					var p := a.lerp(b, float(k) / n)
+					for off in [Vector2.ZERO, Vector2(4, 0), Vector2(-4, 0), Vector2(0, 4), Vector2(0, -4)]:
+						var c := t.local_to_map(p + off)
+						assert_false(t.get_cell_atlas_coords(c) in Terreno.SOLIDOS, "%s: rota %s→%s cruza sólido em %s" % [id, a, b, c])

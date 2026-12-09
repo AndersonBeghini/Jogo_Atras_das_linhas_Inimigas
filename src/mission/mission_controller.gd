@@ -248,6 +248,7 @@ func add_cell(pos: Vector2, count: int = 2) -> PrisonCell:
 		add_child(p)
 		c.prisoners.append(p)
 		p.died.connect(_on_prisoner_died)
+		p.died.connect(c.reslot)
 	c.opened.connect(_on_cell_opened)
 	return c
 

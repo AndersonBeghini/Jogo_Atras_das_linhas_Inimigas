@@ -20,3 +20,4 @@ base_points = 900
 objective_type = 1
 scene_path = "res://levels/deserto_4.tscn"
 vision_mult = 0.7
+bombs_needed = 2

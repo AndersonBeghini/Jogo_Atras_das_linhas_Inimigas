@@ -94,3 +94,21 @@ func test_destroyed_jeep_inert():
 	assert_almost_eq(jeep.global_position.x, pos.x, 0.5)
 	jeep.take_damage(&"rocket")
 	assert_signal_emit_count(jeep, "destroyed_signal", 1)
+
+
+func test_wreck_blocks_player_not_other_jeep():
+	_make(PackedVector2Array([Vector2(300, 300), Vector2(302, 300)]), Vector2(80, 560))
+	var other: Jeep = m.add_jeep(PackedVector2Array([Vector2(200, 300), Vector2(420, 300)]))
+	jeep.take_damage(&"rocket")
+	await wait_physics_frames(2)
+	# o jogador anda contra a carcaça e não passa
+	m.player.global_position = Vector2(300, 260)
+	m.player.velocity = Vector2(0, 60)
+	for i in 40:
+		m.player.move_and_slide()
+		await wait_physics_frames(1)
+	assert_lt(m.player.global_position.y, 300.0)
+	# o outro jipe passa por ela (jogador longe, para o jipe não parar e atirar)
+	m.player.global_position = Vector2(80, 560)
+	await wait_seconds(4.5)  # 2 s parado depois de perder o jogador de vista, depois roda
+	assert_gt(other.global_position.x, 330.0)
