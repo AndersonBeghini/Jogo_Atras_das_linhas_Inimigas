@@ -65,13 +65,19 @@ func _ready() -> void:
 func set_airborne(on: bool) -> void:
 	visible = not on
 	controls_enabled = not on
-	collision_layer = 0 if on else 2
-	collision_mask = 0 if on else 1
+	set_solid(not on)
 	for g in [&"player", &"damageable"]:
 		if on:
 			remove_from_group(g)
 		elif not is_in_group(g):
 			add_to_group(g)
+
+
+## Liga ou desliga a colisão (camada 2, máscara 1). Desligada no ar: minas, resgate e
+## gatilhos só percebem o soldado quando ele toca o chão.
+func set_solid(on: bool) -> void:
+	collision_layer = 2 if on else 0
+	collision_mask = 1 if on else 0
 
 
 func is_dead() -> bool:

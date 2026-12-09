@@ -40,6 +40,7 @@ var _extracted := false
 var _ended := false
 var _music: AudioStreamPlayer
 var _music_alarm: AudioStreamPlayer
+var _music_tw: Tween
 var _extraction: ExtractionZone
 var _enemies_root: Node2D
 
@@ -432,9 +433,12 @@ func _show_fly_prompt() -> void:
 
 func _on_jumped(pos: Vector2) -> void:
 	player.set_airborne(false)
+	player.set_solid(false)  # volta no pouso (_parachute)
 	if hud:
 		hud.show_message("", 0.0)
-	create_tween().tween_property(_music, "volume_db", MUSIC_DB, 2.0)
+	if not alarm_raised:
+		_music_tw = create_tween()
+		_music_tw.tween_property(_music, "volume_db", MUSIC_DB, 2.0)
 	_parachute(pos)
 
 
@@ -455,6 +459,7 @@ func _parachute(from: Vector2) -> void:
 	tw.tween_property(chute, "modulate:a", 0.0, 0.6).set_delay(2.6)
 	tw.chain().tween_callback(func():
 		chute.queue_free()
+		player.set_solid(true)
 		player.controls_enabled = true
 		clock.running = true
 		if hud:
@@ -479,6 +484,8 @@ func _on_alarm() -> void:
 	if alarm_raised:
 		return
 	alarm_raised = true
+	if _music_tw:
+		_music_tw.kill()
 	if hud:
 		hud.show_message("Você foi visto!", 2.0)
 	if _music_alarm and _music_alarm.is_inside_tree():

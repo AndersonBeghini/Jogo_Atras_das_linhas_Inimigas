@@ -109,3 +109,33 @@ func test_flight_prompt_is_centered_on_screen():
 	var r: Rect2 = m.hud._message.get_global_rect()
 	assert_eq(m.hud._message.text, "Tiro: lançar cápsula 1/3 (Munição)")
 	assert_almost_eq(r.get_center().x, get_viewport().get_visible_rect().size.x / 2.0, 1.0)
+
+
+func test_no_collision_until_landing():
+	Game.pod_plan = []
+	var m := _desert()
+	m.fly_over.press_fire()
+	assert_true(m.player.visible)
+	assert_eq(m.player.collision_layer, 0, "no ar não pisa mina nem entra no resgate")
+	await wait_seconds(3.3)
+	assert_eq(m.player.collision_layer, 2)
+	assert_eq(m.player.collision_mask, 1)
+
+
+func test_treino_auto_jump_over_helicopter_is_not_extracted_in_the_air():
+	Game.pod_plan = []
+	var m: MissionController = load("res://levels/treino.tscn").instantiate()
+	add_child_autofree(m)
+	m.fly_over.step(100.0, 0.0)
+	await wait_seconds(2.8)
+	assert_false(m._extracted)
+	assert_false(m._ended)
+
+
+func test_alarm_during_descent_keeps_normal_music_silent():
+	Game.pod_plan = []
+	var m := _desert()
+	m.fly_over.press_fire()
+	m._on_alarm()
+	await wait_seconds(2.3)
+	assert_almost_eq(m._music.volume_db, -60.0, 0.5)
