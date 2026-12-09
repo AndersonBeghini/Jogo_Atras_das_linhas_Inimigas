@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/mission_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "deserto_3"
+theater = "deserto"
+index = 3
+title = "Operação Portão de Pedra"
+briefing = "Dois pilotos nossos foram derrubados e estão presos numa cela de grade no pátio de umas ruínas antigas, no meio do deserto.
+
+Seu trabalho: chegar até a cela, abrir a porta e levar os dois até o helicóptero. Eles seguem você e se abaixam quando você se abaixa, mas estão desarmados e uma bala basta. Pelo menos um precisa voltar com vida.
+
+As ruínas têm torres nos cantos e um ninho de metralhadora no pátio. Um jipe armado roda sem parar pela estrada que corta as ruínas; bala não o derruba. Há trincheiras do sudeste até a muralha sul.
+
+O helicóptero espera no noroeste."
+time_limit_s = 540.0
+base_points = 750
+objective_type = 3
+scene_path = "res://levels/deserto_3.tscn"

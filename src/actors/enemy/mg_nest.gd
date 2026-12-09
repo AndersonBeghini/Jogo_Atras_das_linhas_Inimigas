@@ -23,14 +23,14 @@ func _range() -> float:
 	return 220.0
 
 
-func _fire_at(p: Player) -> float:
+func _fire_at(p: Node2D) -> float:
 	_burst(p)
 	return BURST * BURST_GAP + PAUSE
 
 
-func _burst(p: Player) -> void:
+func _burst(p: Node2D) -> void:
 	for i in BURST:
-		if destroyed or not is_instance_valid(p) or p.is_dead():
+		if destroyed or not is_instance_valid(p) or (p is Player and p.is_dead()) or (p is Prisoner and p.dead):
 			return
 		_shot(p, Difficulty.enemy_accuracy(level) * 0.6)
 		await get_tree().create_timer(BURST_GAP, false).timeout

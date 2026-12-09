@@ -176,12 +176,94 @@ func add_extraction(pos: Vector2) -> ExtractionZone:
 	return e
 
 
-func add_objective(n: String, pos: Vector2) -> ObjectiveTarget:
+func add_objective(n: String, pos: Vector2, art: StringName = &"radar") -> ObjectiveTarget:
 	var o := ObjectiveTarget.new()
 	o.name = n
+	o.art = art
 	o.position = pos
 	add_child(o)
 	return o
+
+
+## Pasta de documentos do objetivo "pegar item".
+func add_collect(pos: Vector2) -> CollectItem:
+	var c := CollectItem.new()
+	c.name = "Documentos"
+	c.position = pos
+	add_child(c)
+	return c
+
+
+## Palmeira: o tronco bloqueia a passagem, não a visão.
+func add_palm(pos: Vector2) -> StaticBody2D:
+	var b := StaticBody2D.new()
+	b.position = pos
+	b.collision_layer = 1
+	b.collision_mask = 0
+	var shape := CollisionShape2D.new()
+	var c := CircleShape2D.new()
+	c.radius = 4.0
+	shape.shape = c
+	b.add_child(shape)
+	var s := Sprite2D.new()
+	s.texture = load("res://assets/sprites/objetos/palmeira.png")
+	s.offset = Vector2(0, -20)  # pé do tronco (16, 44) do quadro 32×48 no nó
+	b.add_child(s)
+	add_child(b)
+	return b
+
+
+## Tenda de 40×16 px no chão, com o nó no meio da frente. Lona bloqueia passagem e visão;
+## a frente tem uma abertura de 16 px.
+func add_tent(pos: Vector2) -> StaticBody2D:
+	var b := StaticBody2D.new()
+	b.position = pos
+	b.collision_layer = 1 | 4
+	b.collision_mask = 0
+	for r in [Rect2(-20, -16, 40, 3), Rect2(-20, -16, 3, 16), Rect2(17, -16, 3, 16),
+			Rect2(-20, -3, 12, 3), Rect2(8, -3, 12, 3)]:
+		var shape := CollisionShape2D.new()
+		var rs := RectangleShape2D.new()
+		rs.size = r.size
+		shape.shape = rs
+		shape.position = r.get_center()
+		b.add_child(shape)
+	var s := Sprite2D.new()
+	s.texture = load("res://assets/sprites/objetos/tenda.png")
+	s.offset = Vector2(0, -16)  # base (24, 36) do quadro 48×40 no nó
+	b.add_child(s)
+	add_child(b)
+	return b
+
+
+## Cela com `count` prisioneiros (objetivo "resgate").
+func add_cell(pos: Vector2, count: int = 2) -> PrisonCell:
+	var c := PrisonCell.new()
+	c.name = "Cela"
+	c.position = pos
+	add_child(c)
+	for i in count:
+		var p := Prisoner.new()
+		p.position = pos + Vector2(-6 + 12 * i - 6 * (count - 2), -9)
+		add_child(p)
+		c.prisoners.append(p)
+		p.died.connect(_on_prisoner_died)
+		p.died.connect(c.reslot)
+	c.opened.connect(_on_cell_opened)
+	return c
+
+
+func _on_cell_opened() -> void:
+	if hud:
+		hud.show_message(Textos.MSG_FREED, 4.0)
+
+
+func _on_prisoner_died() -> void:
+	for p in get_tree().get_nodes_in_group("prisoner"):
+		if not p.dead:
+			return
+	if hud:
+		hud.show_message(Textos.MSG_PRISONERS_LOST, 4.0)
 
 
 func _enemies() -> Node2D:
@@ -232,6 +314,15 @@ func add_bunker(pos: Vector2, facing: Vector2) -> Bunker:
 	b.facing = facing
 	_enemies().add_child(b)
 	return b
+
+
+## Jipe de patrulha numa rota em laço (pontos globais; o primeiro é a partida).
+func add_jeep(route: PackedVector2Array) -> Jeep:
+	var j := Jeep.new()
+	j.route = route
+	j.position = route[0] if route.size() > 0 else Vector2.ZERO
+	_enemies().add_child(j)
+	return j
 
 
 ## Distância mínima entre arbusto e mina: arbusto nunca esconde mina.
@@ -351,12 +442,14 @@ func _ready() -> void:
 		cm.color = ambient
 		add_child(cm)
 	_spawn_player(g)
+	if def.vision_mult < 1.0:
+		_add_night_light()
 	_setup_enemies()
 	for o in get_tree().get_nodes_in_group("objective"):
 		o.destroyed.connect(_on_objective_destroyed)
 	_extraction = get_node_or_null(^"Extracao")
 	if _extraction:
-		_extraction.extracted.connect(func(): _extracted = true)
+		_extraction.extracted.connect(_on_extracted)
 	hud = Hud.new()
 	hud.controller = self
 	add_child(hud)
@@ -394,10 +487,33 @@ func _spawn_player(g: Node) -> void:
 	cam.make_current.call_deferred()
 
 
+## Noite: luz fraca em volta do soldado (~70 px), para ele não se perder no escuro.
+func _add_night_light() -> void:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 64
+	tex.height = 64
+	var light := PointLight2D.new()
+	light.name = "LuzNoturna"
+	light.texture = tex
+	light.texture_scale = 140.0 / 64.0
+	light.energy = 0.8
+	light.color = Color(1.0, 0.95, 0.8)
+	player.add_child(light)
+
+
 func _setup_enemies() -> void:
 	for n in get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("destructible"):
 		if "level" in n:
 			n.level = _level
+		if "vision_mult" in n:
+			n.vision_mult = def.vision_mult
 		if n.has_signal("alarm_raised") and not n.alarm_raised.is_connected(_on_alarm):
 			n.alarm_raised.connect(_on_alarm)
 		if n is SoldierEnemy:
@@ -496,12 +612,27 @@ func _on_alarm() -> void:
 
 
 func _on_objective_destroyed() -> void:
-	for o in get_tree().get_nodes_in_group("objective"):
-		if not o.is_destroyed:
-			return
+	var left := objectives_left()
+	if left > 0:
+		if hud:
+			var total := get_tree().get_nodes_in_group("objective").size()
+			hud.show_message(Textos.MSG_TARGETS_LEFT % [total - left, total], 3.0)
+		return
 	objective_done = true
 	if hud:
-		hud.show_message("Alvo destruído! Vá para o resgate.", 4.0)
+		var msg := Textos.MSG_COLLECTED if def.objective_type == MissionDef.Objective.COLLECT 			else "Alvo destruído! Vá para o resgate."
+		hud.show_message(msg, 4.0)
+
+
+## Alvos do grupo "objective" ainda de pé.
+func objectives_left() -> int:
+	return get_tree().get_nodes_in_group("objective").filter(func(o): return not o.is_destroyed).size()
+
+
+func _on_extracted() -> void:
+	if def.objective_type == MissionDef.Objective.RESCUE:
+		objective_done = MissionOutcome.rescue_ok(_extraction.prisoners_near())
+	_extracted = true
 
 
 func abort() -> void:
@@ -514,7 +645,11 @@ func extraction_progress() -> float:
 
 
 func compass_target() -> Vector2:
-	if not objective_done and def.objective_type != MissionDef.Objective.NONE:
+	if def.objective_type == MissionDef.Objective.RESCUE:
+		var c := get_node_or_null(^"Cela") as PrisonCell
+		if c and not c.is_open:
+			return c.global_position
+	elif not objective_done and def.objective_type != MissionDef.Objective.NONE:
 		for o in get_tree().get_nodes_in_group("objective"):
 			if not o.is_destroyed:
 				return o.global_position

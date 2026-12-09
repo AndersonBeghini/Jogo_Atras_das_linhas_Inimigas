@@ -28,3 +28,7 @@ func test_points_multiplier():
 func test_names():
 	assert_eq(Difficulty.display_name(Difficulty.Level.VETERANO), "Veterano")
 	assert_eq(Difficulty.display_name(Difficulty.Level.RECRUTA), "Recruta")
+
+func test_vision_range_mission_mult():
+	assert_almost_eq(Difficulty.vision_range(200.0, Difficulty.Level.VETERANO, 0.7), 140.0, 0.01)
+	assert_almost_eq(Difficulty.vision_range(200.0, Difficulty.Level.RECRUTA, 0.7), 98.0, 0.01)

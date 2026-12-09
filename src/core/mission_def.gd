@@ -2,7 +2,8 @@ class_name MissionDef
 extends Resource
 ## Dados de uma missão (texto, tempo, pontos, cena da fase).
 
-enum Objective { NONE, DESTROY }
+## Novos tipos sempre no fim: o valor numérico fica salvo nos .tres.
+enum Objective { NONE, DESTROY, COLLECT, RESCUE }
 
 @export var id: String = ""
 ## "treino", "deserto", "artico" ou "floresta"
@@ -17,3 +18,7 @@ enum Objective { NONE, DESTROY }
 @export var objective_type: Objective = Objective.NONE
 @export var scene_path: String = ""
 @export var is_training: bool = false
+## Multiplica o alcance de visão dos inimigos (noite = 0,7).
+@export var vision_mult: float = 1.0
+## Explosivos de tempo necessários (DESTROY): abaixo disso o briefing avisa.
+@export var bombs_needed: int = 1

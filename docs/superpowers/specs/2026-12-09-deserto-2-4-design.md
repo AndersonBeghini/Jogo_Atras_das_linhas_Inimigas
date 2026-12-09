@@ -158,3 +158,7 @@ raiz, como a Vento Seco.
 - Os textos dos briefings, no tom da Vento Seco.
 - A forma de os prisioneiros seguirem (fila, rastro) e de o jipe seguir a rota.
 - O número exato de quadros e o desenho de cada sprite novo.
+
+## Retorno do usuário
+
+(A preencher depois do teste das três missões.)

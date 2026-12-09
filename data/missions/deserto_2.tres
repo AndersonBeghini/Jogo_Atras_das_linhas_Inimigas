@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/mission_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "deserto_2"
+theater = "deserto"
+index = 2
+title = "Operação Água Funda"
+briefing = "Um oficial inimigo montou o posto de comando num oásis, longe de tudo. Na tenda do meio do acampamento está uma pasta com os mapas das minas que eles plantaram na fronteira.
+
+Seu trabalho: entrar no acampamento, pegar a pasta e trazê-la de volta. Não é preciso explodir nada; quanto menos barulho, melhor.
+
+Uma estrada contorna a água e as patrulhas não saem dela. As palmeiras e os arbustos a oeste são o melhor caminho para chegar sem ser visto. Há uma torre de vigia ao lado das tendas.
+
+O helicóptero espera no nordeste."
+time_limit_s = 480.0
+base_points = 600
+objective_type = 2
+scene_path = "res://levels/deserto_2.tscn"

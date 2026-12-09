@@ -36,6 +36,12 @@ const JOGADOR := {
 	"capacete": Color("3f5527"), "capacete_claro": Color("5b7536"), "mochila": Color("6b5433"),
 	"boina": false,
 }
+## Prisioneiro: roupa clara, cabeça descoberta (cabelo no lugar do capacete), sem arma.
+const PRISIONEIRO := {
+	"uniforme": Color("b8b4a8"), "uniforme_esc": Color("8e8a80"), "mancha": Color("a6a296"),
+	"capacete": Color("3a2a1c"), "capacete_claro": Color("5a4430"), "mochila": Color("8e8a80"),
+	"boina": false, "arma": Color("d9a77c"),
+}
 const INIMIGO := {
 	"uniforme": Color("8c7a4f"), "uniforme_esc": Color("6b5c3a"), "mancha": Color("a08c5c"),
 	"capacete": Color("a83a2a"), "capacete_claro": Color("c95a40"), "mochila": Color("5a4a30"),
@@ -47,6 +53,8 @@ var rng := RandomNumberGenerator.new()
 var rng_relevo := RandomNumberGenerator.new()
 ## Sequência própria do som do avião (sobrevoo).
 var rng_aviao := RandomNumberGenerator.new()
+## Sequência própria da arte do Deserto 2 a 4: não mexe no que já foi aprovado.
+var rng_deserto := RandomNumberGenerator.new()
 
 
 func _init() -> void:
@@ -57,6 +65,7 @@ func _init() -> void:
 	gerar_soldado("jogador", JOGADOR)
 	gerar_soldado("inimigo", INIMIGO)
 	gerar_objetos()
+	gerar_soldado("prisioneiro", PRISIONEIRO)
 	# Ícone, sons e músicas já aprovados: partem sempre do mesmo estado do sorteador,
 	# para que mudanças na arte acima não os alterem.
 	rng.state = -6810719499343826283
@@ -103,6 +112,15 @@ func ellipse(im: Image, cx: float, cy: float, rx: float, ry: float, c: Color) ->
 			var dy := (y + 0.5 - cy) / ry
 			if dx * dx + dy * dy <= 1.0:
 				px(im, x, y, c)
+
+
+## Torna transparente (px() mistura cores; aqui o pixel é trocado).
+func apagar(im: Image, x: int, y: int, w: int, h: int) -> void:
+	for j in h:
+		for i in w:
+			if (not clip.has_area() or clip.has_point(Vector2i(x + i, y + j))) and x + i >= 0 and y + j >= 0 \
+					and x + i < im.get_width() and y + j < im.get_height():
+				im.set_pixel(x + i, y + j, Color(0, 0, 0, 0))
 
 
 func speckle(im: Image, ox: int, oy: int, w: int, h: int, cores: Array, n: int) -> void:
@@ -197,6 +215,18 @@ func gerar_terreno() -> void:
 	rect(im, o.x, o.y, 16, 16, C_CONCRETO)
 	rect(im, o.x, o.y, 16, 1, C_CONCRETO_ESC)
 	rect(im, o.x, o.y, 1, 16, C_CONCRETO_ESC)
+	# água do oásis (sequência própria)
+	principal = rng
+	rng = rng_deserto
+	rng.seed = 6060
+	o = t.call(Terreno.AGUA)
+	rect(im, o.x, o.y, 16, 16, Color("2f7f86"))
+	speckle(im, o.x, o.y, 16, 16, [Color("2a6f78"), Color("3a8f94")], 18)
+	for i in 3:
+		var wx := o.x + rng.randi_range(1, 10)
+		var wy := o.y + rng.randi_range(2, 14)
+		rect(im, wx, wy, rng.randi_range(3, 5), 1, Color("8fd0cc"))
+	rng = principal
 	salvar(im, "tiles/terreno.png")
 	_criar_tileset()
 	_gerar_relevo()
@@ -222,7 +252,7 @@ func _criar_tileset() -> void:
 	for y in Terreno.ROWS:
 		for x in Terreno.COLS:
 			var c := Vector2i(x, y)
-			if y == 1 and x > 4:
+			if y == 1 and x > 6:
 				continue
 			src.create_tile(c)
 			var td := src.get_tile_data(c, 0)
@@ -308,6 +338,23 @@ func _tile_relevo(im: Image, ox: int, oy: int, mat: Vector2i, mask: int) -> void
 							px(im, bx, fy, Color("6e5a36"))
 							px(im, bx, fy + 1, Color("6e5a36"))
 				rect(im, x0, y1 - 1, x1 - x0, 1, Color("6e5a36"))
+		Terreno.RUINA:
+			# blocos de pedra clara; topo quebrado onde não há vizinho atrás
+			rect(im, x0, y0, x1 - x0, fim_topo - y0, Color("c9b48a"))
+			speckle(im, x0, y0, x1 - x0, fim_topo - y0, [Color("b39e74"), Color("dcc89c")], 8)
+			if not n:
+				for k in 3:
+					var qx := x0 + rng.randi_range(0, maxi(x1 - x0 - 4, 0))
+					apagar(im, qx, y0, rng.randi_range(2, 4), rng.randi_range(1, 3))
+			if not s:
+				for fila in range(0, h, 6):
+					var desl := 4 if (fila / 6) % 2 else 0
+					rect(im, x0, face + fila, x1 - x0, 6, Color("a89068"))
+					rect(im, x0, face + fila, x1 - x0, 1, Color("7c6646"))
+					for bx in range(ox - desl, ox + 16, 8):
+						if bx > x0:
+							rect(im, bx, face + fila, 1, 6, Color("7c6646"))
+				rect(im, x0, y1 - 1, x1 - x0, 1, Color("5e4a30"))
 		_:  # rocha
 			rect(im, x0, y0, x1 - x0, fim_topo - y0, Color("8c7e70"))
 			speckle(im, x0 + 1, y0 + 1, maxi(x1 - x0 - 2, 1), maxi(fim_topo - y0 - 4, 1), [Color("a39484"), Color("c0b2a0")], 10)
@@ -575,7 +622,7 @@ func gerar_soldado(nome: String, pal: Dictionary) -> void:
 func _cores_soldado(pal: Dictionary) -> Dictionary:
 	return {"o": C_CONTORNO, "h": pal.capacete, "H": pal.capacete_claro, "u": pal.uniforme,
 		"U": pal.uniforme_esc, "p": pal.mochila, "q": pal.mochila.darkened(0.25), "k": pal.mochila.darkened(0.4),
-		"s": C_PELE, "d": C_PELE.darkened(0.2), "g": C_ARMA, "b": Color("2a2420"), "r": C_SANGUE}
+		"s": C_PELE, "d": C_PELE.darkened(0.2), "g": pal.get("arma", C_ARMA), "b": Color("2a2420"), "r": C_SANGUE}
 
 
 ## Copia uma grade de caracteres para a imagem; espelhar inverte cada linha.
@@ -654,6 +701,17 @@ func gerar_objetos() -> void:
 	_alvo()
 	_projeteis()
 	_aviao()
+	# Deserto 2 a 4: sequência própria, os objetos acima não mudam
+	var principal := rng
+	rng = rng_deserto
+	rng.seed = 7070
+	_palmeira()
+	_tenda()
+	_pasta()
+	_cela()
+	_tanque()
+	_jipe()
+	rng = principal
 
 
 func _radar() -> void:
@@ -994,6 +1052,199 @@ func _projeteis() -> void:
 	px(im, 38, 4, Color("c03020"))
 	outline(im, 0, 0, 40, 8)
 	salvar(im, "sprites/objetos/projeteis.png")
+
+
+# ================================================================ deserto 2 a 4
+## Palmeira 32×48: pé do tronco em (16, 44).
+func _palmeira() -> void:
+	var im := img(32, 48)
+	ellipse(im, 19, 44, 9, 2.5, C_SOMBRA)
+	var tronco := Color("8a6a44")
+	for i in 32:
+		var y := 44 - i
+		var x := 15 + int(round(sin(i * 0.08) * 3.0))
+		rect(im, x, y, 3, 1, tronco)
+		px(im, x, y, Color("6b4e2e"))
+		if i % 4 == 0:
+			rect(im, x, y, 3, 1, Color("5a4128"))
+	var cx := 18
+	var cy := 12
+	for k in 7:
+		var a := -PI * 0.95 + k * PI * 0.32
+		for r in range(2, 14):
+			var qx := cx + int(cos(a) * r)
+			var qy := cy + int(sin(a) * r * 0.6) + int(r * r * 0.03)
+			ellipse(im, qx, qy, 1.6, 1.2, Color("3f7a2c") if r % 3 else Color("2e5e20"))
+			if r > 3 and r % 2 == 0:
+				px(im, qx, qy - 1, Color("6aa84a"))
+	ellipse(im, cx, cy + 1, 2.5, 2, Color("6b4e2e"))
+	outline(im, 0, 0, 32, 48)
+	salvar(im, "sprites/objetos/palmeira.png")
+
+
+## Tenda 48×40 aberta na frente (sul); base em y 36.
+func _tenda() -> void:
+	var im := img(48, 40)
+	ellipse(im, 26, 36, 22, 3.5, C_SOMBRA)
+	var lona := Color("b7a27a")
+	var lona_clara := Color("cdb98f")
+	var lona_esc := Color("8e7a56")
+	# telhado em duas águas visto de cima: metade de trás clara, da frente mais escura
+	rect(im, 4, 6, 40, 8, lona_clara)
+	rect(im, 4, 14, 40, 8, lona)
+	rect(im, 4, 13, 40, 1, Color("e2d0a6"))
+	speckle(im, 4, 6, 40, 16, [lona_esc], 12)
+	# face da frente com a entrada escura
+	rect(im, 4, 22, 40, 14, lona_esc)
+	rect(im, 18, 23, 12, 13, Color("2a2218"))
+	rect(im, 16, 22, 2, 14, lona)
+	rect(im, 30, 22, 2, 14, lona)
+	for x in [4, 43]:
+		rect(im, x, 6, 1, 30, Color("6b5433"))
+	outline(im, 0, 0, 48, 40)
+	salvar(im, "sprites/objetos/tenda.png")
+
+
+## Pasta de documentos 12×10.
+func _pasta() -> void:
+	var im := img(12, 10)
+	ellipse(im, 6, 9, 5, 1.2, C_SOMBRA)
+	rect(im, 4, 1, 4, 2, Color("3a2a1c"))
+	rect(im, 1, 3, 10, 6, Color("6b3e20"))
+	rect(im, 1, 3, 10, 1, Color("8a5a30"))
+	rect(im, 5, 5, 2, 1, Color("d9c040"))
+	outline(im, 0, 0, 12, 10)
+	salvar(im, "sprites/objetos/pasta.png")
+
+
+## Cela 2 quadros 32×32 (fechada, aberta): grade de ferro sobre laje; base em y 30.
+func _cela() -> void:
+	var im := img(64, 32)
+	var ferro := Color("4a4e54")
+	var ferro_claro := Color("7c8088")
+	for fr in 2:
+		var o := fr * 32
+		ellipse(im, o + 17, 30, 15, 2.5, C_SOMBRA)
+		rect(im, o + 2, 10, 28, 20, Color("8e8a80"))
+		rect(im, o + 2, 26, 28, 4, Color("6e6a62"))
+		# grade de trás
+		for x in range(o + 3, o + 30, 3):
+			rect(im, x, 2, 1, 10, ferro)
+		rect(im, o + 2, 2, 28, 1, ferro_claro)
+		# laterais
+		for y in range(3, 26, 4):
+			rect(im, o + 2, y, 1, 3, ferro)
+			rect(im, o + 29, y, 1, 3, ferro)
+		# grade da frente; aberta: a porta (meio) gira para a direita
+		for x in range(o + 3, o + 30, 3):
+			var porta := x >= o + 12 and x < o + 21
+			if fr == 1 and porta:
+				continue
+			rect(im, x, 10, 1, 17, ferro)
+			px(im, x, 10, ferro_claro)
+		rect(im, o + 2, 10, 28, 1, ferro_claro)
+		rect(im, o + 2, 18, 28, 1, ferro)
+		if fr == 1:
+			for k in 3:
+				rect(im, o + 21 + k * 2, 11 + k, 1, 16, ferro)
+			rect(im, o + 21, 11, 6, 1, ferro_claro)
+		outline(im, o, 0, 32, 32)
+	salvar(im, "sprites/objetos/cela.png")
+
+
+## Tanque de combustível 2 quadros 32×40 (intacto, destruído), mesma moldura do radar.
+func _tanque() -> void:
+	var im := img(64, 40)
+	for fr in 2:
+		var o := fr * 32
+		ellipse(im, o + 19, 36, 14, 4, C_SOMBRA)
+		if fr == 0:
+			for x in range(4, 28):
+				var t := absf(x - 13.0) / 13.0
+				rect(im, o + x, 10, 1, 26, Color("9aa0a6").lerp(Color("5a6066"), t))
+			ellipse(im, o + 16, 10, 12, 4, Color("c0c6cc"))
+			ellipse(im, o + 16, 10, 9, 2.6, Color("aab0b6"))
+			rect(im, o + 4, 22, 24, 4, Color("b03a2a"))
+			rect(im, o + 4, 22, 24, 1, Color("d05a40"))
+			rect(im, o + 14, 5, 3, 4, Color("6c7076"))
+			ellipse(im, o + 16, 36, 12, 2, Color("4a4e54"))
+		else:
+			ellipse(im, o + 16, 30, 13, 6, Color("2a2420"))
+			for i in 9:
+				rect(im, o + 4 + rng.randi_range(0, 22), 18 + rng.randi_range(0, 16), rng.randi_range(2, 6), 2, Color("6a6058"))
+			rect(im, o + 6, 16, 3, 16, Color("4a4038"))
+			rect(im, o + 22, 20, 3, 12, Color("4a4038"))
+			speckle(im, o + 4, 14, 24, 22, [Color("1e1a16"), Color("8a3a20")], 40)
+		outline(im, o, 0, 32, 40)
+	salvar(im, "sprites/objetos/tanque.png")
+
+
+## Jipe 32×32: linha 0 intacto, linha 1 carcaça; colunas S, SE, L, NE, N
+## (as outras direções espelham). Nó em (16, 24) do quadro.
+func _jipe() -> void:
+	var dirs := ["S", "SE", "L", "NE", "N"]
+	var im := img(32 * dirs.size(), 64)
+	for fr in 2:
+		for di in dirs.size():
+			_desenhar_jipe(im, di * 32, fr * 32, dirs[di], fr == 1)
+			outline(im, di * 32, fr * 32, 32, 32)
+	salvar(im, "sprites/objetos/jipe.png")
+
+
+func _desenhar_jipe(im: Image, ox: int, oy: int, dir: String, morto: bool) -> void:
+	var casco := Color("2a2420") if morto else Color("8c7a4f")
+	var claro := Color("3a3430") if morto else Color("a8955f")
+	var esc := Color("1e1a16") if morto else Color("5e5034")
+	var roda := Color("1e1a16")
+	ellipse(im, ox + 17, oy + 27, 13, 3, C_SOMBRA)
+	match dir:
+		"S", "N":
+			rect(im, ox + 8, oy + 8, 16, 11, claro)
+			rect(im, ox + 8, oy + 19, 16, 6, casco)
+			rect(im, ox + 8, oy + 24, 16, 1, esc)
+			for x in [ox + 6, ox + 24]:
+				rect(im, x, oy + 20, 2, 6, roda)
+			if dir == "S":
+				rect(im, ox + 9, oy + 9, 14, 2, Color("8fb0c0") if not morto else esc)
+				rect(im, ox + 11, oy + 21, 10, 2, esc)
+				px(im, ox + 9, oy + 21, Color("ffe680") if not morto else esc)
+				px(im, ox + 22, oy + 21, Color("ffe680") if not morto else esc)
+			else:
+				ellipse(im, ox + 16, oy + 21, 3, 2.5, roda)
+		_:
+			var x0 := ox + 3
+			var x1 := ox + 29
+			if dir != "L":
+				x0 = ox + 5
+				x1 = ox + 27
+			rect(im, x0, oy + 12, x1 - x0, 6, claro)
+			rect(im, x0, oy + 18, x1 - x0, 6, casco)
+			rect(im, x0, oy + 23, x1 - x0, 1, esc)
+			rect(im, x1 - 8, oy + 14, 8, 4, casco)
+			rect(im, x1 - 10, oy + 9, 2, 6, Color("8fb0c0") if not morto else esc)
+			if dir == "SE":
+				rect(im, x1 - 2, oy + 18, 3, 6, esc)
+				rect(im, x0 + 1, oy + 24, x1 - x0 - 2, 1, roda)
+			elif dir == "NE":
+				rect(im, x0 - 1, oy + 15, 3, 6, esc)
+			for wx in [x0 + 5, x1 - 5]:
+				ellipse(im, wx, oy + 24, 3, 3, roda)
+				px(im, wx, oy + 24, Color("6c7076"))
+	if morto:
+		speckle(im, ox + 6, oy + 8, 20, 16, [Color("8a3a20"), Color("4a4038")], 18)
+		return
+	# atirador (capacete vermelho) e metralhadora no alto
+	var cap: Color = INIMIGO.capacete
+	match dir:
+		"S":
+			ellipse(im, ox + 16, oy + 7, 3, 2.6, cap)
+			rect(im, ox + 15, oy + 9, 2, 8, C_ARMA)
+		"N":
+			rect(im, ox + 15, oy + 1, 2, 7, C_ARMA)
+			ellipse(im, ox + 16, oy + 8, 3, 2.6, cap)
+		_:
+			ellipse(im, ox + 13, oy + 7, 3, 2.6, cap)
+			rect(im, ox + 15, oy + 9, 10, 2, C_ARMA)
 
 
 # ================================================================ ícone

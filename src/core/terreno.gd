@@ -14,20 +14,22 @@ const GRAMA2 := Vector2i(1, 1)
 const TERRA := Vector2i(2, 1)
 const SACOS := Vector2i(3, 1)
 const PISO := Vector2i(4, 1)
+const AGUA := Vector2i(5, 1)
+const RUINA := Vector2i(6, 1)
 
 const COLS := 8
 const ROWS := 2
 
-## Bloqueiam movimento e tiros.
-const SOLIDOS := [ROCHA, CONCRETO, SACOS]
+## Bloqueiam movimento e tiros (a água também: não se atravessa nadando).
+const SOLIDOS := [ROCHA, CONCRETO, SACOS, RUINA, AGUA]
 ## Também bloqueiam a visão dos inimigos.
-const OPACOS := [ROCHA, CONCRETO]
+const OPACOS := [ROCHA, CONCRETO, RUINA]
 
 # ------------------------------------------------------------ relevo 3/4
 ## Materiais com altura (camada "Relevo"); a linha no atlas do relevo é o índice aqui.
-const RELEVO := [ROCHA, CONCRETO, SACOS]
+const RELEVO := [ROCHA, CONCRETO, SACOS, RUINA]
 ## Altura do desenho acima do tile, em px. Só visual: a física fica no tile do chão.
-const ALTURA := {ROCHA: 10, CONCRETO: 28, SACOS: 10}
+const ALTURA := {ROCHA: 10, CONCRETO: 28, SACOS: 10, RUINA: 18}
 ## Tile do atlas do relevo: 24×48, sendo 16 da célula + 8 de sombra à direita.
 const RELEVO_TILE := Vector2i(24, 48)
 

@@ -36,6 +36,8 @@ var _spot_cd := 0.0
 
 var state: int = State.SENTRY
 var level: int = Difficulty.Level.VETERANO
+## Multiplicador de visão da missão (noite).
+var vision_mult := 1.0
 var hit_extent := 4.0
 
 var _anim: SoldierAnim
@@ -86,7 +88,7 @@ func _ready() -> void:
 
 
 func vision_range() -> float:
-	var r := Difficulty.vision_range(BASE_VISION, level)
+	var r := Difficulty.vision_range(BASE_VISION, level, vision_mult)
 	return r * TOWER_VISION_MULT if mode == "tower" else r
 
 
@@ -95,8 +97,8 @@ func _physics_process(delta: float) -> void:
 		return
 	_fire_cd = maxf(_fire_cd - delta, 0.0)
 	_shoot_anim_t = maxf(_shoot_anim_t - delta, 0.0)
-	var player := _player()
-	var sees := player != null and _can_see(player)
+	var player := _pick_target()
+	var sees := player != null
 	if training:
 		_spot_cd = maxf(_spot_cd - delta, 0.0)
 		if sees and _spot_cd <= 0.0:
@@ -164,13 +166,16 @@ func _physics_process(delta: float) -> void:
 	_update_visuals(move != Vector2.ZERO)
 
 
-func _player() -> Player:
-	var p = get_tree().get_first_node_in_group("player")
-	return p if p is Player and not p.is_dead() else null
+## Alvo visível mais próximo: o jogador ou um prisioneiro liberto.
+func _pick_target() -> Node2D:
+	return EnemyTargets.nearest_visible(get_tree(), global_position, _can_see)
 
 
-func _can_see(p: Player) -> bool:
-	if not Vision.can_see(global_position, facing, p.global_position, vision_range(), p.posture, p.in_bush, p.in_trench):
+func _can_see(p: Node2D) -> bool:
+	var post: int = p.posture
+	var bush: bool = p.in_bush
+	var trench: bool = p.in_trench
+	if not Vision.can_see(global_position, facing, p.global_position, vision_range(), post, bush, trench):
 		return false
 	var space := get_world_2d().direct_space_state
 	var q := PhysicsRayQueryParameters2D.create(global_position, p.global_position, 4)
@@ -185,7 +190,7 @@ func _enter_attack() -> void:
 		alarm_raised.emit()
 
 
-func _shoot(p: Player) -> void:
+func _shoot(p: Node2D) -> void:
 	_fire_cd = FIRE_INTERVAL
 	_shoot_anim_t = 0.2
 	var dir := (p.global_position - global_position).normalized()

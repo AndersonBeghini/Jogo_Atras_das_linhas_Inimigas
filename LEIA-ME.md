@@ -2,7 +2,13 @@
 
 Jogo de ação tática visto de cima. Você é um soldado sozinho, lançado de paraquedas atrás das linhas inimigas, com pouca munição e o relógio correndo. Cumpra o objetivo e chegue ao helicóptero antes que o tempo acabe.
 
-> Versão de teste (Marco 1): Campo de Treinamento e a 1ª missão do deserto, "Operação Vento Seco". As outras 11 missões vêm no Marco 2.
+> Versão de teste: Campo de Treinamento e as 4 missões do **Deserto**:
+> 1. **Vento Seco**: destruir uma antena de radar.
+> 2. **Água Funda**: recuperar uma pasta de documentos num oásis.
+> 3. **Portão de Pedra**: resgatar dois prisioneiros nas ruínas.
+> 4. **Brasa Negra**: destruir três tanques de combustível, à noite.
+>
+> As missões do Ártico e da Floresta vêm depois. No deserto, cada missão abre quando a anterior é cumprida.
 
 ## Como jogar
 
@@ -43,6 +49,18 @@ Abra `build/windows/AtrasDasLinhasInimigas.exe`. Não precisa instalar nada nem 
 - **Barulho**: tiros, explosões e arame farpado atraem os inimigos próximos.
 - **Armas**: o fuzil não derruba bunker nem ninho. Granada derruba ninho; explosivo de tempo e foguete derrubam bunker; **só o explosivo de tempo destrói a antena** (10 segundos: plante e corra).
 - **Minas**: quase invisíveis de longe; de perto aparecem em parte andando e por inteiro rastejando.
+- **Documentos**: basta passar por cima da pasta para pegá-la.
+- **Prisioneiros**:
+  - Chegue até a porta da cela para abri-la.
+  - Eles seguem você em fila e se abaixam quando você se abaixa, mas estão desarmados.
+  - Uma bala inimiga (fora da trincheira) ou uma explosão mata. A sua bala não os fere.
+  - Pelo menos um precisa estar perto do helicóptero quando você embarca.
+- **Jipe de patrulha**:
+  - Roda pela estrada, para quando vê alguém e atira.
+  - Bala não faz nada. Foguete, granada ou explosivo de tempo destroem.
+  - Não fique no caminho: ele atropela.
+- **Vários alvos**: o HUD mostra quantos já foram destruídos. A missão só conta quando todos caem.
+- **Noite**: os inimigos enxergam menos e uma luz fraca acompanha o soldado.
 
 ### Carreira
 
