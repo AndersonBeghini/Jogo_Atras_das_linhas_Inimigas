@@ -27,7 +27,7 @@ const OPACOS := [ROCHA, CONCRETO]
 ## Materiais com altura (camada "Relevo"); a linha no atlas do relevo é o índice aqui.
 const RELEVO := [ROCHA, CONCRETO, SACOS]
 ## Altura do desenho acima do tile, em px. Só visual: a física fica no tile do chão.
-const ALTURA := {ROCHA: 14, CONCRETO: 28, SACOS: 10}
+const ALTURA := {ROCHA: 10, CONCRETO: 28, SACOS: 10}
 ## Tile do atlas do relevo: 24×48, sendo 16 da célula + 8 de sombra à direita.
 const RELEVO_TILE := Vector2i(24, 48)
 

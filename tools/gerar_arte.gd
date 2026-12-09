@@ -321,8 +321,8 @@ func _tile_relevo(im: Image, ox: int, oy: int, mat: Vector2i, mask: int) -> void
 			for c in [[not n and not w, x0, y0, 1, 1], [not n and not e, x1 - 1, y0, -1, 1],
 					[not s and not w, x0, y1 - 1, 1, -1], [not s and not e, x1 - 1, y1 - 1, -1, -1]]:
 				if c[0]:
-					for i in 3:
-						for j in 3 - i:
+					for i in 4:
+						for j in 4 - i:
 							im.set_pixel(c[1] + i * c[3], c[2] + j * c[4], Color(0, 0, 0, 0))
 	# recorta o que vazou para fora do corpo (sacos desenhados em elipses)
 	for yy in range(oy, base):
@@ -330,6 +330,10 @@ func _tile_relevo(im: Image, ox: int, oy: int, mat: Vector2i, mask: int) -> void
 			if xx < x0 or xx >= x1:
 				im.set_pixel(xx, yy, Color(0, 0, 0, 0))
 	outline(im, ox, oy, 16, th)
+	if n:
+		# vizinho de cima é do mesmo material: sem linha de contorno entre os dois
+		for xx in range(ox, ox + 16):
+			im.set_pixel(xx, topo - 1, Color(0, 0, 0, 0))
 	# sombra projetada à direita (luz de cima à esquerda)
 	if not e:
 		var largura := mini(8, h / 2 + 2)
