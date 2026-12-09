@@ -24,11 +24,13 @@ func _ready() -> void:
 	add_child(shape)
 	var intact := AtlasTexture.new()
 	intact.atlas = TEX
-	intact.region = Rect2(0, 0, 32, 32)
+	intact.region = Rect2(0, 0, 32, 40)
 	_broken.atlas = TEX
-	_broken.region = Rect2(32, 0, 32, 32)
+	_broken.region = Rect2(32, 0, 32, 40)
 	_sprite = Sprite2D.new()
 	_sprite.texture = intact
+	# base do desenho na borda de baixo da área de colisão (24×24)
+	_sprite.offset = Vector2(0, -8)
 	add_child(_sprite)
 
 

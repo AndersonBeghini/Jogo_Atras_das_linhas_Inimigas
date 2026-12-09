@@ -55,6 +55,9 @@ func _init() -> void:
 	gerar_soldado("jogador", JOGADOR)
 	gerar_soldado("inimigo", INIMIGO)
 	gerar_objetos()
+	# Ícone, sons e músicas já aprovados: partem sempre do mesmo estado do sorteador,
+	# para que mudanças na arte acima não os alterem.
+	rng.state = -6810719499343826283
 	gerar_icone()
 	gerar_sons()
 	gerar_musicas()
@@ -582,25 +585,34 @@ func gerar_objetos() -> void:
 
 
 func _radar() -> void:
-	var im := img(64, 32)
+	# 2 quadros 32×40 (intacto, destruído). A base do desenho é a borda de baixo
+	# da área de colisão (24×24 centrada no nó): offset do sprite = -8.
+	var im := img(64, 40)
 	for fr in 2:
 		var o := fr * 32
-		rect(im, o + 4, 4, 24, 24, C_CONCRETO_ESC)
-		rect(im, o + 5, 5, 22, 22, C_CONCRETO)
+		ellipse(im, o + 20, 36, 14, 4, C_SOMBRA)
+		# laje de concreto: topo 24×24 erguido 4 px, face de 4 px
+		rect(im, o + 4, 12, 24, 24, Color("a4a49a"))
+		rect(im, o + 4, 12, 24, 2, Color("c0c0b6"))
+		rect(im, o + 4, 36, 24, 4, Color("7e7e74"))
+		rect(im, o + 4, 36, 24, 1, Color("5e5e58"))
 		if fr == 0:
-			ellipse(im, o + 17, 17, 11, 9, C_SOMBRA)
-			ellipse(im, o + 16, 15, 11, 9, Color("c8ccd0"))
-			ellipse(im, o + 16, 15, 8, 6.5, Color("e6eaee"))
-			ellipse(im, o + 16, 15, 2, 2, Color("6c7076"))
-			rect(im, o + 16, 6, 1, 9, Color("6c7076"))
-			px(im, o + 16, 5, Color("ff4030"))
+			# poste e antena parabólica inclinada para cima
+			rect(im, o + 15, 10, 2, 16, Color("6c7076"))
+			rect(im, o + 12, 24, 8, 3, Color("4a4e54"))
+			ellipse(im, o + 16, 8, 11, 7, Color("8a8e94"))
+			ellipse(im, o + 16, 7, 10, 6, Color("c8ccd0"))
+			ellipse(im, o + 16, 6, 7, 4, Color("e6eaee"))
+			ellipse(im, o + 16, 6, 1.5, 1.5, Color("6c7076"))
+			px(im, o + 16, 1, Color("ff4030"))
+			rect(im, o + 16, 2, 1, 4, Color("6c7076"))
 		else:
-			ellipse(im, o + 16, 16, 10, 8, Color("2a2420"))
-			for i in 9:
-				var a := i * TAU / 9.0
-				rect(im, o + 16 + int(cos(a) * 8), 16 + int(sin(a) * 6), 2, 2, Color("8a8e94"))
-			speckle(im, o + 6, o * 0 + 6, 20, 20, [Color("3a3430"), Color("1e1a16")], 30)
-		outline(im, o, 0, 32, 32)
+			ellipse(im, o + 16, 24, 9, 6, Color("2a2420"))
+			rect(im, o + 14, 16, 2, 9, Color("4a4e54"))
+			for i in 7:
+				rect(im, o + 8 + rng.randi_range(0, 14), 18 + rng.randi_range(0, 12), 3, 2, Color("8a8e94"))
+			speckle(im, o + 6, 14, 20, 20, [Color("3a3430"), Color("1e1a16")], 30)
+		outline(im, o, 0, 32, 40)
 	salvar(im, "sprites/objetos/radar.png")
 
 
@@ -642,24 +654,45 @@ func _ninho() -> void:
 
 
 func _torre() -> void:
-	var im := img(48, 24)
+	# 2 quadros 40×64 (intacta, destruída), sem o guarda. O nó fica em (20, 56) do
+	# quadro; o guarda pisa 30 px acima do nó (y 26), em cima do assoalho.
+	var im := img(80, 64)
 	var madeira := Color("7a5634")
-	var madeira_clara := Color("9c7044")
+	var clara := Color("9c7044")
+	var esc := Color("5a3e24")
 	for fr in 2:
-		var o := fr * 24
+		var o := fr * 40
+		ellipse(im, o + 26, 58, 16, 5, C_SOMBRA)
 		if fr == 0:
-			ellipse(im, o + 14, 14, 10, 8, C_SOMBRA)
-			for c in [Vector2(3, 3), Vector2(19, 3), Vector2(3, 19), Vector2(19, 19)]:
-				rect(im, o + int(c.x), int(c.y), 2, 2, madeira)
-			rect(im, o + 4, 4, 16, 16, madeira)
-			for i in 4:
-				rect(im, o + 5, 5 + i * 4, 14, 3, madeira_clara)
-			rect(im, o + 4, 4, 16, 1, Color("5a3e24"))
+			# pernas de trás, travessas em X, pernas da frente
+			for x in [o + 8, o + 30]:
+				rect(im, x, 24, 2, 30, esc)
+			for i in 24:
+				px(im, o + 9 + int(i * 22.0 / 24.0), 32 + i, esc)
+				px(im, o + 31 - int(i * 22.0 / 24.0), 32 + i, esc)
+			for x in [o + 5, o + 33]:
+				rect(im, x, 30, 3, 30, madeira)
+			# assoalho: topo e face
+			rect(im, o + 2, 18, 36, 9, clara)
+			for i in 3:
+				rect(im, o + 2, 19 + i * 3, 36, 1, madeira)
+			rect(im, o + 2, 27, 36, 5, madeira)
+			rect(im, o + 2, 31, 36, 1, esc)
+			# guarda-corpo do fundo e postes
+			rect(im, o + 2, 9, 36, 2, clara)
+			for x in [o + 2, o + 36]:
+				rect(im, x, 9, 2, 18, madeira)
+			# telhado leve
+			rect(im, o + 0, 2, 40, 5, Color("6b5433"))
+			rect(im, o + 0, 2, 40, 1, Color("8a6d44"))
+			for x in [o + 3, o + 35]:
+				rect(im, x, 7, 2, 4, esc)
 		else:
-			for i in 6:
-				rect(im, o + 2 + rng.randi_range(0, 14), 3 + rng.randi_range(0, 16), 6, 2, madeira)
-			speckle(im, o + 2, 2, 20, 20, [Color("2a2420")], 25)
-		outline(im, o, 0, 24, 24)
+			for i in 9:
+				rect(im, o + 2 + rng.randi_range(0, 30), 40 + rng.randi_range(0, 16), rng.randi_range(5, 10), 2, madeira)
+			rect(im, o + 6, 34, 3, 24, madeira)
+			speckle(im, o + 2, 36, 36, 24, [Color("2a2420")], 30)
+		outline(im, o, 0, 40, 64)
 	salvar(im, "sprites/objetos/torre.png")
 
 
@@ -672,28 +705,34 @@ func _mina() -> void:
 
 
 func _arbusto() -> void:
-	var im := img(48, 16)
-	var tons := [Color("3f5f24"), Color("4f7430"), Color("6a9040")]
+	# 3 variantes 20×24, base do arbusto na linha 22 (pé do desenho no nó)
+	var im := img(60, 24)
+	var tons := [Color("3a5c22"), Color("547d33"), Color("7aa64c")]
 	for v in 3:
-		var o := v * 16
-		ellipse(im, o + 9, 10, 6.5, 4.5, C_SOMBRA)
-		for i in 6:
-			ellipse(im, o + 8 + rng.randf_range(-3.5, 3.5), 8 + rng.randf_range(-3, 3), rng.randf_range(2.5, 4), rng.randf_range(2.2, 3.5), tons[0])
+		var o := v * 20
+		ellipse(im, o + 12, 21.5, 8, 2.5, C_SOMBRA)
 		for i in 5:
-			ellipse(im, o + 8 + rng.randf_range(-3, 3), 7 + rng.randf_range(-3, 2), rng.randf_range(1.5, 2.8), rng.randf_range(1.5, 2.5), tons[1])
+			ellipse(im, o + 10 + rng.randf_range(-4, 4), 17 + rng.randf_range(-2, 2), rng.randf_range(3.5, 5), rng.randf_range(3, 4), tons[0])
+		for i in 5:
+			ellipse(im, o + 10 + rng.randf_range(-4, 4), 12 + rng.randf_range(-3, 2), rng.randf_range(3, 4.5), rng.randf_range(2.5, 4), tons[1])
 		for i in 3:
-			px(im, o + 8 + rng.randi_range(-3, 3), 6 + rng.randi_range(-3, 2), tons[2])
-		outline(im, o, 0, 16, 16)
+			ellipse(im, o + 9 + rng.randf_range(-3, 3), 8 + rng.randf_range(-2, 2), rng.randf_range(1.5, 2.5), rng.randf_range(1.5, 2), tons[2])
+		for i in 6:
+			px(im, o + 10 + rng.randi_range(-5, 5), 6 + rng.randi_range(0, 12), Color("8cc152"))
+		outline(im, o, 0, 20, 24)
 	salvar(im, "sprites/objetos/arbusto.png")
 
 
 func _capsula() -> void:
-	var im := img(12, 12)
-	rect(im, 1, 1, 10, 10, Color("4a5a2a"))
-	rect(im, 2, 2, 8, 8, Color("5e7034"))
-	rect(im, 1, 5, 10, 2, Color("d9c040"))
-	rect(im, 5, 1, 2, 10, Color("3a4620"))
-	outline(im, 0, 0, 12, 12)
+	# caixa 12×16 em 3/4: topo, face com faixa amarela, sombra
+	var im := img(12, 16)
+	ellipse(im, 7, 14, 6, 2, C_SOMBRA)
+	rect(im, 1, 3, 10, 5, Color("6e8240"))
+	rect(im, 1, 3, 10, 1, Color("86994e"))
+	rect(im, 1, 8, 10, 6, Color("4a5a2a"))
+	rect(im, 1, 10, 10, 2, Color("d9c040"))
+	rect(im, 5, 3, 2, 5, Color("3a4620"))
+	outline(im, 0, 0, 12, 16)
 	salvar(im, "sprites/objetos/capsula.png")
 
 
@@ -734,38 +773,52 @@ func _helicoptero() -> void:
 
 
 func _arame() -> void:
+	# ladrilho 16×16 da cerca: estaca com altura e rolos de arame em 3/4
 	var im := img(16, 16)
 	var metal := Color("8a8a8a")
+	rect(im, 1, 2, 2, 13, Color("6b4e2e"))
+	rect(im, 1, 2, 1, 13, Color("8a6a46"))
 	for k in 2:
-		var y0 := 4 + k * 8
+		var y0 := 6 + k * 5
 		for x in 16:
-			px(im, x, y0 + int(round(sin(x * 0.8) * 1.5)), metal)
-		for x in range(1, 16, 4):
+			px(im, x, y0 + int(round(sin(x * 0.8 + k) * 1.5)), metal)
+		for x in range(2, 16, 4):
 			px(im, x, y0 - 1, Color("c0c0c0"))
 			px(im, x, y0 + 1, Color("5a5a5a"))
-	rect(im, 0, 2, 1, 13, Color("6b4e2e"))
+	for x in range(0, 16, 2):
+		px(im, x, 15, Color(0, 0, 0, 0.2))
 	salvar(im, "sprites/objetos/arame.png")
 
 
 func _placa() -> void:
-	var im := img(16, 16)
-	rect(im, 7, 9, 2, 6, Color("6b4e2e"))
-	rect(im, 2, 2, 12, 8, Color("9c7044"))
-	rect(im, 3, 3, 10, 6, Color("c89a60"))
+	# placa 16×20 em pé: poste e tábua com face
+	var im := img(16, 20)
+	ellipse(im, 9, 18, 4, 1.5, C_SOMBRA)
+	rect(im, 7, 9, 2, 10, Color("6b4e2e"))
+	rect(im, 2, 1, 12, 9, Color("9c7044"))
+	rect(im, 3, 2, 10, 6, Color("c89a60"))
 	for i in 3:
-		rect(im, 4, 4 + i * 2, 8 - i * 2, 1, Color("6b4e2e"))
-	outline(im, 0, 0, 16, 16)
+		rect(im, 4, 3 + i * 2, 8 - i * 2, 1, Color("6b4e2e"))
+	rect(im, 2, 9, 12, 1, Color("6b4e2e"))
+	outline(im, 0, 0, 16, 20)
 	salvar(im, "sprites/objetos/placa.png")
 
 
 func _alvo() -> void:
-	var im := img(32, 16)
+	# 2 quadros 16×20: alvo em pé (cavalete) e derrubado no chão
+	var im := img(32, 20)
+	ellipse(im, 9, 18, 5, 1.5, C_SOMBRA)
+	rect(im, 4, 12, 2, 7, Color("6b4e2e"))
+	rect(im, 10, 12, 2, 7, Color("6b4e2e"))
 	ellipse(im, 8, 8, 6, 6, Color("e8e0d0"))
 	ellipse(im, 8, 8, 4, 4, Color("c03020"))
 	ellipse(im, 8, 8, 2, 2, Color("e8e0d0"))
 	px(im, 8, 8, Color("c03020"))
-	rect(im, 18, 10, 12, 3, Color("9c7044"))
-	outline(im, 0, 0, 32, 16)
+	ellipse(im, 24, 16, 6, 2.5, Color("e8e0d0"))
+	ellipse(im, 24, 16, 4, 1.6, Color("c03020"))
+	rect(im, 18, 18, 12, 1, Color("9c7044"))
+	outline(im, 0, 0, 16, 20)
+	outline(im, 16, 0, 16, 20)
 	salvar(im, "sprites/objetos/alvo.png")
 
 

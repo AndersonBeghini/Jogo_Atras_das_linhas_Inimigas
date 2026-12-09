@@ -198,14 +198,13 @@ func add_tower(pos: Vector2, facing: Vector2) -> SoldierEnemy:
 	var s := Sprite2D.new()
 	var at := AtlasTexture.new()
 	at.atlas = load("res://assets/sprites/objetos/torre.png")
-	at.region = Rect2(0, 0, 24, 24)
+	at.region = Rect2(0, 0, 40, 64)
 	s.texture = at
-	s.position = pos
-	s.z_index = -1
+	# o nó fica em (20, 56) do quadro; base 1 px acima do guarda para ele ordenar na frente
+	s.offset = Vector2(0, -24)
+	s.position = pos - Vector2(0, 1)
 	add_child(s)
-	var e := add_enemy(pos, facing, "tower")
-	e.z_index = 1
-	return e
+	return add_enemy(pos, facing, "tower")
 
 
 func add_nest(pos: Vector2, facing: Vector2) -> MgNest:
@@ -263,6 +262,7 @@ func add_sign(pos: Vector2, text: String) -> Node2D:
 	n.position = pos
 	var s := Sprite2D.new()
 	s.texture = load("res://assets/sprites/objetos/placa.png")
+	s.offset = Vector2(0, -s.texture.get_height() / 2.0)
 	n.add_child(s)
 	var l := Tema.label(text, 16)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -276,8 +276,9 @@ func add_sign(pos: Vector2, text: String) -> Node2D:
 	box.add_child(l)
 	n.add_child(box)
 	# posiciona a caixa acima da placa depois que o texto for medido
-	box.resized.connect(func(): box.position = Vector2(-box.size.x / 2.0, -12.0 - box.size.y))
-	n.z_index = 4
+	box.resized.connect(func(): box.position = Vector2(-box.size.x / 2.0, -22.0 - box.size.y))
+	# o poste ordena com os atores (3/4); o texto fica por cima de tudo
+	box.z_index = 4
 	add_child(n)
 	return n
 

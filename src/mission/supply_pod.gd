@@ -27,6 +27,7 @@ func _ready() -> void:
 	add_child(shape)
 	_sprite = Sprite2D.new()
 	_sprite.texture = TEX
+	_sprite.offset = Vector2(0, -TEX.get_height() / 2.0)
 	add_child(_sprite)
 	_chute = Sprite2D.new()
 	_chute.texture = CHUTE

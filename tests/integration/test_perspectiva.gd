@@ -118,3 +118,38 @@ func test_build_relief_twice_keeps_one_layer_each():
 	m._build_relief()
 	assert_eq(m.find_children("Relevo", "TileMapLayer", false, false).size(), 1)
 	assert_eq(m.find_children("Bordas", "TileMapLayer", false, false).size(), 1)
+
+
+func test_tower_guard_in_front_of_tower():
+	var e := m.add_tower(Vector2(300, 300), Vector2.DOWN)
+	var torres := m.get_children().filter(func(n): return n is Sprite2D and n.position.distance_to(Vector2(300, 300)) <= 1.0)
+	assert_eq(torres.size(), 1)
+	var torre: Sprite2D = torres[0]
+	assert_lt(torre.position.y, e.global_position.y)
+	assert_eq(torre.z_index, 0)
+	assert_eq(e.z_index, 0)
+	assert_eq(e._anim.position.y, -SoldierEnemy.TOWER_LIFT)
+
+
+func test_flying_things_stay_on_top():
+	var ext: ExtractionZone = m.get_node("Extracao")
+	assert_gt(ext._heli.z_index, Silhueta.Z)
+	var pod := m.spawn_pod(0, Vector2(200, 200), true)
+	assert_gt(pod._chute.z_index, Silhueta.Z)
+
+
+func test_small_objects_stand_on_their_base():
+	var b: Bush = m.add_bush(Vector2(400, 400))
+	assert_true(b.centered)
+	assert_eq(b.offset.y, -b.texture.get_size().y / 2.0)
+	var pod := m.spawn_pod(0, Vector2(220, 220), false)
+	assert_eq(pod._sprite.offset.y, -pod._sprite.texture.get_size().y / 2.0)
+	var alvo := m.add_training_target(Vector2(260, 260))
+	assert_eq(alvo._sprite.offset.y, -alvo._sprite.texture.get_size().y / 2.0)
+
+
+func test_sign_post_sorts_with_actors_but_text_on_top():
+	var n := m.add_sign(Vector2(300, 100), "Teste")
+	assert_eq(n.z_index, 0)
+	var box: PanelContainer = n.find_children("*", "PanelContainer", false, false)[0]
+	assert_gt(box.z_index, Silhueta.Z)

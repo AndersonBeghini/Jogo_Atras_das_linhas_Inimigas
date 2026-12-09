@@ -11,6 +11,8 @@ enum State { SENTRY, PATROL, INVESTIGATE, ATTACK, DEAD }
 
 const BASE_VISION := 200.0
 const TOWER_VISION_MULT := 1.5
+## Guarda de torre: desenhado em pé na plataforma, este tanto acima do ponto no chão.
+const TOWER_LIFT := 30.0
 const PATROL_SPEED := 30.0
 const INVESTIGATE_SPEED := 50.0
 const FIRE_INTERVAL := 0.9
@@ -73,6 +75,8 @@ func _ready() -> void:
 	add_child(_cone)
 	_anim = SoldierAnim.new()
 	_anim.setup("res://assets/sprites/soldados/inimigo.png")
+	if mode == "tower":
+		_anim.position.y = -TOWER_LIFT
 	add_child(_anim)
 	silhueta = Silhueta.new()
 	add_child(silhueta)
