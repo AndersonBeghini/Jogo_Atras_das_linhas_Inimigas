@@ -617,39 +617,95 @@ func _radar() -> void:
 
 
 func _bunker() -> void:
-	var im := img(64, 24)
-	for fr in 2:
-		var o := fr * 32
-		ellipse(im, o + 17, 13, 14, 10, C_SOMBRA)
-		rect(im, o + 3, 3, 26, 18, C_CONCRETO_ESC)
-		rect(im, o + 4, 3, 24, 16, C_CONCRETO)
-		rect(im, o + 4, 3, 24, 2, C_ROCHA_CLARA)
-		if fr == 0:
-			rect(im, o + 9, 16, 14, 2, Color("141414"))
-		else:
-			ellipse(im, o + 16, 11, 9, 6, Color("2a2420"))
-			speckle(im, o + 5, 4, 22, 14, [Color("1e1a16"), C_CONCRETO_ESC], 40)
-		outline(im, o, 0, 32, 24)
+	# 6 quadros 40×36: S, N, L (O é L espelhado) × intacto/destruído. Área de colisão
+	# 26×18 centrada no nó; base do desenho = borda de baixo dela (linha 35).
+	var im := img(240, 36)
+	var dirs := ["S", "N", "L"]
+	for di in 3:
+		for fr in 2:
+			var o := (di * 2 + fr) * 40
+			var x0 := o + 7
+			ellipse(im, o + 24, 33, 16, 4, C_SOMBRA)
+			if fr == 0:
+				# topo com terra por cima e face de concreto (14 px)
+				rect(im, x0, 3, 26, 19, Color("a4a49a"))
+				ellipse(im, x0 + 13, 11, 10, 6, Color("b3966a"))
+				for i in 10:
+					px(im, x0 + 3 + rng.randi_range(0, 20), 5 + rng.randi_range(0, 13), Color("8f774a"))
+				rect(im, x0, 3, 26, 1, Color("c0c0b6"))
+				rect(im, x0, 21, 26, 14, Color("7e7e74"))
+				rect(im, x0, 21, 26, 2, Color("5e5e58"))
+				rect(im, x0, 33, 26, 2, Color("5e5e58"))
+				match dirs[di]:
+					"S":
+						rect(im, x0 + 5, 25, 16, 4, Color("141414"))
+						rect(im, x0 + 5, 29, 16, 1, Color("9a9a90"))
+						rect(im, x0 + 12, 27, 3, 4, C_ARMA)
+					"N":
+						# entrada nos fundos: só a porta baixa na face da frente
+						rect(im, x0 + 10, 25, 6, 8, Color("3a3430"))
+						rect(im, x0 + 10, 25, 6, 1, Color("5e5e58"))
+					"L":
+						rect(im, x0 + 18, 25, 8, 4, Color("141414"))
+						rect(im, x0 + 24, 26, 5, 2, C_ARMA)
+			else:
+				ellipse(im, x0 + 13, 22, 14, 11, Color("6e6e66"))
+				ellipse(im, x0 + 13, 20, 10, 7, Color("2a2420"))
+				for i in 8:
+					rect(im, x0 + rng.randi_range(0, 22), 14 + rng.randi_range(0, 18), rng.randi_range(2, 5), 2, Color("9a9a90"))
+				speckle(im, x0 + 2, 12, 22, 20, [Color("1e1a16"), Color("4a4a44")], 40)
+			outline(im, o, 0, 40, 36)
 	salvar(im, "sprites/objetos/bunker.png")
 
 
 func _ninho() -> void:
-	var im := img(48, 24)
-	for fr in 2:
-		var o := fr * 24
-		for i in 10:
-			var a := PI * 0.15 + i * PI * 1.0 / 9.0
-			var x := o + 12 + cos(a) * 8
-			var y := 12 + sin(a) * 8
-			ellipse(im, x, y + 0.5, 3, 2.2, C_SACO_ESC)
-			ellipse(im, x, y, 2.6, 1.8, C_SACO)
-		if fr == 0:
-			rect(im, o + 11, 4, 2, 9, C_ARMA)
-			ellipse(im, o + 12, 12, 2, 2, C_ARMA)
-		else:
-			ellipse(im, o + 12, 11, 4, 4, Color("2a2420"))
-			rect(im, o + 7, 8, 5, 1, C_ARMA)
-		outline(im, o, 0, 24, 24)
+	# 6 quadros 32×28: S, N, L (O é L espelhado) × intacto/destruído. Anel de sacos
+	# em volta do atirador; área de colisão 18×18 centrada no nó, base na linha 27.
+	var im := img(192, 28)
+	var dirs := ["S", "N", "L"]
+	for di in 3:
+		for fr in 2:
+			var o := (di * 2 + fr) * 32
+			var cx := o + 15
+			ellipse(im, cx + 3, 25, 14, 3.5, C_SOMBRA)
+			if fr == 1:
+				for i in 9:
+					ellipse(im, cx - 10 + rng.randi_range(0, 20), 16 + rng.randi_range(0, 9), 3.5, 2.2, C_SACO_ESC)
+				ellipse(im, cx, 18, 5, 3, Color("2a2420"))
+				speckle(im, cx - 10, 12, 20, 14, [Color("1e1a16")], 20)
+				outline(im, o, 0, 32, 28)
+				continue
+			# metade de trás do anel
+			for i in 7:
+				var a := PI + i * PI / 6.0
+				ellipse(im, cx + cos(a) * 11, 17 + sin(a) * 5, 4, 2.6, C_SACO_ESC)
+				ellipse(im, cx + cos(a) * 11, 16 + sin(a) * 5, 3.4, 2.0, C_SACO)
+			# atirador agachado (capacete vermelho do inimigo) e metralhadora
+			var cap: Color = INIMIGO.capacete
+			match dirs[di]:
+				"S":
+					ellipse(im, cx, 12, 4, 3.5, INIMIGO.uniforme)
+					ellipse(im, cx, 7, 3.2, 2.8, cap)
+					ellipse(im, cx, 9.5, 2, 1.2, C_PELE)
+					rect(im, cx - 1, 13, 2, 11, C_ARMA)
+				"N":
+					rect(im, cx - 1, 1, 2, 9, C_ARMA)
+					ellipse(im, cx, 12, 4, 3.5, INIMIGO.uniforme)
+					ellipse(im, cx, 8, 3.2, 2.8, cap)
+				"L":
+					ellipse(im, cx - 2, 12, 4, 3.5, INIMIGO.uniforme)
+					ellipse(im, cx - 2, 7, 3.2, 2.8, cap)
+					px(im, cx, 9, C_PELE)
+					rect(im, cx, 12, 14, 2, C_ARMA)
+			# metade da frente, duas fileiras
+			for i in 7:
+				var a := i * PI / 6.0
+				for k in 2:
+					ellipse(im, cx + cos(a) * 12, 23 + sin(a) * 2 - k * 3, 4, 2.6, C_SACO_ESC)
+					ellipse(im, cx + cos(a) * 12, 22 + sin(a) * 2 - k * 3, 3.4, 2.0, C_SACO)
+			if dirs[di] == "S":
+				rect(im, cx - 1, 20, 2, 5, C_ARMA)
+			outline(im, o, 0, 32, 28)
 	salvar(im, "sprites/objetos/ninho.png")
 
 

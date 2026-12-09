@@ -153,3 +153,23 @@ func test_sign_post_sorts_with_actors_but_text_on_top():
 	assert_eq(n.z_index, 0)
 	var box: PanelContainer = n.find_children("*", "PanelContainer", false, false)[0]
 	assert_gt(box.z_index, Silhueta.Z)
+
+
+func test_turret_collision_unchanged_and_sprite_upright():
+	var b := m.add_bunker(Vector2(300, 200), Vector2.RIGHT)
+	var shape: CollisionShape2D = b.find_children("*", "CollisionShape2D", false, false)[0]
+	assert_almost_eq(shape.rotation, Vector2.RIGHT.angle() - PI / 2.0, 0.001)
+	assert_eq(b._sprite.rotation, 0.0)
+	assert_false(b._sprite.flip_h)
+	var n := m.add_nest(Vector2(300, 260), Vector2.LEFT)
+	assert_eq(n._sprite.rotation, 0.0)
+	assert_true(n._sprite.flip_h)
+
+
+func test_destroyed_turret_keeps_direction():
+	var b := m.add_bunker(Vector2(300, 200), Vector2.UP)
+	var before: Rect2 = (b._sprite.texture as AtlasTexture).region
+	b.take_damage(&"rocket")
+	var after: Rect2 = (b._sprite.texture as AtlasTexture).region
+	assert_eq(after.position.y, before.position.y)
+	assert_eq(after.position.x, before.position.x + before.size.x)
