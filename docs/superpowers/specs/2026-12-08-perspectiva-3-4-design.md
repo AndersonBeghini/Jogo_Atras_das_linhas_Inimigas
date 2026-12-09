@@ -181,3 +181,9 @@ encosta na areia, para não parecer um bloco.
   cada sprite, dentro do estilo da prévia.
 - Quantas direções o bunker e o ninho têm além do mínimo.
 - Ajustar `tests/` que dependam de região/tamanho de sprite.
+
+## 9. Retorno do usuário (2026-12-08)
+
+- Visual 3/4 aprovado jogando (Treino e Vento Seco), depois da troca da trincheira
+  pelo estilo B (ver 6.5). Merge na `main` autorizado.
+- Dificuldade no Veterano (visão, pontaria, ferimentos): ainda sem avaliação dedicada.
