@@ -78,17 +78,18 @@ func test_screens_build_without_errors():
 		await wait_process_frames(1)
 
 
-func test_briefing_places_pods_and_drop_point():
+func test_briefing_sets_pod_order_without_map_marks():
 	Game.current = Game.create_career("Pods", Difficulty.Level.VETERANO)
 	Game.choose_mission(MissionCatalog.get_def("deserto_1"))
 	var b = load("res://src/ui/briefing.tscn").instantiate()
 	add_child_autofree(b)
 	await wait_process_frames(2)
-	b.place_pod(0, PodKit.Kit.EXPLOSIVOS, Vector2(1000, 900))
-	b.set_drop_point(Vector2(400, 1400))
-	assert_eq(Game.pod_plan.size(), 1)
-	assert_eq(Game.pod_plan[0]["kit"], PodKit.Kit.EXPLOSIVOS)
-	assert_eq(Game.drop_point, Vector2(400, 1400))
+	assert_eq(Game.pod_plan, [PodKit.Kit.MUNICAO, PodKit.Kit.EXPLOSIVOS, PodKit.Kit.MEDICO])
+	b._cycle_kit(0)
+	assert_eq(Game.pod_plan[0], PodKit.Kit.EXPLOSIVOS)
+	assert_false(b.has_method("set_drop_point"))
+	assert_false(b.has_method("place_pod"))
+	assert_false("drop_point" in Game)
 
 
 func test_revive_after_death_keeps_career_and_mission():

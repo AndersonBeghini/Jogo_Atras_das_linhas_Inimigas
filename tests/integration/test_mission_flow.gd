@@ -8,7 +8,6 @@ func before_each():
 	Game.current.name = "Teste"
 	Game.loadout = Loadout.default_for(12)
 	Game.pod_plan = []
-	Game.drop_point = Vector2.INF
 	m = load("res://tests/integration/missao_teste.tscn").instantiate()
 	m.skip_parachute = true
 	add_child_autofree(m)

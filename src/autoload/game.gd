@@ -6,10 +6,8 @@ var careers: Array = []
 var current: Career
 var mission: MissionDef
 var loadout: Loadout
-## Cada item: {"kit": PodKit.Kit, "pos": Vector2}
+## Kits das cápsulas (PodKit.Kit) na ordem em que o avião os lança.
 var pod_plan: Array = []
-## Ponto de salto escolhido no briefing (Vector2.INF = usar a inserção da fase).
-var drop_point := Vector2.INF
 ## Último resultado: result, points, medals, rank_before, rank_after, career_over
 var last_report: Dictionary = {}
 
@@ -52,7 +50,6 @@ func choose_mission(def: MissionDef) -> void:
 	var cap := Difficulty.carry_capacity(current.level if current else Difficulty.Level.VETERANO)
 	loadout = Loadout.default_for(cap)
 	pod_plan = []
-	drop_point = Vector2.INF
 
 
 ## Revive o soldado atual e prepara de novo a mesma missão (carga e cápsulas zeradas).
