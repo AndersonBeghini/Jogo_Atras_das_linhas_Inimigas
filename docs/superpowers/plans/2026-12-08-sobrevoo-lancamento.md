@@ -35,7 +35,7 @@
 
 ---
 
-### Tarefa 1: Rota do avião (`FlightPath`)
+### Task 1: Rota do avião (`FlightPath`)
 
 **Arquivos:**
 - Criar: `src/core/flight_path.gd`
@@ -112,7 +112,7 @@ git commit -m "feat: rota do avião do sobrevoo"
 
 ---
 
-### Tarefa 2: Arte e som do avião
+### Task 2: Arte e som do avião
 
 **Arquivos:**
 - Modificar: `tools/gerar_arte.gd`
@@ -163,7 +163,7 @@ git commit -m "feat: arte e som do avião de transporte"
 
 ---
 
-### Tarefa 3: O nó `FlyOver` e o jogador a bordo
+### Task 3: O nó `FlyOver` e o jogador a bordo
 
 **Arquivos:**
 - Criar: `src/mission/fly_over.gd`
@@ -288,7 +288,7 @@ git commit -m "feat: avião do sobrevoo com lançamento de cápsulas e salto"
 
 ---
 
-### Tarefa 4: Sobrevoo no início da missão
+### Task 4: Sobrevoo no início da missão
 
 **Arquivos:**
 - Modificar: `src/mission/mission_controller.gd` (`_ready`, `_spawn_player`, `_parachute`, `_setup_music`)
@@ -403,7 +403,7 @@ git commit -m "feat: missão começa com o sobrevoo do avião"
 
 ---
 
-### Tarefa 5: Briefing sem cliques no mapa
+### Task 5: Briefing sem cliques no mapa
 
 **Arquivos:**
 - Modificar: `src/ui/briefing.gd`, `src/autoload/game.gd`, `LEIA-ME.md`
@@ -470,7 +470,7 @@ git commit -m "feat: briefing sem marcação no mapa, com a rota do avião"
 
 ---
 
-### Tarefa 6: Conferência visual
+### Task 6: Conferência visual
 
 - [ ] **Passo 1: jogar o Deserto 1 do começo ao fim do sobrevoo**
 
