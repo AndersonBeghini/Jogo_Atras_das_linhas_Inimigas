@@ -2,6 +2,8 @@ extends GutTest
 
 const REQUIRED := [
 	"res://assets/tiles/terreno_tileset.tres",
+	"res://assets/tiles/relevo_tileset.tres",
+	"res://assets/tiles/relevo.png",
 	"res://assets/sprites/soldados/jogador.png",
 	"res://assets/sprites/soldados/inimigo.png",
 	"res://assets/sprites/objetos/radar.png",

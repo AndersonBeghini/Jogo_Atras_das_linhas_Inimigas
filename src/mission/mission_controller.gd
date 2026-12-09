@@ -13,6 +13,7 @@ const MINE_SCENE := preload("res://src/actors/hazards/mine.tscn")
 const WIRE_SCENE := preload("res://src/actors/hazards/barbed_wire.tscn")
 const BUSH_SCENE := preload("res://src/actors/bush.tscn")
 const TILESET := preload("res://assets/tiles/terreno_tileset.tres")
+const RELEVO_TILESET := preload("res://assets/tiles/relevo_tileset.tres")
 const END_DELAY_S := 2.0
 
 @export var def: MissionDef
@@ -59,6 +60,30 @@ func make_terrain(size: Vector2i, fill: Vector2i) -> TileMapLayer:
 
 func terrain() -> TileMapLayer:
 	return get_node_or_null(^"Terreno")
+
+
+## Monta as camadas só de desenho do 3/4 a partir do Terreno (sem física).
+## Pode ser chamada de novo: recria as camadas.
+func _build_relief() -> void:
+	var t := terrain()
+	if t == null:
+		return
+	var old := get_node_or_null(^"Relevo")
+	if old:
+		remove_child(old)
+		old.free()
+	var r := TileMapLayer.new()
+	r.name = "Relevo"
+	r.tile_set = RELEVO_TILESET
+	r.y_sort_enabled = true
+	add_child(r)
+	for c in t.get_used_cells():
+		var at := t.get_cell_atlas_coords(c)
+		if not (at in Terreno.RELEVO):
+			continue
+		var same := func(d: Vector2i) -> bool: return t.get_cell_atlas_coords(c + d) == at
+		var mask := Terreno.relief_mask(same.call(Vector2i.UP), same.call(Vector2i.DOWN), same.call(Vector2i.LEFT), same.call(Vector2i.RIGHT))
+		r.set_cell(c, 0, Terreno.relief_atlas(at, mask))
 
 
 ## Centro da célula livre (não sólida) mais próxima de pos, dentro do mapa.
@@ -283,6 +308,7 @@ func _ready() -> void:
 		bus.name = "NoiseBus"
 		add_child(bus)
 	_build_level()
+	_build_relief()
 	var g := get_node_or_null(^"/root/Game")
 	if g and g.current:
 		_level = g.current.level

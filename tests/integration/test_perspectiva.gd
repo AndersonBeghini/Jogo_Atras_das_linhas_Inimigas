@@ -54,3 +54,41 @@ func test_enemy_has_silhouette_hidden_when_dead():
 func test_bush_sorts_with_actors():
 	var b: Bush = m.add_bush(Vector2(400, 400))
 	assert_eq(b.z_index, 0)
+
+
+func test_relief_layer_mirrors_solid_cells():
+	m.paint_rect(Rect2i(4, 4, 3, 2), Terreno.CONCRETO)
+	m.paint([Vector2i(10, 10)], Terreno.ROCHA)
+	m._build_relief()
+	var t := m.terrain()
+	var r: TileMapLayer = m.get_node("Relevo")
+	assert_true(r.y_sort_enabled)
+	for c in t.get_used_cells():
+		var at := t.get_cell_atlas_coords(c)
+		assert_eq(r.get_cell_source_id(c) != -1, at in Terreno.RELEVO, str(c))
+	assert_eq(r.get_cell_atlas_coords(Vector2i(5, 4)), Terreno.relief_atlas(Terreno.CONCRETO, Terreno.relief_mask(false, true, true, true)))
+	assert_eq(r.get_cell_atlas_coords(Vector2i(10, 10)), Terreno.relief_atlas(Terreno.ROCHA, 0))
+
+
+func test_relief_tiles_have_no_physics():
+	var ts: TileSet = load("res://assets/tiles/relevo_tileset.tres")
+	assert_eq(ts.get_physics_layers_count(), 0)
+
+
+func test_no_mine_hidden_by_relief_in_real_levels():
+	for path in ["res://levels/treino.tscn", "res://levels/deserto_1.tscn"]:
+		var lvl: MissionController = load(path).instantiate()
+		lvl.skip_parachute = true
+		add_child_autofree(lvl)
+		var t := lvl.terrain()
+		var mines := lvl.find_children("*", "Mine", true, false)
+		for c in t.get_used_cells():
+			var at := t.get_cell_atlas_coords(c)
+			if not (at in Terreno.RELEVO):
+				continue
+			var h: int = Terreno.ALTURA[at]
+			var art := Rect2(Vector2(c) * 16.0 - Vector2(0, h), Vector2(16, 16 + h))
+			for mine in mines:
+				var p: Vector2 = mine.position
+				assert_false(art.has_point(p) and p.y < c.y * 16.0, "%s: mina %s atrás do relevo %s" % [path, p, c])
+		get_tree().paused = false

@@ -43,6 +43,8 @@ const INIMIGO := {
 }
 
 var rng := RandomNumberGenerator.new()
+## Sequência própria do relevo 3/4: não desloca os sorteios do resto (sons e músicas aprovados).
+var rng_relevo := RandomNumberGenerator.new()
 
 
 func _init() -> void:
@@ -68,7 +70,13 @@ func img(w: int, h: int) -> Image:
 	return Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
 
 
+## Quando tem área, px() só pinta dentro dela (usado para isolar tiles vizinhos no atlas).
+var clip := Rect2i()
+
+
 func px(im: Image, x: int, y: int, c: Color) -> void:
+	if clip.has_area() and not clip.has_point(Vector2i(x, y)):
+		return
 	if x >= 0 and y >= 0 and x < im.get_width() and y < im.get_height():
 		if c.a >= 1.0:
 			im.set_pixel(x, y, c)
@@ -154,20 +162,18 @@ func gerar_terreno() -> void:
 	rect(im, o.x, o.y, 16, 16, C_TRINCHEIRA)
 	rect(im, o.x + 2, o.y + 2, 12, 12, C_TRINCHEIRA_ESC)
 	speckle(im, o.x + 2, o.y + 2, 12, 12, [C_TRINCHEIRA], 10)
-	# rocha
-	o = t.call(Terreno.ROCHA)
-	rect(im, o.x, o.y, 16, 16, C_AREIA_ESC)
-	ellipse(im, o.x + 8, o.y + 8.5, 7.5, 7, C_ROCHA_ESC)
-	ellipse(im, o.x + 7.5, o.y + 7.5, 6.5, 6, C_ROCHA)
-	ellipse(im, o.x + 6, o.y + 5.5, 3, 2.5, C_ROCHA_CLARA)
-	speckle(im, o.x + 3, o.y + 3, 10, 10, [C_ROCHA_ESC], 5)
-	# concreto
-	o = t.call(Terreno.CONCRETO)
-	rect(im, o.x, o.y, 16, 16, C_CONCRETO)
-	rect(im, o.x, o.y + 15, 16, 1, C_CONCRETO_ESC)
-	rect(im, o.x + 15, o.y, 1, 16, C_CONCRETO_ESC)
-	rect(im, o.x, o.y, 16, 1, C_ROCHA_CLARA)
-	speckle(im, o.x + 1, o.y + 1, 14, 14, [C_CONCRETO_ESC], 6)
+	# rocha, concreto e sacos: no chão só areia escura; a altura sai da camada de relevo
+	var principal := rng
+	rng = rng_relevo
+	rng.seed = 3434
+	for mat in Terreno.RELEVO:
+		o = t.call(mat)
+		rect(im, o.x, o.y, 16, 16, C_AREIA_ESC)
+		speckle(im, o.x, o.y, 16, 16, [C_AREIA2, C_TRINCHEIRA], 10)
+	rng = principal
+	# o desenho antigo (2D) de rocha e concreto fazia 33 sorteios aqui; mantém a sequência
+	for i in 33:
+		rng.randi()
 	# grama
 	for spec in [[Terreno.GRAMA, C_GRAMA], [Terreno.GRAMA2, C_GRAMA2]]:
 		o = t.call(spec[0])
@@ -180,15 +186,6 @@ func gerar_terreno() -> void:
 	o = t.call(Terreno.TERRA)
 	rect(im, o.x, o.y, 16, 16, C_TERRA)
 	speckle(im, o.x, o.y, 16, 16, [C_TRINCHEIRA, C_ESTRADA], 14)
-	# sacos de areia
-	o = t.call(Terreno.SACOS)
-	rect(im, o.x, o.y, 16, 16, C_AREIA_ESC)
-	for row in 3:
-		for col in 2:
-			var sx := o.x + col * 8 + (4 if row % 2 else 0) - 2
-			var sy := o.y + 1 + row * 5
-			ellipse(im, sx + 4, sy + 2.5, 4, 2.5, C_SACO_ESC)
-			ellipse(im, sx + 4, sy + 2, 3.5, 2, C_SACO)
 	# piso (treino)
 	o = t.call(Terreno.PISO)
 	rect(im, o.x, o.y, 16, 16, C_CONCRETO)
@@ -196,6 +193,7 @@ func gerar_terreno() -> void:
 	rect(im, o.x, o.y, 1, 16, C_CONCRETO_ESC)
 	salvar(im, "tiles/terreno.png")
 	_criar_tileset()
+	_gerar_relevo()
 
 
 func _criar_tileset() -> void:
@@ -230,6 +228,129 @@ func _criar_tileset() -> void:
 	# A textura será trocada pela importada ao carregar o .tres: salvamos com caminho externo.
 	src.texture = load_png_resource("tiles/terreno.png")
 	ResourceSaver.save(ts, OUT + "tiles/terreno_tileset.tres")
+
+
+# ================================================================ relevo 3/4
+## Atlas do relevo: 16 máscaras de vizinhos (colunas) × materiais de Terreno.RELEVO (linhas).
+## Cada tile tem Terreno.RELEVO_TILE (24×48): a célula é o quadrado 16×16 de baixo à esquerda,
+## o desenho sobe ALTURA px acima dela e há 8 px à direita para a sombra.
+func _gerar_relevo() -> void:
+	var tw := Terreno.RELEVO_TILE.x
+	var th := Terreno.RELEVO_TILE.y
+	var im := img(tw * 16, th * Terreno.RELEVO.size())
+	var principal := rng
+	rng = rng_relevo
+	rng.seed = 4343
+	for mi in Terreno.RELEVO.size():
+		for mask in 16:
+			clip = Rect2i(mask * tw, mi * th, tw, th)
+			_tile_relevo(im, mask * tw, mi * th, Terreno.RELEVO[mi], mask)
+	clip = Rect2i()
+	rng = principal
+	salvar(im, "tiles/relevo.png")
+	_criar_tileset_relevo()
+
+
+func _tile_relevo(im: Image, ox: int, oy: int, mat: Vector2i, mask: int) -> void:
+	var n := mask & 1 != 0
+	var s := mask & 2 != 0
+	var w := mask & 4 != 0
+	var e := mask & 8 != 0
+	var h: int = Terreno.ALTURA[mat]
+	var th := Terreno.RELEVO_TILE.y
+	var base := oy + th                    # borda de baixo da célula
+	var topo := base - 16 - h              # topo da face de cima
+	var face := base - h                   # onde a face da frente começa
+	# corpo recuado 1 px nos lados expostos: o contorno entra nesse 1 px
+	var x0 := ox + (0 if w else 1)
+	var x1 := ox + 16 - (0 if e else 1)
+	var y0 := topo + (0 if n else 1)
+	var y1 := base - (0 if s else 1)
+	var fim_topo := y1 if s else face
+	match mat:
+		Terreno.CONCRETO:
+			rect(im, x0, y0, x1 - x0, fim_topo - y0, Color("b0b0a6"))
+			if not n:
+				rect(im, x0, y0, x1 - x0, 2, Color("c8c8be"))
+			speckle(im, x0, y0, x1 - x0, fim_topo - y0, [Color("a2a298")], 4)
+			if not s:
+				rect(im, x0, face, x1 - x0, y1 - face, Color("8a8a80"))
+				rect(im, x0, face, x1 - x0, 2, Color("6e6e66"))
+				if w:
+					rect(im, ox, face + 2, 1, y1 - face - 2, Color("6e6e66"))
+				speckle(im, x0, face + 3, x1 - x0, y1 - face - 4, [Color("767670")], 6)
+				rect(im, x0, y1 - 2, x1 - x0, 2, Color("5e5e58"))
+		Terreno.SACOS:
+			rect(im, x0, y0, x1 - x0, fim_topo - y0, Color("b39660"))
+			for fila in 3:
+				var fy := y0 + 2 + fila * 5
+				if fy + 3 > fim_topo:
+					break
+				var desl := 4 if fila % 2 else 0
+				for bx in range(ox - desl, ox + 16, 8):
+					ellipse(im, bx + 4, fy + 1.5, 3.6, 2.2, Color("a68a58"))
+					ellipse(im, bx + 4, fy + 1.0, 3.0, 1.6, Color("d1b47c"))
+			if not s:
+				for fila in 3:
+					var fy := face + fila * 3
+					var desl := 4 if fila % 2 else 0
+					for bx in range(ox - desl, ox + 16, 8):
+						rect(im, maxi(bx, x0), fy, mini(bx + 8, x1) - maxi(bx, x0), 3, Color("8f774a"))
+						rect(im, maxi(bx, x0), fy, mini(bx + 8, x1) - maxi(bx, x0), 2, Color("c2a56e"))
+						if bx > x0:
+							px(im, bx, fy, Color("6e5a36"))
+							px(im, bx, fy + 1, Color("6e5a36"))
+				rect(im, x0, y1 - 1, x1 - x0, 1, Color("6e5a36"))
+		_:  # rocha
+			rect(im, x0, y0, x1 - x0, fim_topo - y0, Color("8c7e70"))
+			speckle(im, x0 + 1, y0 + 1, maxi(x1 - x0 - 2, 1), maxi(fim_topo - y0 - 4, 1), [Color("a39484"), Color("c0b2a0")], 10)
+			if not n:
+				rect(im, x0 + 2, y0 + 1, x1 - x0 - 4, 1, Color("b0a292"))
+			if not s:
+				for yy in range(face, y1):
+					var t := float(yy - face) / float(maxi(y1 - face, 1))
+					rect(im, x0, yy, x1 - x0, 1, Color("625649").lerp(Color("443b32"), t))
+				for k in 2:
+					var cx := ox + 4 + rng.randi_range(0, 8)
+					rect(im, cx, face + 2, 1, rng.randi_range(3, h - 3), Color("3a322a"))
+			# cantos expostos arredondados
+			for c in [[not n and not w, x0, y0, 1, 1], [not n and not e, x1 - 1, y0, -1, 1],
+					[not s and not w, x0, y1 - 1, 1, -1], [not s and not e, x1 - 1, y1 - 1, -1, -1]]:
+				if c[0]:
+					for i in 3:
+						for j in 3 - i:
+							im.set_pixel(c[1] + i * c[3], c[2] + j * c[4], Color(0, 0, 0, 0))
+	# recorta o que vazou para fora do corpo (sacos desenhados em elipses)
+	for yy in range(oy, base):
+		for xx in range(ox, ox + Terreno.RELEVO_TILE.x):
+			if xx < x0 or xx >= x1:
+				im.set_pixel(xx, yy, Color(0, 0, 0, 0))
+	outline(im, ox, oy, 16, th)
+	# sombra projetada à direita (luz de cima à esquerda)
+	if not e:
+		var largura := mini(8, h / 2 + 2)
+		for xx in largura:
+			for yy in range(topo + 3 + xx, base - (0 if s else 2)):
+				px(im, ox + 16 + xx, yy, C_SOMBRA)
+
+
+func _criar_tileset_relevo() -> void:
+	var tex := ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(OUT + "tiles/relevo.png")))
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(16, 16)
+	var src := TileSetAtlasSource.new()
+	src.texture = tex
+	src.texture_region_size = Terreno.RELEVO_TILE
+	ts.add_source(src, 0)
+	for y in Terreno.RELEVO.size():
+		for x in 16:
+			src.create_tile(Vector2i(x, y))
+			var td := src.get_tile_data(Vector2i(x, y), 0)
+			# alinha a célula (16×16 de baixo à esquerda do tile 24×48) com a célula do mapa
+			td.texture_origin = Vector2i(-(Terreno.RELEVO_TILE.x - 16) / 2, (Terreno.RELEVO_TILE.y - 16) / 2)
+			td.y_sort_origin = 8
+	src.texture = load_png_resource("tiles/relevo.png")
+	ResourceSaver.save(ts, OUT + "tiles/relevo_tileset.tres")
 
 
 ## Retorna a textura importada se já existir; senão uma ImageTexture que aponta ao caminho do PNG.

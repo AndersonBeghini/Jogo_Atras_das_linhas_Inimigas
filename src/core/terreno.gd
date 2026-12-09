@@ -22,3 +22,20 @@ const ROWS := 2
 const SOLIDOS := [ROCHA, CONCRETO, SACOS]
 ## Também bloqueiam a visão dos inimigos.
 const OPACOS := [ROCHA, CONCRETO]
+
+# ------------------------------------------------------------ relevo 3/4
+## Materiais com altura (camada "Relevo"); a linha no atlas do relevo é o índice aqui.
+const RELEVO := [ROCHA, CONCRETO, SACOS]
+## Altura do desenho acima do tile, em px. Só visual: a física fica no tile do chão.
+const ALTURA := {ROCHA: 14, CONCRETO: 28, SACOS: 10}
+## Tile do atlas do relevo: 24×48, sendo 16 da célula + 8 de sombra à direita.
+const RELEVO_TILE := Vector2i(24, 48)
+
+
+## Bits dos vizinhos do mesmo material: 1 norte, 2 sul, 4 oeste, 8 leste.
+static func relief_mask(n: bool, s: bool, w: bool, e: bool) -> int:
+	return int(n) | int(s) << 1 | int(w) << 2 | int(e) << 3
+
+
+static func relief_atlas(material: Vector2i, mask: int) -> Vector2i:
+	return Vector2i(mask, RELEVO.find(material))
