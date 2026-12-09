@@ -48,10 +48,15 @@ jogador escolhe onde cair" das seções 6.2 e 6.3 do design original
 
 ### Rota
 
-- O avião entra pela borda do mapa mais próxima da `Insercao` e atravessa o
-  mapa até a borda oposta, passando sobre a `Insercao`.
-  - No Deserto 1, ele entra por baixo e voa para cima.
-  - No Treino, ele entra pela esquerda e voa para a direita.
+- O avião entra pela borda oposta à `Insercao`, que é o fundo do território
+  inimigo, do lado do resgate. Ele atravessa o mapa em linha reta e sai pela
+  borda da inserção, passando sobre ela.
+  - No Deserto 1, ele entra por cima e voa para baixo.
+  - No Treino, ele entra pela direita e voa para a esquerda.
+  - Assim o avião sobrevoa o campo de batalha antes, e o salto automático no fim
+    da rota cai perto da inserção, nunca no helicóptero.
+  - Retorno do usuário no primeiro teste (2026-12-08): a rota original, da
+    inserção para o lado oposto, acabava com o salto em cima do helicóptero.
 - A rota é um cálculo puro a partir do retângulo do terreno e da posição da
   inserção. Isso permite que o briefing desenhe a seta e que a missão use a
   mesma rota.

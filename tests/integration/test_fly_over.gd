@@ -48,7 +48,7 @@ func test_drop_happens_where_the_plane_is():
 	var f := _fly([PodKit.Kit.MUNICAO])
 	f.step(1.0, 0.0)
 	f.press_fire()
-	assert_eq(_dropped[0][1], Vector2(136, 488))
+	assert_eq(_dropped[0][1], Vector2(824, 488))
 
 
 func test_rider_follows_plane_until_jump():
@@ -66,7 +66,7 @@ func test_end_of_route_auto_jumps_with_remaining_pods():
 	f.step(100.0, 0.0)
 	assert_true(f.has_jumped)
 	assert_eq(_dropped.size(), 3)
-	assert_eq(_jumps[0], Vector2(944, 488))
+	assert_eq(_jumps[0], Vector2(16, 488))
 
 
 func test_lateral_steer_stays_inside_map():
