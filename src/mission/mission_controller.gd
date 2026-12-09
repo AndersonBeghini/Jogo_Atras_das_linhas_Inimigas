@@ -315,6 +315,15 @@ func add_bunker(pos: Vector2, facing: Vector2) -> Bunker:
 	return b
 
 
+## Jipe de patrulha numa rota em laço (pontos globais; o primeiro é a partida).
+func add_jeep(route: PackedVector2Array) -> Jeep:
+	var j := Jeep.new()
+	j.route = route
+	j.position = route[0] if route.size() > 0 else Vector2.ZERO
+	_enemies().add_child(j)
+	return j
+
+
 ## Distância mínima entre arbusto e mina: arbusto nunca esconde mina.
 const MINE_BUSH_CLEAR_PX := 24.0
 
