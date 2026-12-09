@@ -60,3 +60,51 @@ func test_tank_ignores_bullet():
 	t[0].take_damage(&"bullet")
 	assert_false(t[0].is_destroyed)
 	assert_eq(t[0].art, &"tanque")
+
+
+# ------------------------------------------------------------ pegar item
+func _folder(out: Array) -> Callable:
+	return func(m: MissionController) -> void:
+		out.append(m.add_collect(Vector2(400, 300)))
+
+
+func test_collect_by_walking():
+	var c := []
+	var m := _make(MissionDef.Objective.COLLECT, _folder(c))
+	m.player.global_position = c[0].global_position
+	await wait_physics_frames(3)
+	assert_true(m.objective_done)
+	assert_eq(m.hud._message.text, Textos.MSG_COLLECTED)
+	assert_eq(m.compass_target(), m.get_node("Extracao").global_position)
+
+
+func test_collect_ignores_player_on_board():
+	var c := []
+	var m := _make(MissionDef.Objective.COLLECT, _folder(c))
+	m.player.set_airborne(true)
+	m.player.global_position = c[0].global_position
+	await wait_physics_frames(3)
+	assert_false(m.objective_done)
+	assert_eq(m.compass_target(), c[0].global_position)
+
+
+func test_collect_survives_explosion():
+	var c := []
+	var m := _make(MissionDef.Objective.COLLECT, _folder(c))
+	Explosion.spawn(m, c[0].global_position, 40.0, &"grenade")
+	assert_false(c[0].is_destroyed)
+	assert_true(is_instance_valid(c[0]))
+
+
+func test_palm_and_tent_block_walking():
+	var nodes := []
+	var _m := _make(MissionDef.Objective.NONE, func(m: MissionController) -> void:
+		nodes.append(m.add_palm(Vector2(200, 200)))
+		nodes.append(m.add_tent(Vector2(500, 200))))
+	for n in nodes:
+		var bodies: Array = n.find_children("*", "StaticBody2D", true, false)
+		if n is StaticBody2D:
+			bodies.append(n)
+		assert_gt(bodies.size(), 0)
+		for b in bodies:
+			assert_eq(b.collision_layer & 1, 1)

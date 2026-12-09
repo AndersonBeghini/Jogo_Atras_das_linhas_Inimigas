@@ -185,6 +185,57 @@ func add_objective(n: String, pos: Vector2, art: StringName = &"radar") -> Objec
 	return o
 
 
+## Pasta de documentos do objetivo "pegar item".
+func add_collect(pos: Vector2) -> CollectItem:
+	var c := CollectItem.new()
+	c.name = "Documentos"
+	c.position = pos
+	add_child(c)
+	return c
+
+
+## Palmeira: o tronco bloqueia a passagem, não a visão.
+func add_palm(pos: Vector2) -> StaticBody2D:
+	var b := StaticBody2D.new()
+	b.position = pos
+	b.collision_layer = 1
+	b.collision_mask = 0
+	var shape := CollisionShape2D.new()
+	var c := CircleShape2D.new()
+	c.radius = 4.0
+	shape.shape = c
+	b.add_child(shape)
+	var s := Sprite2D.new()
+	s.texture = load("res://assets/sprites/objetos/palmeira.png")
+	s.offset = Vector2(0, -20)  # pé do tronco (16, 44) do quadro 32×48 no nó
+	b.add_child(s)
+	add_child(b)
+	return b
+
+
+## Tenda de 40×16 px no chão, com o nó no meio da frente. Lona bloqueia passagem e visão;
+## a frente tem uma abertura de 16 px.
+func add_tent(pos: Vector2) -> StaticBody2D:
+	var b := StaticBody2D.new()
+	b.position = pos
+	b.collision_layer = 1 | 4
+	b.collision_mask = 0
+	for r in [Rect2(-20, -16, 40, 3), Rect2(-20, -16, 3, 16), Rect2(17, -16, 3, 16),
+			Rect2(-20, -3, 12, 3), Rect2(8, -3, 12, 3)]:
+		var shape := CollisionShape2D.new()
+		var rs := RectangleShape2D.new()
+		rs.size = r.size
+		shape.shape = rs
+		shape.position = r.get_center()
+		b.add_child(shape)
+	var s := Sprite2D.new()
+	s.texture = load("res://assets/sprites/objetos/tenda.png")
+	s.offset = Vector2(0, -16)  # base (24, 36) do quadro 48×40 no nó
+	b.add_child(s)
+	add_child(b)
+	return b
+
+
 func _enemies() -> Node2D:
 	if _enemies_root == null:
 		_enemies_root = get_node_or_null(^"Inimigos")
@@ -505,7 +556,8 @@ func _on_objective_destroyed() -> void:
 		return
 	objective_done = true
 	if hud:
-		hud.show_message("Alvo destruído! Vá para o resgate.", 4.0)
+		var msg := Textos.MSG_COLLECTED if def.objective_type == MissionDef.Objective.COLLECT 			else "Alvo destruído! Vá para o resgate."
+		hud.show_message(msg, 4.0)
 
 
 ## Alvos do grupo "objective" ainda de pé.
