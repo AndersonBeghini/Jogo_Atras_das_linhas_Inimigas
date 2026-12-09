@@ -24,7 +24,7 @@ func _count(lvl: Node, cls) -> int:
 
 
 func test_levels_have_required_nodes():
-	for id in ["treino", "deserto_1"]:
+	for id in ["treino", "deserto_1", "deserto_2", "deserto_3", "deserto_4"]:
 		var lvl := _load(id)
 		assert_true(lvl is MissionController, id)
 		for n in ["Terreno", "Insercao", "Extracao"]:
@@ -81,3 +81,137 @@ func test_training_has_no_time_limit_and_harmless_guard():
 	assert_gt(guards.size(), 0)
 	for gd in guards:
 		assert_true(gd.training)
+
+
+# ------------------------------------------------------------ deserto 2 a 4
+const NOVAS := ["deserto_2", "deserto_3", "deserto_4"]
+
+
+func _all(lvl: Node) -> Array:
+	return lvl.find_children("*", "", true, false)
+
+
+## Onde o soldado precisa chegar para cumprir o objetivo.
+func _goals(lvl: MissionController) -> Array:
+	var out: Array = []
+	for n in _all(lvl):
+		if n is CollectItem or n is ObjectiveTarget:
+			out.append(n.position)
+		elif n is PrisonCell:
+			out.append(n.position + Vector2(0, 10))
+	return out
+
+
+func test_new_desert_size_and_def():
+	var exp_time := {"deserto_2": 480.0, "deserto_3": 540.0, "deserto_4": 600.0}
+	var exp_pts := {"deserto_2": 600, "deserto_3": 750, "deserto_4": 900}
+	for id in NOVAS:
+		var lvl := _load(id)
+		var r: Rect2i = lvl.terrain().get_used_rect()
+		assert_between(r.size.x, 120, 170, id)
+		assert_between(r.size.y, 80, 110, id)
+		assert_eq(lvl.def.theater, "deserto")
+		assert_eq(lvl.def.index, int(id.right(1)))
+		assert_almost_eq(lvl.def.time_limit_s, exp_time[id], 0.1, id)
+		assert_eq(lvl.def.base_points, exp_pts[id], id)
+		assert_false(lvl.def.briefing.is_empty(), id)
+		assert_gt(_goals(lvl).size(), 0, id)
+
+
+func test_desert_2_layout():
+	var lvl := _load("deserto_2")
+	assert_eq(lvl.def.objective_type, MissionDef.Objective.COLLECT)
+	assert_eq(_count(lvl, CollectItem), 1)
+	assert_eq(_count(lvl, Bunker), 0)
+	assert_between(_count(lvl, SoldierEnemy), 11, 13)  # 10 a 12 soldados + 1 torre
+	assert_eq(_all(lvl).filter(func(n): return n is SoldierEnemy and n.mode == "tower").size(), 1)
+	assert_almost_eq(lvl.def.vision_mult, 1.0, 0.001)
+
+
+func test_desert_3_layout():
+	var lvl := _load("deserto_3")
+	assert_eq(lvl.def.objective_type, MissionDef.Objective.RESCUE)
+	var cells: Array = _all(lvl).filter(func(n): return n is PrisonCell)
+	assert_eq(cells.size(), 1)
+	assert_eq(cells[0].prisoners.size(), 2)
+	assert_eq(_count(lvl, Jeep), 1)
+	assert_eq(_count(lvl, MgNest), 1)
+	assert_eq(_all(lvl).filter(func(n): return n is SoldierEnemy and n.mode == "tower").size(), 2)
+	var ruins := 0
+	for c in lvl.terrain().get_used_cells():
+		if lvl.terrain().get_cell_atlas_coords(c) == Terreno.RUINA:
+			ruins += 1
+	assert_gt(ruins, 40, "ruínas de pedra")
+
+
+func test_desert_4_layout():
+	var lvl := _load("deserto_4")
+	assert_eq(lvl.def.objective_type, MissionDef.Objective.DESTROY)
+	var tanks: Array = _all(lvl).filter(func(n): return n is ObjectiveTarget)
+	assert_eq(tanks.size(), 3)
+	for t in tanks:
+		assert_eq(t.art, &"tanque")
+	assert_eq(_count(lvl, Jeep), 2)
+	assert_eq(_count(lvl, Bunker), 2)
+	assert_eq(_count(lvl, MgNest), 2)
+	assert_almost_eq(lvl.def.vision_mult, 0.7, 0.001)
+	assert_gt(_count(lvl, Mine), 0)
+
+
+func test_new_desert_points_not_inside_walls():
+	for id in NOVAS:
+		var lvl := _load(id)
+		var t: TileMapLayer = lvl.terrain()
+		var pts: Array = [lvl.get_node("Insercao").position, lvl.get_node("Extracao").position]
+		pts.append_array(_goals(lvl))
+		for e in _all(lvl):
+			if e is SoldierEnemy:
+				pts.append(e.position)
+				for p in e.patrol_points:
+					pts.append(p)
+			elif e is Jeep:
+				pts.append_array(Array(e.route))
+			elif e is Prisoner:
+				pts.append(e.position)
+		for p in pts:
+			assert_false(t.get_cell_atlas_coords(t.local_to_map(p)) in Terreno.SOLIDOS, "%s: ponto %s em tile sólido" % [id, p])
+
+
+func test_new_desert_mines_far_from_bushes():
+	for id in NOVAS:
+		var lvl := _load(id)
+		var bushes: Array = _all(lvl).filter(func(n): return n is Bush)
+		for mn in _all(lvl).filter(func(n): return n is Mine):
+			for b in bushes:
+				assert_gt(mn.position.distance_to(b.position), 24.0, "%s: mina %s perto de arbusto" % [id, mn.position])
+
+
+## Busca em largura pelos tiles não sólidos.
+func _reachable(t: TileMapLayer, from: Vector2, to: Vector2) -> bool:
+	var start := t.local_to_map(from)
+	var goal := t.local_to_map(to)
+	var r := t.get_used_rect()
+	var seen := {start: true}
+	var q: Array[Vector2i] = [start]
+	while not q.is_empty():
+		var c: Vector2i = q.pop_front()
+		if c == goal:
+			return true
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var n: Vector2i = c + d
+			if seen.has(n) or not r.has_point(n) or t.get_cell_atlas_coords(n) in Terreno.SOLIDOS:
+				continue
+			seen[n] = true
+			q.append(n)
+	return false
+
+
+func test_new_desert_reachable():
+	for id in NOVAS:
+		var lvl := _load(id)
+		var t: TileMapLayer = lvl.terrain()
+		var ins: Vector2 = lvl.get_node("Insercao").position
+		var ext: Vector2 = lvl.get_node("Extracao").position
+		for g in _goals(lvl):
+			assert_true(_reachable(t, ins, g), "%s: inserção → objetivo %s" % [id, g])
+			assert_true(_reachable(t, g, ext), "%s: objetivo %s → extração" % [id, g])

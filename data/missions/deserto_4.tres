@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/mission_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "deserto_4"
+theater = "deserto"
+index = 4
+title = "Operação Brasa Negra"
+briefing = "Todo o combustível que abastece os blindados inimigos no deserto passa por um depósito cercado de arame. Sem ele, a ofensiva deles para.
+
+Seu trabalho: destruir os três tanques de combustível com explosivos de tempo. Dois ficam lado a lado; o terceiro fica mais afastado. Leve explosivos de sobra.
+
+A missão é à noite: eles enxergam menos, e você também. O depósito tem bunkers nas entradas, ninhos de metralhadora nos lados e dois jipes armados rodando pela estrada em volta. Há uma trincheira a oeste e dunas com arbustos a leste.
+
+O helicóptero espera no sul, depois de um campo minado."
+time_limit_s = 600.0
+base_points = 900
+objective_type = 1
+scene_path = "res://levels/deserto_4.tscn"
+vision_mult = 0.7

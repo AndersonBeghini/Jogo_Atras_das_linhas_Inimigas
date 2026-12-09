@@ -9,6 +9,9 @@ const SLOTS_PER_THEATER := 4
 const _PATHS := [
 	"res://data/missions/treino.tres",
 	"res://data/missions/deserto_1.tres",
+	"res://data/missions/deserto_2.tres",
+	"res://data/missions/deserto_3.tres",
+	"res://data/missions/deserto_4.tres",
 ]
 
 static var _cache: Array[MissionDef] = []

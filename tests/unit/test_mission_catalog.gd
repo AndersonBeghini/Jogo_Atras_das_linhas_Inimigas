@@ -16,8 +16,9 @@ func test_training_always_unlocked():
 func test_slots_show_coming_soon():
 	var s := MissionCatalog.slots_for("deserto")
 	assert_eq(s.size(), 4)
-	assert_not_null(s[0])
-	assert_null(s[1])
+	# deserto completo; ártico e floresta ainda "em breve"
+	for d in s:
+		assert_not_null(d)
 	assert_eq(MissionCatalog.slots_for("artico").filter(func(x): return x != null).size(), 0)
 
 func test_desert_1_values():
