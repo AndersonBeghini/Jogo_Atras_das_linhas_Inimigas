@@ -43,6 +43,8 @@ const INIMIGO := {
 }
 
 var rng := RandomNumberGenerator.new()
+## Sequência própria do relevo 3/4: não desloca os sorteios do resto (sons e músicas aprovados).
+var rng_relevo := RandomNumberGenerator.new()
 
 
 func _init() -> void:
@@ -53,6 +55,9 @@ func _init() -> void:
 	gerar_soldado("jogador", JOGADOR)
 	gerar_soldado("inimigo", INIMIGO)
 	gerar_objetos()
+	# Ícone, sons e músicas já aprovados: partem sempre do mesmo estado do sorteador,
+	# para que mudanças na arte acima não os alterem.
+	rng.state = -6810719499343826283
 	gerar_icone()
 	gerar_sons()
 	gerar_musicas()
@@ -68,7 +73,13 @@ func img(w: int, h: int) -> Image:
 	return Image.create_empty(w, h, false, Image.FORMAT_RGBA8)
 
 
+## Quando tem área, px() só pinta dentro dela (usado para isolar tiles vizinhos no atlas).
+var clip := Rect2i()
+
+
 func px(im: Image, x: int, y: int, c: Color) -> void:
+	if clip.has_area() and not clip.has_point(Vector2i(x, y)):
+		return
 	if x >= 0 and y >= 0 and x < im.get_width() and y < im.get_height():
 		if c.a >= 1.0:
 			im.set_pixel(x, y, c)
@@ -151,23 +162,21 @@ func gerar_terreno() -> void:
 			px(im, o.x + 11, o.y + y, C_TERRA)
 	# trincheira: fosso escuro com bordas de terra
 	o = t.call(Terreno.TRINCHEIRA)
-	rect(im, o.x, o.y, 16, 16, C_TRINCHEIRA)
-	rect(im, o.x + 2, o.y + 2, 12, 12, C_TRINCHEIRA_ESC)
-	speckle(im, o.x + 2, o.y + 2, 12, 12, [C_TRINCHEIRA], 10)
-	# rocha
-	o = t.call(Terreno.ROCHA)
-	rect(im, o.x, o.y, 16, 16, C_AREIA_ESC)
-	ellipse(im, o.x + 8, o.y + 8.5, 7.5, 7, C_ROCHA_ESC)
-	ellipse(im, o.x + 7.5, o.y + 7.5, 6.5, 6, C_ROCHA)
-	ellipse(im, o.x + 6, o.y + 5.5, 3, 2.5, C_ROCHA_CLARA)
-	speckle(im, o.x + 3, o.y + 3, 10, 10, [C_ROCHA_ESC], 5)
-	# concreto
-	o = t.call(Terreno.CONCRETO)
-	rect(im, o.x, o.y, 16, 16, C_CONCRETO)
-	rect(im, o.x, o.y + 15, 16, 1, C_CONCRETO_ESC)
-	rect(im, o.x + 15, o.y, 1, 16, C_CONCRETO_ESC)
-	rect(im, o.x, o.y, 16, 1, C_ROCHA_CLARA)
-	speckle(im, o.x + 1, o.y + 1, 14, 14, [C_CONCRETO_ESC], 6)
+	# fundo da trincheira; paredes e bordas em 3/4 vêm da camada "Bordas"
+	rect(im, o.x, o.y, 16, 16, Color("2e2014"))
+	speckle(im, o.x + 2, o.y + 2, 12, 12, [Color("3e2b1a")], 10)
+	# rocha, concreto e sacos: no chão só areia escura; a altura sai da camada de relevo
+	var principal := rng
+	rng = rng_relevo
+	rng.seed = 3434
+	for mat in Terreno.RELEVO:
+		o = t.call(mat)
+		rect(im, o.x, o.y, 16, 16, C_AREIA_ESC)
+		speckle(im, o.x, o.y, 16, 16, [C_AREIA2, C_TRINCHEIRA], 10)
+	rng = principal
+	# o desenho antigo (2D) de rocha e concreto fazia 33 sorteios aqui; mantém a sequência
+	for i in 33:
+		rng.randi()
 	# grama
 	for spec in [[Terreno.GRAMA, C_GRAMA], [Terreno.GRAMA2, C_GRAMA2]]:
 		o = t.call(spec[0])
@@ -180,15 +189,6 @@ func gerar_terreno() -> void:
 	o = t.call(Terreno.TERRA)
 	rect(im, o.x, o.y, 16, 16, C_TERRA)
 	speckle(im, o.x, o.y, 16, 16, [C_TRINCHEIRA, C_ESTRADA], 14)
-	# sacos de areia
-	o = t.call(Terreno.SACOS)
-	rect(im, o.x, o.y, 16, 16, C_AREIA_ESC)
-	for row in 3:
-		for col in 2:
-			var sx := o.x + col * 8 + (4 if row % 2 else 0) - 2
-			var sy := o.y + 1 + row * 5
-			ellipse(im, sx + 4, sy + 2.5, 4, 2.5, C_SACO_ESC)
-			ellipse(im, sx + 4, sy + 2, 3.5, 2, C_SACO)
 	# piso (treino)
 	o = t.call(Terreno.PISO)
 	rect(im, o.x, o.y, 16, 16, C_CONCRETO)
@@ -196,6 +196,8 @@ func gerar_terreno() -> void:
 	rect(im, o.x, o.y, 1, 16, C_CONCRETO_ESC)
 	salvar(im, "tiles/terreno.png")
 	_criar_tileset()
+	_gerar_relevo()
+	_gerar_bordas()
 
 
 func _criar_tileset() -> void:
@@ -232,6 +234,269 @@ func _criar_tileset() -> void:
 	ResourceSaver.save(ts, OUT + "tiles/terreno_tileset.tres")
 
 
+# ================================================================ relevo 3/4
+## Atlas do relevo: 16 máscaras de vizinhos (colunas) × materiais de Terreno.RELEVO (linhas).
+## Cada tile tem Terreno.RELEVO_TILE (24×48): a célula é o quadrado 16×16 de baixo à esquerda,
+## o desenho sobe ALTURA px acima dela e há 8 px à direita para a sombra.
+func _gerar_relevo() -> void:
+	var tw := Terreno.RELEVO_TILE.x
+	var th := Terreno.RELEVO_TILE.y
+	var im := img(tw * 16, th * Terreno.RELEVO.size())
+	var principal := rng
+	rng = rng_relevo
+	rng.seed = 4343
+	for mi in Terreno.RELEVO.size():
+		for mask in 16:
+			clip = Rect2i(mask * tw, mi * th, tw, th)
+			_tile_relevo(im, mask * tw, mi * th, Terreno.RELEVO[mi], mask)
+	clip = Rect2i()
+	rng = principal
+	salvar(im, "tiles/relevo.png")
+	_criar_tileset_relevo()
+
+
+func _tile_relevo(im: Image, ox: int, oy: int, mat: Vector2i, mask: int) -> void:
+	var n := mask & 1 != 0
+	var s := mask & 2 != 0
+	var w := mask & 4 != 0
+	var e := mask & 8 != 0
+	var h: int = Terreno.ALTURA[mat]
+	var th := Terreno.RELEVO_TILE.y
+	var base := oy + th                    # borda de baixo da célula
+	var topo := base - 16 - h              # topo da face de cima
+	var face := base - h                   # onde a face da frente começa
+	# corpo recuado 1 px nos lados expostos: o contorno entra nesse 1 px
+	var x0 := ox + (0 if w else 1)
+	var x1 := ox + 16 - (0 if e else 1)
+	var y0 := topo + (0 if n else 1)
+	var y1 := base - (0 if s else 1)
+	var fim_topo := y1 if s else face
+	match mat:
+		Terreno.CONCRETO:
+			rect(im, x0, y0, x1 - x0, fim_topo - y0, Color("b0b0a6"))
+			if not n:
+				rect(im, x0, y0, x1 - x0, 2, Color("c8c8be"))
+			speckle(im, x0, y0, x1 - x0, fim_topo - y0, [Color("a2a298")], 4)
+			if not s:
+				rect(im, x0, face, x1 - x0, y1 - face, Color("8a8a80"))
+				rect(im, x0, face, x1 - x0, 2, Color("6e6e66"))
+				if w:
+					rect(im, ox, face + 2, 1, y1 - face - 2, Color("6e6e66"))
+				speckle(im, x0, face + 3, x1 - x0, y1 - face - 4, [Color("767670")], 6)
+				rect(im, x0, y1 - 2, x1 - x0, 2, Color("5e5e58"))
+		Terreno.SACOS:
+			rect(im, x0, y0, x1 - x0, fim_topo - y0, Color("b39660"))
+			for fila in 3:
+				var fy := y0 + 2 + fila * 5
+				if fy + 3 > fim_topo:
+					break
+				var desl := 4 if fila % 2 else 0
+				for bx in range(ox - desl, ox + 16, 8):
+					ellipse(im, bx + 4, fy + 1.5, 3.6, 2.2, Color("a68a58"))
+					ellipse(im, bx + 4, fy + 1.0, 3.0, 1.6, Color("d1b47c"))
+			if not s:
+				for fila in 3:
+					var fy := face + fila * 3
+					var desl := 4 if fila % 2 else 0
+					for bx in range(ox - desl, ox + 16, 8):
+						rect(im, maxi(bx, x0), fy, mini(bx + 8, x1) - maxi(bx, x0), 3, Color("8f774a"))
+						rect(im, maxi(bx, x0), fy, mini(bx + 8, x1) - maxi(bx, x0), 2, Color("c2a56e"))
+						if bx > x0:
+							px(im, bx, fy, Color("6e5a36"))
+							px(im, bx, fy + 1, Color("6e5a36"))
+				rect(im, x0, y1 - 1, x1 - x0, 1, Color("6e5a36"))
+		_:  # rocha
+			rect(im, x0, y0, x1 - x0, fim_topo - y0, Color("8c7e70"))
+			speckle(im, x0 + 1, y0 + 1, maxi(x1 - x0 - 2, 1), maxi(fim_topo - y0 - 4, 1), [Color("a39484"), Color("c0b2a0")], 10)
+			if not n:
+				rect(im, x0 + 2, y0 + 1, x1 - x0 - 4, 1, Color("b0a292"))
+			if not s:
+				for yy in range(face, y1):
+					var t := float(yy - face) / float(maxi(y1 - face, 1))
+					rect(im, x0, yy, x1 - x0, 1, Color("625649").lerp(Color("443b32"), t))
+				for k in 2:
+					var cx := ox + 4 + rng.randi_range(0, 8)
+					rect(im, cx, face + 2, 1, rng.randi_range(3, h - 3), Color("3a322a"))
+			# cantos expostos arredondados
+			for c in [[not n and not w, x0, y0, 1, 1], [not n and not e, x1 - 1, y0, -1, 1],
+					[not s and not w, x0, y1 - 1, 1, -1], [not s and not e, x1 - 1, y1 - 1, -1, -1]]:
+				if c[0]:
+					for i in 4:
+						for j in 4 - i:
+							im.set_pixel(c[1] + i * c[3], c[2] + j * c[4], Color(0, 0, 0, 0))
+	# recorta o que vazou para fora do corpo (sacos desenhados em elipses)
+	for yy in range(oy, base):
+		for xx in range(ox, ox + Terreno.RELEVO_TILE.x):
+			if xx < x0 or xx >= x1:
+				im.set_pixel(xx, yy, Color(0, 0, 0, 0))
+	outline(im, ox, oy, 16, th)
+	if n:
+		# vizinho de cima é do mesmo material: sem linha de contorno entre os dois
+		for xx in range(ox, ox + 16):
+			im.set_pixel(xx, topo - 1, Color(0, 0, 0, 0))
+	# sombra projetada à direita (luz de cima à esquerda)
+	if not e:
+		var largura := mini(8, h / 2 + 2)
+		for xx in largura:
+			for yy in range(topo + 3 + xx, base - (0 if s else 2)):
+				px(im, ox + 16 + xx, yy, C_SOMBRA)
+
+
+## Atlas das bordas do chão (16×16, 16 máscaras × 3 linhas), camada "Bordas" (z −9):
+## linha 0: franja da grama invadindo a areia (bits = lados com grama);
+## linha 1: trincheira escorada em 3/4 — paredes de tábuas e estrado (bits = lados com trincheira);
+## linha 2: terra escavada em volta da trincheira, com sacos no parapeito (bits = lados com trincheira).
+func _gerar_bordas() -> void:
+	var im := img(16 * 16, 16 * 3)
+	var principal := rng
+	rng = rng_relevo
+	rng.seed = 5151
+	for mask in 16:
+		clip = Rect2i(mask * 16, 0, 16, 16)
+		_franja_grama(im, mask * 16, 0, mask)
+		clip = Rect2i(mask * 16, 16, 16, 16)
+		_borda_trincheira(im, mask * 16, 16, mask)
+		clip = Rect2i(mask * 16, 32, 16, 16)
+		_aterro(im, mask * 16, 32, mask)
+	clip = Rect2i()
+	rng = principal
+	salvar(im, "tiles/bordas.png")
+	var tex := ImageTexture.create_from_image(im)
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(16, 16)
+	var src := TileSetAtlasSource.new()
+	src.texture = tex
+	src.texture_region_size = Vector2i(16, 16)
+	ts.add_source(src, 0)
+	for y in 3:
+		for x in 16:
+			src.create_tile(Vector2i(x, y))
+	src.texture = load_png_resource("tiles/bordas.png")
+	ResourceSaver.save(ts, OUT + "tiles/bordas_tileset.tres")
+
+
+func _franja_grama(im: Image, ox: int, oy: int, mask: int) -> void:
+	# para cada lado com grama, tufos de 1–4 px entram na areia a partir da borda
+	var lados := [[1, Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1)], [2, Vector2i(0, 15), Vector2i(1, 0), Vector2i(0, -1)],
+		[4, Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0)], [8, Vector2i(15, 0), Vector2i(0, 1), Vector2i(-1, 0)]]
+	for l in lados:
+		if mask & l[0] == 0:
+			continue
+		var prof := rng.randi_range(1, 3)
+		for i in 16:
+			if rng.randf() < 0.35:
+				prof = clampi(prof + rng.randi_range(-1, 1), 1, 4)
+			var p: Vector2i = Vector2i(ox, oy) + l[1] + l[2] * i
+			for k in prof:
+				var q: Vector2i = p + l[3] * k
+				px(im, q.x, q.y, C_GRAMA if rng.randf() < 0.7 else C_GRAMA2)
+			if rng.randf() < 0.25:
+				var q2: Vector2i = p + l[3] * prof
+				px(im, q2.x, q2.y, C_GRAMA_CLARA)
+
+
+func _borda_trincheira(im: Image, ox: int, oy: int, mask: int) -> void:
+	var n := mask & 1 != 0
+	var s := mask & 2 != 0
+	var w := mask & 4 != 0
+	var e := mask & 8 != 0
+	var tabua := Color("6b4e2e")
+	var tabua_esc := Color("5a4128")
+	var linha := Color("2a1c10")
+	# estrado de tábuas no fundo, no sentido da vala
+	if (n or s) and not (w or e):
+		for yy in range(0, 16, 3):
+			rect(im, ox + 4, oy + yy, 8, 2, tabua)
+			rect(im, ox + 4, oy + yy + 2, 8, 1, tabua_esc)
+	else:
+		for xx in range(0, 16, 3):
+			rect(im, ox + xx, oy + 5, 2, 7, tabua)
+			rect(im, ox + xx + 2, oy + 5, 1, 7, tabua_esc)
+	# parede do fundo (norte) à vista, escorada com tábuas verticais
+	if not n:
+		for yy in 9:
+			rect(im, ox, oy + yy, 16, 1, Color("8a6844").lerp(Color("3a2818"), yy / 8.0))
+		for xx in range(0, 16, 4):
+			rect(im, ox + xx, oy + 1, 1, 8, Color("3a2818"))
+		rect(im, ox, oy + 1, 16, 1, Color("9c7044"))
+		rect(im, ox + 1, oy, 2, 10, Color("5a3e24"))
+		rect(im, ox, oy, 16, 1, linha)
+		rect(im, ox, oy + 9, 16, 1, Color("1a1008", 0.6))
+	# paredes laterais: oeste na sombra, leste iluminada, com travessas
+	if not w:
+		rect(im, ox, oy, 3, 16, Color("4a3420"))
+		rect(im, ox, oy, 1, 16, linha)
+		for yy in range(1, 16, 5):
+			rect(im, ox + 1, oy + yy, 2, 1, tabua)
+	if not e:
+		rect(im, ox + 13, oy, 3, 16, Color("7a5a3a"))
+		rect(im, ox + 15, oy, 1, 16, linha)
+		for yy in range(1, 16, 5):
+			rect(im, ox + 13, oy + yy, 2, 1, Color("9c7044"))
+	# beirada da frente: a terra esconde um pouco do fundo
+	if not s:
+		rect(im, ox, oy + 13, 16, 1, Color("2a1c10", 0.6))
+		rect(im, ox, oy + 14, 16, 2, Color("b38a52"))
+		rect(im, ox, oy + 14, 16, 1, C_AREIA)
+
+
+## Terra escavada amontoada fora da vala, encostada nos lados que têm vala (bits);
+## com vala ao sul, o monte do fundo ganha uma fileira de sacos de areia (parapeito).
+func _aterro(im: Image, ox: int, oy: int, mask: int) -> void:
+	var terra := Color("8a6238")
+	var clara := Color("b5844c")
+	var esc := Color("5e4024")
+	var sombra := Color(0, 0, 0, 0.25)
+	if mask & 2:
+		for xx in 16:
+			var hh := 6 + int(1.6 * sin(xx * 0.7)) + (1 if xx % 5 == 0 else 0)
+			rect(im, ox + xx, oy + 16 - hh, 1, hh, terra)
+			px(im, ox + xx, oy + 16 - hh, clara)
+			px(im, ox + xx, oy + 17 - hh, clara.lerp(terra, 0.5))
+		for k in 2:
+			var bx := ox + k * 8
+			ellipse(im, bx + 4, oy + 10, 4.6, 3.2, Color("3a2e1a"))
+			ellipse(im, bx + 4, oy + 9.5, 3.8, 2.5, C_SACO)
+			ellipse(im, bx + 3, oy + 8.8, 1.8, 1.0, Color("dcc48e"))
+			px(im, bx + 4, oy + 11, C_SACO_ESC)
+	if mask & 1:
+		for xx in 16:
+			var hh := 4 + int(1.2 * sin(xx * 0.9))
+			rect(im, ox + xx, oy, 1, hh, terra)
+			px(im, ox + xx, oy + hh - 1, esc)
+			px(im, ox + xx, oy + hh, sombra)
+	if mask & 4:
+		for yy in 16:
+			var ww := 5 + int(1.2 * sin(yy * 0.8))
+			rect(im, ox, oy + yy, ww, 1, terra)
+			px(im, ox + ww - 1, oy + yy, esc)
+			px(im, ox + ww, oy + yy, sombra)
+	if mask & 8:
+		for yy in 16:
+			var ww := 5 + int(1.2 * sin(yy * 0.8))
+			rect(im, ox + 16 - ww, oy + yy, ww, 1, terra)
+			px(im, ox + 16 - ww, oy + yy, clara)
+
+
+func _criar_tileset_relevo() -> void:
+	var tex := ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(OUT + "tiles/relevo.png")))
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(16, 16)
+	var src := TileSetAtlasSource.new()
+	src.texture = tex
+	src.texture_region_size = Terreno.RELEVO_TILE
+	ts.add_source(src, 0)
+	for y in Terreno.RELEVO.size():
+		for x in 16:
+			src.create_tile(Vector2i(x, y))
+			var td := src.get_tile_data(Vector2i(x, y), 0)
+			# alinha a célula (16×16 de baixo à esquerda do tile 24×48) com a célula do mapa
+			td.texture_origin = Vector2i(-(Terreno.RELEVO_TILE.x - 16) / 2, (Terreno.RELEVO_TILE.y - 16) / 2)
+			td.y_sort_origin = 8
+	src.texture = load_png_resource("tiles/relevo.png")
+	ResourceSaver.save(ts, OUT + "tiles/relevo_tileset.tres")
+
+
 ## Retorna a textura importada se já existir; senão uma ImageTexture que aponta ao caminho do PNG.
 func load_png_resource(rel: String) -> Texture2D:
 	var path := OUT + rel
@@ -244,92 +509,130 @@ func load_png_resource(rel: String) -> Texture2D:
 # ================================================================ soldados
 const ESTADOS := ["idle", "walk", "run", "crawl", "shoot", "dead"]
 ## Direções desenhadas: L, SE, S, NE, N (as outras espelham).
-const DIRS := [0.0, 45.0, 90.0, -45.0, -90.0]
+const DIRS := ["L", "SE", "S", "NE", "N"]
+## Quadro do soldado em pé (3/4): o pé fica na base do quadro.
+const QW := 16
+const QH := 24
+
+# Grades de pixel do soldado em pé (perspectiva 3/4). Já trazem o contorno ("o").
+# h/H capacete, u/U uniforme, p/q mochila, k cinto, s/d pele, g arma, b bota, r sangue.
+const TRONCO := {
+	"S": ["....oooo....", "...oHHhho...", "..oHhhhhho..", "..ohhhhhho..", "..oooooooo..",
+		"...osssso...", "...osddso...", "....oooo....", "..ouuuuuuo..", ".ouuukuuuuo.",
+		".ouukuuuuuo.", ".osggggggso.", ".ouukuuuuuo.", ".ooukkkkuoo."],
+	"SE": ["....oooo....", "...ohHHHo...", "..ohhhhHHo..", "..ohhhhhho..", "..oooooooo..",
+		"....osssso..", "....ossdso..", "....ooooo...", "..ouuuuuuo..", ".opuuukuuuo.",
+		".opuukuuuuo.", ".opuuussgggg", ".opuukuuuuo.", ".ooukkkkuoo."],
+	"N": ["....oooo....", "...ohhHHo...", "..ohhhhhHo..", "..ohhhhhho..", "..oooooooo..",
+		"...oUuuUo...", "...oUuuUo...", "..oooooooo..", "..oupppppo..", ".ouppppppuo.",
+		".oupqppqpuo.", ".ouppppppuo.", ".ouppppppuo.", ".ooukkkkuoo."],
+	"NE": ["....oooo....", "...ohhHHo...", "..ohhhhhHo..", "..ohhhhhho..", "..oooooooo..",
+		"...oUuuUo...", "...oUuuUo...", "..oooooooo..", "..ouppppuo..", ".ouppppppuo.",
+		".oupqppqpuog", ".ouppppppusg", ".ouppppppuog", ".ooukkkkuoo."],
+	"L": ["......oooo......", ".....ohHHHo.....", "....ohhhhHHo....", "....ohhhhhhoo...",
+		"....ooooooooo...", "......osssso....", "......ossdso....", "......ooooo.....",
+		"....opuuuuo.....", "...oppuuuuo.....", "...oppuusggggo..", "...oppuuuso.....",
+		"...ooppuuuo.....", "....okkkkko....."],
+}
+const PERNAS_FRENTE := {
+	"parado": ["..ouuoouuo..", "..ouuoouuo..", "..oUUooUUo..", "..oUUooUUo..", "..obboobbo..", "..oooooooo.."],
+	"passo": ["..ouuoouuo..", "..oUUoouuo..", "..oUUooUUo..", "..obbooUUo..", "..ooooobbo..", "......oooo.."],
+}
+const PERNAS_LADO := {
+	"parado": ["....ouuuuo......", "....ouuuuo......", "....oUUUUo......", "....oUUUUo......",
+		"....obbbbbo.....", "....ooooooo....."],
+	"passo": ["....ouuoouo.....", "....ouuoouuo....", "...oUUo.oUUo....", "...oUUo..oUUo...",
+		"..obbbo..obbbo..", "..ooooo..ooooo.."],
+	"corrida": ["...ouuo.ouuo....", "..ouuo...ouuo...", "..oUUo...oUUo...", ".oUUo.....oUUo..",
+		".obbbo....obbbo.", ".ooooo....ooooo."],
+}
+const RASTEJA := {
+	"L": ["..........oooo..", ".........ohhHHo.", ".ooooooooohhhhoo", "obUUuupppuuoossg",
+		"obUUuupppuuooooo", ".oooooooooooooo."],
+	"S": ["......oooo......", ".....obUUbo.....", ".....ouppuo.....", "....oupppuuo....",
+		"....ouppppuo....", "...osoooooooso..", "...oshhHHhhso...", "....oooooooo...."],
+	"N": ["....oooooooo....", "...oshhhhhhso...", "...osoooooooso..", "....ouppppuo....",
+		"....ouppppuo....", ".....ouppuo.....", ".....obUUbo.....", "......oooo......"],
+}
+const MORTO := ["...rrrr.........", ".oooooooooooooo.", "obbUUuuuuuuohhHo", "obbUUuuuussohhho",
+	".oooooooooooooo.", "...rrrrrr..ggggo"]
+## Ponto da boca da arma por direção (no quadro), para o clarão do tiro.
+const BOCA := {"L": Vector2i(14, 13), "SE": Vector2i(15, 14), "S": Vector2i(8, 19), "NE": Vector2i(14, 9), "N": Vector2i(12, 7)}
 
 
 func gerar_soldado(nome: String, pal: Dictionary) -> void:
-	var im := img(16 * 5 * 4, 16 * 6)
+	var im := img(QW * DIRS.size() * 4, QH * ESTADOS.size())
 	for s in ESTADOS.size():
 		for d in DIRS.size():
 			for f in 4:
-				var ox := (d * 4 + f) * 16
-				var oy := s * 16
-				_desenhar_soldado(im, ox, oy, deg_to_rad(DIRS[d]), ESTADOS[s], f, pal)
+				_desenhar_soldado(im, (d * 4 + f) * QW, s * QH, DIRS[d], ESTADOS[s], f, pal)
 	salvar(im, "sprites/soldados/%s.png" % nome)
 
 
-## Desenha um soldado visto de cima girado pelo ângulo; formas analíticas amostradas por pixel.
-func _desenhar_soldado(im: Image, ox: int, oy: int, ang: float, estado: String, f: int, pal: Dictionary) -> void:
-	var cx := 8.0
-	var cy := 8.0
-	var fwd := Vector2.from_angle(ang)
-	var side := fwd.orthogonal()
-	var passo: float = [0.0, 1.0, 0.0, -1.0][f]
-	var formas: Array = []   # [tipo, centro_local, raio_ou_tamanho, cor]
-	match estado:
-		"crawl":
-			var arr: float = [0.0, 0.7, 0.0, -0.7][f]
-			formas.append(["e", Vector2(-5.5, -1.6 + arr * 0.0), Vector2(2.2, 1.1), pal.uniforme_esc])
-			formas.append(["e", Vector2(-5.5 - arr, 1.6), Vector2(2.2, 1.1), pal.uniforme_esc])
-			formas.append(["e", Vector2(-1.0, 0.0), Vector2(4.2, 2.6), pal.uniforme])
-			formas.append(["e", Vector2(-1.5, 0.0), Vector2(2.0, 1.8), pal.mochila])
-			formas.append(["r", Vector2(3.0, 1.2), Vector2(4.5, 0.7), C_ARMA])
-			formas.append(["e", Vector2(3.5 + arr, -1.8), Vector2(1.0, 0.8), C_PELE])
-			formas.append(["e", Vector2(3.0, 0.0), Vector2(1.9, 1.9), pal.capacete])
-		"dead":
-			formas.append(["e", Vector2(0.0, 0.5), Vector2(5.5, 3.5), C_SANGUE])
-			formas.append(["e", Vector2(-4.0, -1.2), Vector2(2.0, 1.0), pal.uniforme_esc])
-			formas.append(["e", Vector2(-4.0, 1.6), Vector2(2.0, 1.0), pal.uniforme_esc])
-			formas.append(["e", Vector2(-0.5, 0.0), Vector2(3.8, 2.6), pal.uniforme])
-			formas.append(["e", Vector2(3.5, 0.3), Vector2(1.8, 1.8), pal.capacete])
-			formas.append(["r", Vector2(1.0, 4.5), Vector2(3.5, 0.6), C_ARMA])
-		_:
-			var amp := 0.0
-			if estado == "walk":
-				amp = 1.6
-			elif estado == "run":
-				amp = 2.6
-			formas.append(["e", Vector2(passo * amp, -2.2), Vector2(1.6, 1.2), pal.uniforme_esc])
-			formas.append(["e", Vector2(-passo * amp, 2.2), Vector2(1.6, 1.2), pal.uniforme_esc])
-			formas.append(["e", Vector2(-2.6, 0.0), Vector2(1.6, 3.0), pal.mochila])
-			formas.append(["e", Vector2(0.0, 0.0), Vector2(2.6, 4.4), pal.uniforme])
-			formas.append(["e", Vector2(0.5, -1.6), Vector2(0.9, 0.9), pal.mancha])
-			var recuo := 0.0
-			if estado == "shoot" and f < 2:
-				recuo = -0.8 * (1 - f)
-			var arma_len := 4.0 if estado != "shoot" else 5.0
-			formas.append(["r", Vector2(1.5 + recuo, 1.6), Vector2(arma_len, 0.7), C_ARMA])
-			formas.append(["e", Vector2(2.6 + recuo, 1.6), Vector2(0.8, 0.8), C_PELE])
-			formas.append(["e", Vector2(1.6, -2.4), Vector2(0.9, 0.9), C_PELE])
-			formas.append(["e", Vector2(0.3, 0.0), Vector2(2.4, 2.4), pal.capacete])
-			formas.append(["e", Vector2(1.0, -0.7), Vector2(0.9, 0.8), pal.capacete_claro])
-			if pal.boina:
-				formas.append(["e", Vector2(-0.5, 0.8), Vector2(1.0, 1.0), pal.uniforme_esc])
-			if estado == "shoot" and f == 0:
-				formas.append(["e", Vector2(1.5 + arma_len + 1.0, 1.6), Vector2(1.1, 1.1), Color("ffe680")])
-	# sombra
-	if estado != "dead":
-		ellipse(im, ox + cx + 1.0, oy + cy + 1.5, 4.5, 3.5, C_SOMBRA)
-	# rasterização
-	for y in 16:
-		for x in 16:
-			var p := Vector2(x + 0.5 - cx, y + 0.5 - cy)
-			var local := Vector2(p.dot(fwd), p.dot(side))
-			var cor := Color(0, 0, 0, 0)
-			for forma in formas:
-				var c: Vector2 = forma[1]
-				var r: Vector2 = forma[2]
-				var d := local - c
-				var dentro := false
-				if forma[0] == "e":
-					dentro = (d.x * d.x) / (r.x * r.x) + (d.y * d.y) / (r.y * r.y) <= 1.0
-				else:
-					dentro = d.x >= 0.0 and d.x <= r.x and absf(d.y) <= r.y
-				if dentro:
-					cor = forma[3]
-			if cor.a > 0.0:
-				im.set_pixel(ox + x, oy + y, cor)
-	outline(im, ox, oy, 16, 16)
+func _cores_soldado(pal: Dictionary) -> Dictionary:
+	return {"o": C_CONTORNO, "h": pal.capacete, "H": pal.capacete_claro, "u": pal.uniforme,
+		"U": pal.uniforme_esc, "p": pal.mochila, "q": pal.mochila.darkened(0.25), "k": pal.mochila.darkened(0.4),
+		"s": C_PELE, "d": C_PELE.darkened(0.2), "g": C_ARMA, "b": Color("2a2420"), "r": C_SANGUE}
+
+
+## Copia uma grade de caracteres para a imagem; espelhar inverte cada linha.
+func _grade(im: Image, ox: int, oy: int, grade: Array, cores: Dictionary, espelhar: bool = false) -> void:
+	for r in grade.size():
+		var linha: String = grade[r]
+		for c in linha.length():
+			var ch: String = linha[linha.length() - 1 - c] if espelhar else linha[c]
+			if ch != ".":
+				px(im, ox + c, oy + r, cores[ch])
+
+
+## Soldado em pé visto em 3/4: tronco (14 linhas) + pernas (6 linhas), pé na linha 22 do quadro.
+func _desenhar_soldado(im: Image, ox: int, oy: int, dir: String, estado: String, f: int, pal: Dictionary) -> void:
+	var cores := _cores_soldado(pal)
+	var lado := dir == "L"
+	if estado == "dead":
+		_grade(im, ox, oy + QH - 7, MORTO, cores)
+		return
+	ellipse(im, ox + QW / 2.0 + 0.5, oy + 22.5, 5.5, 1.6, C_SOMBRA)
+	if estado == "crawl":
+		var g: Array = RASTEJA["L"] if dir in ["L", "SE", "NE"] else RASTEJA[dir]
+		var grade := g.duplicate()
+		if f % 2 == 1 and grade.size() == 6:
+			# braços e pernas alternam: troca as duas linhas do corpo
+			var t: String = grade[3]
+			grade[3] = grade[4]
+			grade[4] = t
+		_grade(im, ox, oy + QH - 1 - grade.size(), grade, cores)
+		return
+	var tronco: Array = TRONCO[dir]
+	var pernas: Array
+	if lado:
+		match estado:
+			"walk": pernas = PERNAS_LADO.passo if f % 2 == 1 else PERNAS_LADO.parado
+			"run": pernas = PERNAS_LADO.corrida if f % 2 == 1 else PERNAS_LADO.passo
+			_: pernas = PERNAS_LADO.parado
+	else:
+		pernas = PERNAS_FRENTE.parado
+	var espelhar_pernas := false
+	if not lado and estado in ["walk", "run"] and f % 2 == 1:
+		pernas = PERNAS_FRENTE.passo
+		espelhar_pernas = f == 3
+	var bob := 0
+	if estado == "run" and f % 2 == 1:
+		bob = -1
+	elif estado == "idle" and f >= 2:
+		bob = 1
+	var tw: int = tronco[0].length()
+	var pw: int = pernas[0].length()
+	var topo := oy + 3
+	_grade(im, ox + (QW - pw) / 2, topo + 14, pernas, cores, espelhar_pernas)
+	_grade(im, ox + (QW - tw) / 2, topo + bob, tronco, cores)
+	if estado == "shoot":
+		var b: Vector2i = BOCA[dir]
+		if dir == "S":
+			rect(im, ox + 7, topo + 11, 2, 5, C_ARMA)
+		if f == 0:
+			ellipse(im, ox + b.x + 0.5, oy + b.y + 0.5, 1.4, 1.4, Color("ffe680"))
+			px(im, ox + b.x, oy + b.y, Color("fff6c0"))
 
 
 # ================================================================ objetos
@@ -350,84 +653,170 @@ func gerar_objetos() -> void:
 
 
 func _radar() -> void:
-	var im := img(64, 32)
+	# 2 quadros 32×40 (intacto, destruído). A base do desenho é a borda de baixo
+	# da área de colisão (24×24 centrada no nó): offset do sprite = -8.
+	var im := img(64, 40)
 	for fr in 2:
 		var o := fr * 32
-		rect(im, o + 4, 4, 24, 24, C_CONCRETO_ESC)
-		rect(im, o + 5, 5, 22, 22, C_CONCRETO)
+		ellipse(im, o + 20, 36, 14, 4, C_SOMBRA)
+		# laje de concreto: topo 24×24 erguido 4 px, face de 4 px
+		rect(im, o + 4, 12, 24, 24, Color("a4a49a"))
+		rect(im, o + 4, 12, 24, 2, Color("c0c0b6"))
+		rect(im, o + 4, 36, 24, 4, Color("7e7e74"))
+		rect(im, o + 4, 36, 24, 1, Color("5e5e58"))
 		if fr == 0:
-			ellipse(im, o + 17, 17, 11, 9, C_SOMBRA)
-			ellipse(im, o + 16, 15, 11, 9, Color("c8ccd0"))
-			ellipse(im, o + 16, 15, 8, 6.5, Color("e6eaee"))
-			ellipse(im, o + 16, 15, 2, 2, Color("6c7076"))
-			rect(im, o + 16, 6, 1, 9, Color("6c7076"))
-			px(im, o + 16, 5, Color("ff4030"))
+			# poste e antena parabólica inclinada para cima
+			rect(im, o + 15, 10, 2, 16, Color("6c7076"))
+			rect(im, o + 12, 24, 8, 3, Color("4a4e54"))
+			ellipse(im, o + 16, 8, 11, 7, Color("8a8e94"))
+			ellipse(im, o + 16, 7, 10, 6, Color("c8ccd0"))
+			ellipse(im, o + 16, 6, 7, 4, Color("e6eaee"))
+			ellipse(im, o + 16, 6, 1.5, 1.5, Color("6c7076"))
+			px(im, o + 16, 1, Color("ff4030"))
+			rect(im, o + 16, 2, 1, 4, Color("6c7076"))
 		else:
-			ellipse(im, o + 16, 16, 10, 8, Color("2a2420"))
-			for i in 9:
-				var a := i * TAU / 9.0
-				rect(im, o + 16 + int(cos(a) * 8), 16 + int(sin(a) * 6), 2, 2, Color("8a8e94"))
-			speckle(im, o + 6, o * 0 + 6, 20, 20, [Color("3a3430"), Color("1e1a16")], 30)
-		outline(im, o, 0, 32, 32)
+			ellipse(im, o + 16, 24, 9, 6, Color("2a2420"))
+			rect(im, o + 14, 16, 2, 9, Color("4a4e54"))
+			for i in 7:
+				rect(im, o + 8 + rng.randi_range(0, 14), 18 + rng.randi_range(0, 12), 3, 2, Color("8a8e94"))
+			speckle(im, o + 6, 14, 20, 20, [Color("3a3430"), Color("1e1a16")], 30)
+		outline(im, o, 0, 32, 40)
 	salvar(im, "sprites/objetos/radar.png")
 
 
 func _bunker() -> void:
-	var im := img(64, 24)
-	for fr in 2:
-		var o := fr * 32
-		ellipse(im, o + 17, 13, 14, 10, C_SOMBRA)
-		rect(im, o + 3, 3, 26, 18, C_CONCRETO_ESC)
-		rect(im, o + 4, 3, 24, 16, C_CONCRETO)
-		rect(im, o + 4, 3, 24, 2, C_ROCHA_CLARA)
-		if fr == 0:
-			rect(im, o + 9, 16, 14, 2, Color("141414"))
-		else:
-			ellipse(im, o + 16, 11, 9, 6, Color("2a2420"))
-			speckle(im, o + 5, 4, 22, 14, [Color("1e1a16"), C_CONCRETO_ESC], 40)
-		outline(im, o, 0, 32, 24)
+	# 6 quadros 40×36: S, N, L (O é L espelhado) × intacto/destruído. Área de colisão
+	# 26×18 centrada no nó; base do desenho = borda de baixo dela (linha 35).
+	var im := img(240, 36)
+	var dirs := ["S", "N", "L"]
+	for di in 3:
+		for fr in 2:
+			var o := (di * 2 + fr) * 40
+			var x0 := o + 7
+			ellipse(im, o + 24, 33, 16, 4, C_SOMBRA)
+			if fr == 0:
+				# topo com terra por cima e face de concreto (14 px)
+				rect(im, x0, 3, 26, 19, Color("a4a49a"))
+				ellipse(im, x0 + 13, 11, 10, 6, Color("b3966a"))
+				for i in 10:
+					px(im, x0 + 3 + rng.randi_range(0, 20), 5 + rng.randi_range(0, 13), Color("8f774a"))
+				rect(im, x0, 3, 26, 1, Color("c0c0b6"))
+				rect(im, x0, 21, 26, 14, Color("7e7e74"))
+				rect(im, x0, 21, 26, 2, Color("5e5e58"))
+				rect(im, x0, 33, 26, 2, Color("5e5e58"))
+				match dirs[di]:
+					"S":
+						rect(im, x0 + 5, 25, 16, 4, Color("141414"))
+						rect(im, x0 + 5, 29, 16, 1, Color("9a9a90"))
+						rect(im, x0 + 12, 27, 3, 4, C_ARMA)
+					"N":
+						# entrada nos fundos: só a porta baixa na face da frente
+						rect(im, x0 + 10, 25, 6, 8, Color("3a3430"))
+						rect(im, x0 + 10, 25, 6, 1, Color("5e5e58"))
+					"L":
+						rect(im, x0 + 18, 25, 8, 4, Color("141414"))
+						rect(im, x0 + 24, 26, 5, 2, C_ARMA)
+			else:
+				ellipse(im, x0 + 13, 22, 14, 11, Color("6e6e66"))
+				ellipse(im, x0 + 13, 20, 10, 7, Color("2a2420"))
+				for i in 8:
+					rect(im, x0 + rng.randi_range(0, 22), 14 + rng.randi_range(0, 18), rng.randi_range(2, 5), 2, Color("9a9a90"))
+				speckle(im, x0 + 2, 12, 22, 20, [Color("1e1a16"), Color("4a4a44")], 40)
+			outline(im, o, 0, 40, 36)
 	salvar(im, "sprites/objetos/bunker.png")
 
 
 func _ninho() -> void:
-	var im := img(48, 24)
-	for fr in 2:
-		var o := fr * 24
-		for i in 10:
-			var a := PI * 0.15 + i * PI * 1.0 / 9.0
-			var x := o + 12 + cos(a) * 8
-			var y := 12 + sin(a) * 8
-			ellipse(im, x, y + 0.5, 3, 2.2, C_SACO_ESC)
-			ellipse(im, x, y, 2.6, 1.8, C_SACO)
-		if fr == 0:
-			rect(im, o + 11, 4, 2, 9, C_ARMA)
-			ellipse(im, o + 12, 12, 2, 2, C_ARMA)
-		else:
-			ellipse(im, o + 12, 11, 4, 4, Color("2a2420"))
-			rect(im, o + 7, 8, 5, 1, C_ARMA)
-		outline(im, o, 0, 24, 24)
+	# 6 quadros 32×28: S, N, L (O é L espelhado) × intacto/destruído. Anel de sacos
+	# em volta do atirador; área de colisão 18×18 centrada no nó, base na linha 27.
+	var im := img(192, 28)
+	var dirs := ["S", "N", "L"]
+	for di in 3:
+		for fr in 2:
+			var o := (di * 2 + fr) * 32
+			var cx := o + 15
+			ellipse(im, cx + 3, 25, 14, 3.5, C_SOMBRA)
+			if fr == 1:
+				for i in 9:
+					ellipse(im, cx - 10 + rng.randi_range(0, 20), 16 + rng.randi_range(0, 9), 3.5, 2.2, C_SACO_ESC)
+				ellipse(im, cx, 18, 5, 3, Color("2a2420"))
+				speckle(im, cx - 10, 12, 20, 14, [Color("1e1a16")], 20)
+				outline(im, o, 0, 32, 28)
+				continue
+			# metade de trás do anel
+			for i in 7:
+				var a := PI + i * PI / 6.0
+				ellipse(im, cx + cos(a) * 11, 17 + sin(a) * 5, 4, 2.6, C_SACO_ESC)
+				ellipse(im, cx + cos(a) * 11, 16 + sin(a) * 5, 3.4, 2.0, C_SACO)
+			# atirador agachado (capacete vermelho do inimigo) e metralhadora
+			var cap: Color = INIMIGO.capacete
+			match dirs[di]:
+				"S":
+					ellipse(im, cx, 12, 4, 3.5, INIMIGO.uniforme)
+					ellipse(im, cx, 7, 3.2, 2.8, cap)
+					ellipse(im, cx, 9.5, 2, 1.2, C_PELE)
+					rect(im, cx - 1, 13, 2, 11, C_ARMA)
+				"N":
+					rect(im, cx - 1, 1, 2, 9, C_ARMA)
+					ellipse(im, cx, 12, 4, 3.5, INIMIGO.uniforme)
+					ellipse(im, cx, 8, 3.2, 2.8, cap)
+				"L":
+					ellipse(im, cx - 2, 12, 4, 3.5, INIMIGO.uniforme)
+					ellipse(im, cx - 2, 7, 3.2, 2.8, cap)
+					px(im, cx, 9, C_PELE)
+					rect(im, cx, 12, 14, 2, C_ARMA)
+			# metade da frente, duas fileiras
+			for i in 7:
+				var a := i * PI / 6.0
+				for k in 2:
+					ellipse(im, cx + cos(a) * 12, 23 + sin(a) * 2 - k * 3, 4, 2.6, C_SACO_ESC)
+					ellipse(im, cx + cos(a) * 12, 22 + sin(a) * 2 - k * 3, 3.4, 2.0, C_SACO)
+			if dirs[di] == "S":
+				rect(im, cx - 1, 20, 2, 5, C_ARMA)
+			outline(im, o, 0, 32, 28)
 	salvar(im, "sprites/objetos/ninho.png")
 
 
 func _torre() -> void:
-	var im := img(48, 24)
+	# 2 quadros 40×64 (intacta, destruída), sem o guarda. O nó fica em (20, 56) do
+	# quadro; o guarda pisa 30 px acima do nó (y 26), em cima do assoalho.
+	var im := img(80, 64)
 	var madeira := Color("7a5634")
-	var madeira_clara := Color("9c7044")
+	var clara := Color("9c7044")
+	var esc := Color("5a3e24")
 	for fr in 2:
-		var o := fr * 24
+		var o := fr * 40
+		ellipse(im, o + 26, 58, 16, 5, C_SOMBRA)
 		if fr == 0:
-			ellipse(im, o + 14, 14, 10, 8, C_SOMBRA)
-			for c in [Vector2(3, 3), Vector2(19, 3), Vector2(3, 19), Vector2(19, 19)]:
-				rect(im, o + int(c.x), int(c.y), 2, 2, madeira)
-			rect(im, o + 4, 4, 16, 16, madeira)
-			for i in 4:
-				rect(im, o + 5, 5 + i * 4, 14, 3, madeira_clara)
-			rect(im, o + 4, 4, 16, 1, Color("5a3e24"))
+			# pernas de trás, travessas em X, pernas da frente
+			for x in [o + 8, o + 30]:
+				rect(im, x, 24, 2, 30, esc)
+			for i in 24:
+				px(im, o + 9 + int(i * 22.0 / 24.0), 32 + i, esc)
+				px(im, o + 31 - int(i * 22.0 / 24.0), 32 + i, esc)
+			for x in [o + 5, o + 33]:
+				rect(im, x, 30, 3, 30, madeira)
+			# assoalho: topo e face
+			rect(im, o + 2, 18, 36, 9, clara)
+			for i in 3:
+				rect(im, o + 2, 19 + i * 3, 36, 1, madeira)
+			rect(im, o + 2, 27, 36, 5, madeira)
+			rect(im, o + 2, 31, 36, 1, esc)
+			# guarda-corpo do fundo e postes
+			rect(im, o + 2, 9, 36, 2, clara)
+			for x in [o + 2, o + 36]:
+				rect(im, x, 9, 2, 18, madeira)
+			# telhado leve
+			rect(im, o + 0, 2, 40, 5, Color("6b5433"))
+			rect(im, o + 0, 2, 40, 1, Color("8a6d44"))
+			for x in [o + 3, o + 35]:
+				rect(im, x, 7, 2, 4, esc)
 		else:
-			for i in 6:
-				rect(im, o + 2 + rng.randi_range(0, 14), 3 + rng.randi_range(0, 16), 6, 2, madeira)
-			speckle(im, o + 2, 2, 20, 20, [Color("2a2420")], 25)
-		outline(im, o, 0, 24, 24)
+			for i in 9:
+				rect(im, o + 2 + rng.randi_range(0, 30), 40 + rng.randi_range(0, 16), rng.randi_range(5, 10), 2, madeira)
+			rect(im, o + 6, 34, 3, 24, madeira)
+			speckle(im, o + 2, 36, 36, 24, [Color("2a2420")], 30)
+		outline(im, o, 0, 40, 64)
 	salvar(im, "sprites/objetos/torre.png")
 
 
@@ -440,28 +829,34 @@ func _mina() -> void:
 
 
 func _arbusto() -> void:
-	var im := img(48, 16)
-	var tons := [Color("3f5f24"), Color("4f7430"), Color("6a9040")]
+	# 3 variantes 20×24, base do arbusto na linha 22 (pé do desenho no nó)
+	var im := img(60, 24)
+	var tons := [Color("3a5c22"), Color("547d33"), Color("7aa64c")]
 	for v in 3:
-		var o := v * 16
-		ellipse(im, o + 9, 10, 6.5, 4.5, C_SOMBRA)
-		for i in 6:
-			ellipse(im, o + 8 + rng.randf_range(-3.5, 3.5), 8 + rng.randf_range(-3, 3), rng.randf_range(2.5, 4), rng.randf_range(2.2, 3.5), tons[0])
+		var o := v * 20
+		ellipse(im, o + 12, 21.5, 8, 2.5, C_SOMBRA)
 		for i in 5:
-			ellipse(im, o + 8 + rng.randf_range(-3, 3), 7 + rng.randf_range(-3, 2), rng.randf_range(1.5, 2.8), rng.randf_range(1.5, 2.5), tons[1])
+			ellipse(im, o + 10 + rng.randf_range(-4, 4), 17 + rng.randf_range(-2, 2), rng.randf_range(3.5, 5), rng.randf_range(3, 4), tons[0])
+		for i in 5:
+			ellipse(im, o + 10 + rng.randf_range(-4, 4), 12 + rng.randf_range(-3, 2), rng.randf_range(3, 4.5), rng.randf_range(2.5, 4), tons[1])
 		for i in 3:
-			px(im, o + 8 + rng.randi_range(-3, 3), 6 + rng.randi_range(-3, 2), tons[2])
-		outline(im, o, 0, 16, 16)
+			ellipse(im, o + 9 + rng.randf_range(-3, 3), 8 + rng.randf_range(-2, 2), rng.randf_range(1.5, 2.5), rng.randf_range(1.5, 2), tons[2])
+		for i in 6:
+			px(im, o + 10 + rng.randi_range(-5, 5), 6 + rng.randi_range(0, 12), Color("8cc152"))
+		outline(im, o, 0, 20, 24)
 	salvar(im, "sprites/objetos/arbusto.png")
 
 
 func _capsula() -> void:
-	var im := img(12, 12)
-	rect(im, 1, 1, 10, 10, Color("4a5a2a"))
-	rect(im, 2, 2, 8, 8, Color("5e7034"))
-	rect(im, 1, 5, 10, 2, Color("d9c040"))
-	rect(im, 5, 1, 2, 10, Color("3a4620"))
-	outline(im, 0, 0, 12, 12)
+	# caixa 12×16 em 3/4: topo, face com faixa amarela, sombra
+	var im := img(12, 16)
+	ellipse(im, 7, 14, 6, 2, C_SOMBRA)
+	rect(im, 1, 3, 10, 5, Color("6e8240"))
+	rect(im, 1, 3, 10, 1, Color("86994e"))
+	rect(im, 1, 8, 10, 6, Color("4a5a2a"))
+	rect(im, 1, 10, 10, 2, Color("d9c040"))
+	rect(im, 5, 3, 2, 5, Color("3a4620"))
+	outline(im, 0, 0, 12, 16)
 	salvar(im, "sprites/objetos/capsula.png")
 
 
@@ -502,38 +897,52 @@ func _helicoptero() -> void:
 
 
 func _arame() -> void:
+	# ladrilho 16×16 da cerca: estaca com altura e rolos de arame em 3/4
 	var im := img(16, 16)
 	var metal := Color("8a8a8a")
+	rect(im, 1, 2, 2, 13, Color("6b4e2e"))
+	rect(im, 1, 2, 1, 13, Color("8a6a46"))
 	for k in 2:
-		var y0 := 4 + k * 8
+		var y0 := 6 + k * 5
 		for x in 16:
-			px(im, x, y0 + int(round(sin(x * 0.8) * 1.5)), metal)
-		for x in range(1, 16, 4):
+			px(im, x, y0 + int(round(sin(x * 0.8 + k) * 1.5)), metal)
+		for x in range(2, 16, 4):
 			px(im, x, y0 - 1, Color("c0c0c0"))
 			px(im, x, y0 + 1, Color("5a5a5a"))
-	rect(im, 0, 2, 1, 13, Color("6b4e2e"))
+	for x in range(0, 16, 2):
+		px(im, x, 15, Color(0, 0, 0, 0.2))
 	salvar(im, "sprites/objetos/arame.png")
 
 
 func _placa() -> void:
-	var im := img(16, 16)
-	rect(im, 7, 9, 2, 6, Color("6b4e2e"))
-	rect(im, 2, 2, 12, 8, Color("9c7044"))
-	rect(im, 3, 3, 10, 6, Color("c89a60"))
+	# placa 16×20 em pé: poste e tábua com face
+	var im := img(16, 20)
+	ellipse(im, 9, 18, 4, 1.5, C_SOMBRA)
+	rect(im, 7, 9, 2, 10, Color("6b4e2e"))
+	rect(im, 2, 1, 12, 9, Color("9c7044"))
+	rect(im, 3, 2, 10, 6, Color("c89a60"))
 	for i in 3:
-		rect(im, 4, 4 + i * 2, 8 - i * 2, 1, Color("6b4e2e"))
-	outline(im, 0, 0, 16, 16)
+		rect(im, 4, 3 + i * 2, 8 - i * 2, 1, Color("6b4e2e"))
+	rect(im, 2, 9, 12, 1, Color("6b4e2e"))
+	outline(im, 0, 0, 16, 20)
 	salvar(im, "sprites/objetos/placa.png")
 
 
 func _alvo() -> void:
-	var im := img(32, 16)
+	# 2 quadros 16×20: alvo em pé (cavalete) e derrubado no chão
+	var im := img(32, 20)
+	ellipse(im, 9, 18, 5, 1.5, C_SOMBRA)
+	rect(im, 4, 12, 2, 7, Color("6b4e2e"))
+	rect(im, 10, 12, 2, 7, Color("6b4e2e"))
 	ellipse(im, 8, 8, 6, 6, Color("e8e0d0"))
 	ellipse(im, 8, 8, 4, 4, Color("c03020"))
 	ellipse(im, 8, 8, 2, 2, Color("e8e0d0"))
 	px(im, 8, 8, Color("c03020"))
-	rect(im, 18, 10, 12, 3, Color("9c7044"))
-	outline(im, 0, 0, 32, 16)
+	ellipse(im, 24, 16, 6, 2.5, Color("e8e0d0"))
+	ellipse(im, 24, 16, 4, 1.6, Color("c03020"))
+	rect(im, 18, 18, 12, 1, Color("9c7044"))
+	outline(im, 0, 0, 16, 20)
+	outline(im, 16, 0, 16, 20)
 	salvar(im, "sprites/objetos/alvo.png")
 
 

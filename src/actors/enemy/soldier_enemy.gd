@@ -11,6 +11,8 @@ enum State { SENTRY, PATROL, INVESTIGATE, ATTACK, DEAD }
 
 const BASE_VISION := 200.0
 const TOWER_VISION_MULT := 1.5
+## Guarda de torre: desenhado em pé na plataforma, este tanto acima do ponto no chão.
+const TOWER_LIFT := 30.0
 const PATROL_SPEED := 30.0
 const INVESTIGATE_SPEED := 50.0
 const FIRE_INTERVAL := 0.9
@@ -37,6 +39,7 @@ var level: int = Difficulty.Level.VETERANO
 var hit_extent := 4.0
 
 var _anim: SoldierAnim
+var silhueta: Silhueta
 var _cone: Polygon2D
 var _home := Vector2.ZERO
 var _base_facing := Vector2.DOWN
@@ -72,7 +75,12 @@ func _ready() -> void:
 	add_child(_cone)
 	_anim = SoldierAnim.new()
 	_anim.setup("res://assets/sprites/soldados/inimigo.png")
+	if mode == "tower":
+		_anim.position.y = -TOWER_LIFT
 	add_child(_anim)
+	silhueta = Silhueta.new()
+	add_child(silhueta)
+	silhueta.follow(_anim)
 	listen_to_noise()
 	_build_cone()
 
@@ -231,6 +239,7 @@ func die(_silent: bool = false) -> void:
 	velocity = Vector2.ZERO
 	_cone.visible = false
 	_anim.show_state("dead", facing)
+	silhueta.visible = false
 	z_index = -2
 	killed.emit()
 

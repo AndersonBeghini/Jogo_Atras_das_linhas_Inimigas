@@ -53,6 +53,10 @@ func _extent(n: Node) -> float:
 	return n.get("hit_extent") if n.get("hit_extent") != null else 0.0
 
 
+## 3/4: fogo, fumaça e faíscas centrados um pouco acima do chão; a marca fica no chão.
+const EFFECT_LIFT := Vector2(0, -6)
+
+
 func _effects() -> void:
 	var fire := CPUParticles2D.new()
 	fire.texture = FIRE
@@ -69,6 +73,7 @@ func _effects() -> void:
 	fire.scale_amount_min = radius / 64.0
 	fire.scale_amount_max = radius / 32.0
 	fire.color_ramp = _ramp([Color(1, 0.95, 0.6), Color(1, 0.55, 0.15), Color(0.4, 0.15, 0.05, 0)])
+	fire.position = EFFECT_LIFT
 	add_child(fire)
 	fire.emitting = true
 	var smoke := CPUParticles2D.new()
@@ -87,6 +92,7 @@ func _effects() -> void:
 	smoke.scale_amount_max = radius / 20.0
 	smoke.color_ramp = _ramp([Color(0.35, 0.32, 0.3, 0.9), Color(0.5, 0.47, 0.44, 0.5), Color(0.6, 0.58, 0.55, 0)])
 	smoke.z_index = 1
+	smoke.position = EFFECT_LIFT
 	add_child(smoke)
 	smoke.emitting = true
 	var sparks := CPUParticles2D.new()
@@ -102,6 +108,7 @@ func _effects() -> void:
 	sparks.scale_amount_min = 0.15
 	sparks.scale_amount_max = 0.3
 	sparks.color = Color(1, 0.85, 0.4)
+	sparks.position = EFFECT_LIFT
 	add_child(sparks)
 	sparks.emitting = true
 	# clarão

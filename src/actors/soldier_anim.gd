@@ -1,8 +1,10 @@
 class_name SoldierAnim
 extends AnimatedSprite2D
 ## Animações do soldado a partir da folha gerada (6 estados × 5 direções × 4 quadros).
+## Soldado em pé (3/4): quadro FRAME, pé na origem do nó.
 ## As direções O, SO e NO são espelhadas de L, SE e NE.
 
+const FRAME := Vector2i(16, 24)
 const STATES := ["idle", "walk", "run", "crawl", "shoot", "dead"]
 const FPS := {"idle": 2.0, "walk": 8.0, "run": 12.0, "crawl": 5.0, "shoot": 14.0, "dead": 1.0}
 ## dir_index (0=L, sentido horário) -> [coluna desenhada, espelhar]
@@ -18,6 +20,7 @@ func setup(sheet_path: String) -> void:
 	if not _frames_cache.has(sheet_path):
 		_frames_cache[sheet_path] = _build(load(sheet_path))
 	sprite_frames = _frames_cache[sheet_path]
+	offset = Vector2(0, -FRAME.y / 2)
 	play("idle_0")
 
 
@@ -33,7 +36,7 @@ static func _build(tex: Texture2D) -> SpriteFrames:
 			for f in 4:
 				var at := AtlasTexture.new()
 				at.atlas = tex
-				at.region = Rect2((d * 4 + f) * 16, s * 16, 16, 16)
+				at.region = Rect2((d * 4 + f) * FRAME.x, s * FRAME.y, FRAME.x, FRAME.y)
 				sf.add_frame(anim, at)
 	return sf
 

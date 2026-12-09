@@ -8,7 +8,7 @@ const PAUSE := 1.5
 
 
 func _config() -> Array:
-	return [preload("res://assets/sprites/objetos/ninho.png"), Vector2(24, 24), 9.0, 9.0, false]
+	return [preload("res://assets/sprites/objetos/ninho.png"), Vector2(32, 28), 9.0, 9.0, false]
 
 
 func _accepts(kind: StringName) -> bool:

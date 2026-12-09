@@ -29,6 +29,7 @@ var hit_extent := 4.0
 var slow_zones := 0
 
 var _anim: SoldierAnim
+var silhueta: Silhueta
 var _fire_cd := 0.0
 var _step_cd := 0.0
 var _shoot_anim_t := 0.0
@@ -53,6 +54,9 @@ func _ready() -> void:
 	_anim = SoldierAnim.new()
 	_anim.setup("res://assets/sprites/soldados/jogador.png")
 	add_child(_anim)
+	silhueta = Silhueta.new()
+	add_child(silhueta)
+	silhueta.follow(_anim)
 	_terreno = get_tree().get_first_node_in_group("terreno")
 
 
@@ -199,6 +203,7 @@ func _take_hits(n: int) -> void:
 		EventLog.write("jogador morreu")
 		velocity = Vector2.ZERO
 		_anim.show_state("dead", facing)
+		silhueta.visible = false
 		died.emit()
 
 

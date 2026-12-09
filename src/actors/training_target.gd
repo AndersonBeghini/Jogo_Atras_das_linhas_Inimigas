@@ -23,11 +23,12 @@ func _ready() -> void:
 	add_child(shape)
 	var up := AtlasTexture.new()
 	up.atlas = TEX
-	up.region = Rect2(0, 0, 16, 16)
+	up.region = Rect2(0, 0, 16, 20)
 	_down_tex.atlas = TEX
-	_down_tex.region = Rect2(16, 0, 16, 16)
+	_down_tex.region = Rect2(16, 0, 16, 20)
 	_sprite = Sprite2D.new()
 	_sprite.texture = up
+	_sprite.offset = Vector2(0, -10)
 	add_child(_sprite)
 
 

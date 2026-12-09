@@ -3,6 +3,8 @@ extends Area2D
 ## Projétil de fuzil/metralhadora. Do jogador: acerta inimigos e alvos. Do inimigo: acerta o jogador.
 
 const SPEED := 400.0
+## 3/4: o desenho da bala sai à altura da arma; o nó e o impacto continuam no chão.
+const VISUAL_LIFT := 10.0
 const PROJ_TEX := preload("res://assets/sprites/objetos/projeteis.png")
 
 var direction := Vector2.RIGHT
@@ -39,6 +41,7 @@ func _ready() -> void:
 	at.region = Rect2(0, 0, 8, 8)
 	s.texture = at
 	s.rotation = direction.angle()
+	s.position.y = -VISUAL_LIFT
 	add_child(s)
 	# A área não detecta corpos estáticos (ninho, bunker, antena, rocha): o impacto
 	# é medido por um raio no trecho percorrido a cada quadro.

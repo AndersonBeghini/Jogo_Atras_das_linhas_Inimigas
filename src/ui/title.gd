@@ -21,7 +21,7 @@ func _build() -> void:
 		var s := Sprite2D.new()
 		var at := AtlasTexture.new()
 		at.atlas = SOLDIER
-		at.region = Rect2(2 * 4 * 16, 0, 16, 16)
+		at.region = Rect2(Vector2(2 * 4 * SoldierAnim.FRAME.x, 0), SoldierAnim.FRAME)
 		s.texture = at
 		s.position = c.position + Vector2(0, 16 * c.scale.y)
 		s.scale = c.scale

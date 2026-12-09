@@ -36,7 +36,7 @@ func _ready() -> void:
 		_frames.append(at)
 	_heli = Sprite2D.new()
 	_heli.texture = _frames[0]
-	_heli.z_index = 3
+	_heli.z_index = 5  # voa por cima de tudo, inclusive da silhueta (z 2)
 	add_child(_heli)
 	_sound = AudioStreamPlayer2D.new()
 	_sound.stream = load("res://assets/sfx/helicoptero.wav")

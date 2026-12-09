@@ -37,6 +37,7 @@ func _ready() -> void:
 	at.region = Rect2(32, 0, 8, 8)
 	s.texture = at
 	s.rotation = direction.angle()
+	s.position.y = -Bullet.VISUAL_LIFT
 	add_child(s)
 	var trail := CPUParticles2D.new()
 	trail.texture = SMOKE
@@ -47,7 +48,7 @@ func _ready() -> void:
 	trail.scale_amount_min = 0.12
 	trail.scale_amount_max = 0.25
 	trail.color = Color(0.8, 0.78, 0.74, 0.6)
-	trail.position = -direction * 4
+	trail.position = -direction * 4 + Vector2(0, -Bullet.VISUAL_LIFT)
 	add_child(trail)
 	monitoring = false  # impacto por raio (ver Bullet.sweep)
 

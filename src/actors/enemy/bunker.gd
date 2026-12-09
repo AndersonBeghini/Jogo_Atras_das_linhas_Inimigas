@@ -4,7 +4,7 @@ extends TurretBase
 
 
 func _config() -> Array:
-	return [preload("res://assets/sprites/objetos/bunker.png"), Vector2(32, 24), 13.0, 9.0, true]
+	return [preload("res://assets/sprites/objetos/bunker.png"), Vector2(40, 36), 13.0, 9.0, true]
 
 
 func _accepts(kind: StringName) -> bool:

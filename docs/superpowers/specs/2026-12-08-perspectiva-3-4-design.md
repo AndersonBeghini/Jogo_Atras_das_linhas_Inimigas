@@ -126,6 +126,13 @@ Tile com fundo escuro, faixa mais clara no topo (parede do fundo à vista) e
 borda clara embaixo. Soldado rastejando dentro dela aparece parcialmente
 coberto pela borda da frente, se der para fazer sem perder a leitura.
 
+**Retorno do usuário (2026-12-08):** a primeira versão "não parecia trincheira". Entre
+três estilos mostrados numa prévia (A escorada com madeira, B igual + sacos de areia
+no parapeito, C só terra), o usuário escolheu o **B**: vala mais funda e escura,
+parede do fundo e laterais escoradas com tábuas, estrado de tábuas no fundo, terra
+escavada amontoada em volta (fora da vala) e uma fileira de sacos de areia no
+parapeito de cima. Tudo na camada "Bordas", montada pela vizinhança dos tiles.
+
 ### 6.6 Projéteis, efeitos e marcações
 - Balas e foguetes continuam viajando na base (física igual). O desenho sai à
   altura da arma (~10 px acima da base) para parecer disparado do fuzil.
@@ -174,3 +181,9 @@ encosta na areia, para não parecer um bloco.
   cada sprite, dentro do estilo da prévia.
 - Quantas direções o bunker e o ninho têm além do mínimo.
 - Ajustar `tests/` que dependam de região/tamanho de sprite.
+
+## 9. Retorno do usuário (2026-12-08)
+
+- Visual 3/4 aprovado jogando (Treino e Vento Seco), depois da troca da trincheira
+  pelo estilo B (ver 6.5). Merge na `main` autorizado.
+- Dificuldade no Veterano (visão, pontaria, ferimentos): ainda sem avaliação dedicada.

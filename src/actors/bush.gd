@@ -11,6 +11,7 @@ func _ready() -> void:
 	add_to_group("bush")
 	var at := AtlasTexture.new()
 	at.atlas = TEX
-	at.region = Rect2((variant % 3) * 16, 0, 16, 16)
+	at.region = Rect2((variant % 3) * 20, 0, 20, 24)
 	texture = at
-	z_index = 2
+	offset = Vector2(0, -12)
+	z_index = 0

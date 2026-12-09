@@ -13,6 +13,8 @@ const MINE_SCENE := preload("res://src/actors/hazards/mine.tscn")
 const WIRE_SCENE := preload("res://src/actors/hazards/barbed_wire.tscn")
 const BUSH_SCENE := preload("res://src/actors/bush.tscn")
 const TILESET := preload("res://assets/tiles/terreno_tileset.tres")
+const RELEVO_TILESET := preload("res://assets/tiles/relevo_tileset.tres")
+const BORDAS_TILESET := preload("res://assets/tiles/bordas_tileset.tres")
 const END_DELAY_S := 2.0
 
 @export var def: MissionDef
@@ -59,6 +61,56 @@ func make_terrain(size: Vector2i, fill: Vector2i) -> TileMapLayer:
 
 func terrain() -> TileMapLayer:
 	return get_node_or_null(^"Terreno")
+
+
+## Monta as camadas só de desenho do 3/4 a partir do Terreno (sem física).
+## Pode ser chamada de novo: recria as camadas.
+func _build_relief() -> void:
+	var t := terrain()
+	if t == null:
+		return
+	for nome in [^"Relevo", ^"Bordas"]:
+		var old := get_node_or_null(nome)
+		if old:
+			remove_child(old)
+			old.free()
+	# chão: franja da grama (linha 0), paredes da trincheira (linha 1) e terra escavada
+	# com sacos de areia em volta da trincheira (linha 2), que vence a franja da grama
+	var b := TileMapLayer.new()
+	b.name = "Bordas"
+	b.tile_set = BORDAS_TILESET
+	b.z_index = -9
+	add_child(b)
+	var grama := func(c: Vector2i) -> bool:
+		var a := t.get_cell_atlas_coords(c)
+		return a == Terreno.GRAMA or a == Terreno.GRAMA2
+	var vala := func(c: Vector2i) -> bool: return t.get_cell_atlas_coords(c) == Terreno.TRINCHEIRA
+	for c in t.get_used_cells():
+		if vala.call(c):
+			b.set_cell(c, 0, Vector2i(Terreno.relief_mask(vala.call(c + Vector2i.UP), vala.call(c + Vector2i.DOWN),
+				vala.call(c + Vector2i.LEFT), vala.call(c + Vector2i.RIGHT)), 1))
+			continue
+		var am := Terreno.relief_mask(vala.call(c + Vector2i.UP), vala.call(c + Vector2i.DOWN),
+			vala.call(c + Vector2i.LEFT), vala.call(c + Vector2i.RIGHT))
+		if am > 0:
+			b.set_cell(c, 0, Vector2i(am, 2))
+		elif not grama.call(c):
+			var gm := Terreno.relief_mask(grama.call(c + Vector2i.UP), grama.call(c + Vector2i.DOWN),
+				grama.call(c + Vector2i.LEFT), grama.call(c + Vector2i.RIGHT))
+			if gm > 0:
+				b.set_cell(c, 0, Vector2i(gm, 0))
+	var r := TileMapLayer.new()
+	r.name = "Relevo"
+	r.tile_set = RELEVO_TILESET
+	r.y_sort_enabled = true
+	add_child(r)
+	for c in t.get_used_cells():
+		var at := t.get_cell_atlas_coords(c)
+		if not (at in Terreno.RELEVO):
+			continue
+		var same := func(d: Vector2i) -> bool: return t.get_cell_atlas_coords(c + d) == at
+		var mask := Terreno.relief_mask(same.call(Vector2i.UP), same.call(Vector2i.DOWN), same.call(Vector2i.LEFT), same.call(Vector2i.RIGHT))
+		r.set_cell(c, 0, Terreno.relief_atlas(at, mask))
 
 
 ## Centro da célula livre (não sólida) mais próxima de pos, dentro do mapa.
@@ -133,6 +185,7 @@ func _enemies() -> Node2D:
 		if _enemies_root == null:
 			_enemies_root = Node2D.new()
 			_enemies_root.name = "Inimigos"
+			_enemies_root.y_sort_enabled = true
 			add_child(_enemies_root)
 	return _enemies_root
 
@@ -151,14 +204,13 @@ func add_tower(pos: Vector2, facing: Vector2) -> SoldierEnemy:
 	var s := Sprite2D.new()
 	var at := AtlasTexture.new()
 	at.atlas = load("res://assets/sprites/objetos/torre.png")
-	at.region = Rect2(0, 0, 24, 24)
+	at.region = Rect2(0, 0, 40, 64)
 	s.texture = at
-	s.position = pos
-	s.z_index = -1
+	# o nó fica em (20, 56) do quadro; base 1 px acima do guarda para ele ordenar na frente
+	s.offset = Vector2(0, -24)
+	s.position = pos - Vector2(0, 1)
 	add_child(s)
-	var e := add_enemy(pos, facing, "tower")
-	e.z_index = 1
-	return e
+	return add_enemy(pos, facing, "tower")
 
 
 func add_nest(pos: Vector2, facing: Vector2) -> MgNest:
@@ -216,6 +268,7 @@ func add_sign(pos: Vector2, text: String) -> Node2D:
 	n.position = pos
 	var s := Sprite2D.new()
 	s.texture = load("res://assets/sprites/objetos/placa.png")
+	s.offset = Vector2(0, -s.texture.get_height() / 2.0)
 	n.add_child(s)
 	var l := Tema.label(text, 16)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -229,8 +282,9 @@ func add_sign(pos: Vector2, text: String) -> Node2D:
 	box.add_child(l)
 	n.add_child(box)
 	# posiciona a caixa acima da placa depois que o texto for medido
-	box.resized.connect(func(): box.position = Vector2(-box.size.x / 2.0, -12.0 - box.size.y))
-	n.z_index = 4
+	box.resized.connect(func(): box.position = Vector2(-box.size.x / 2.0, -22.0 - box.size.y))
+	# o poste ordena com os atores (3/4); o texto fica por cima de tudo
+	box.z_index = 4
 	add_child(n)
 	return n
 
@@ -274,12 +328,15 @@ func spawn_pod(kit: int, pos: Vector2, animate: bool = true) -> SupplyPod:
 
 # ------------------------------------------------------------ ciclo da missão
 func _ready() -> void:
+	# 3/4: quem tem a base mais abaixo na tela é desenhado na frente
+	y_sort_enabled = true
 	# o barramento de ruído vem antes da fase: os inimigos se conectam a ele no _ready
 	if get_tree().get_first_node_in_group("noise_bus") == null:
 		var bus := NoiseBus.new()
 		bus.name = "NoiseBus"
 		add_child(bus)
 	_build_level()
+	_build_relief()
 	var g := get_node_or_null(^"/root/Game")
 	if g and g.current:
 		_level = g.current.level

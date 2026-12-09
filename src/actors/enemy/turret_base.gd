@@ -51,21 +51,33 @@ func _ready() -> void:
 	var size: Vector2 = cfg[1]
 	collision_layer = 1 | (4 if cfg[4] else 0)
 	collision_mask = 0
+	# 3/4: o desenho não gira. Folha com S, N e L (O = L espelhado), intacto e destruído
+	# lado a lado; a base do desenho fica na borda de baixo da área de colisão.
+	var d := art_dir(facing)
+	var col := mini(d, 2)
 	_intact.atlas = tex
-	_intact.region = Rect2(Vector2.ZERO, size)
+	_intact.region = Rect2(Vector2(col * 2 * size.x, 0), size)
 	_broken.atlas = tex
-	_broken.region = Rect2(Vector2(size.x, 0), size)
+	_broken.region = Rect2(Vector2((col * 2 + 1) * size.x, 0), size)
 	_sprite = Sprite2D.new()
 	_sprite.texture = _intact
-	_sprite.rotation = facing.angle() - PI / 2.0
+	_sprite.flip_h = d == 3
+	_sprite.offset = Vector2(0, -size.y / 2.0 + cfg[3])
 	add_child(_sprite)
 	var shape := CollisionShape2D.new()
 	var r := RectangleShape2D.new()
 	r.size = Vector2(cfg[2], cfg[3]) * 2.0
 	shape.shape = r
-	shape.rotation = _sprite.rotation
+	shape.rotation = facing.angle() - PI / 2.0
 	add_child(shape)
 	hit_extent = maxf(cfg[2], cfg[3])
+
+
+## Direção do desenho mais próxima do facing: 0 S, 1 N, 2 L, 3 O (diagonal vai para S/N).
+static func art_dir(f: Vector2) -> int:
+	if absf(f.y) >= absf(f.x):
+		return 0 if f.y >= 0.0 else 1
+	return 2 if f.x > 0.0 else 3
 
 
 func take_damage(kind: StringName) -> void:
