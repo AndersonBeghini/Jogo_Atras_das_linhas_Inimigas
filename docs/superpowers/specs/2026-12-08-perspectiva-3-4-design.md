@@ -126,6 +126,13 @@ Tile com fundo escuro, faixa mais clara no topo (parede do fundo à vista) e
 borda clara embaixo. Soldado rastejando dentro dela aparece parcialmente
 coberto pela borda da frente, se der para fazer sem perder a leitura.
 
+**Retorno do usuário (2026-12-08):** a primeira versão "não parecia trincheira". Entre
+três estilos mostrados numa prévia (A escorada com madeira, B igual + sacos de areia
+no parapeito, C só terra), o usuário escolheu o **B**: vala mais funda e escura,
+parede do fundo e laterais escoradas com tábuas, estrado de tábuas no fundo, terra
+escavada amontoada em volta (fora da vala) e uma fileira de sacos de areia no
+parapeito de cima. Tudo na camada "Bordas", montada pela vizinhança dos tiles.
+
 ### 6.6 Projéteis, efeitos e marcações
 - Balas e foguetes continuam viajando na base (física igual). O desenho sai à
   altura da arma (~10 px acima da base) para parecer disparado do fuzil.

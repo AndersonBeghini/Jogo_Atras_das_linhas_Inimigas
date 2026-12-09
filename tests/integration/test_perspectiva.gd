@@ -211,3 +211,16 @@ func test_dead_player_has_no_silhouette():
 	await wait_physics_frames(2)
 	assert_true(m.player.is_dead())
 	assert_false(m.player.silhueta.visible)
+
+
+func test_trench_has_dug_earth_around_it():
+	m.paint([Vector2i(8, 8), Vector2i(9, 8)], Terreno.TRINCHEIRA)
+	m.paint([Vector2i(7, 6)], Terreno.GRAMA)  # grama logo acima de (7,7)
+	m._build_relief()
+	var b: TileMapLayer = m.get_node("Bordas")
+	# ao norte da vala: aterro com sacos (bit sul = vala)
+	assert_eq(b.get_cell_atlas_coords(Vector2i(8, 7)), Vector2i(Terreno.relief_mask(false, true, false, false), 2))
+	# a oeste: aterro do lado
+	assert_eq(b.get_cell_atlas_coords(Vector2i(7, 8)), Vector2i(Terreno.relief_mask(false, false, false, true), 2))
+	# diagonal da vala não ganha aterro; a franja de grama continua valendo ali
+	assert_eq(b.get_cell_atlas_coords(Vector2i(7, 7)), Vector2i(Terreno.relief_mask(true, false, false, false), 0))

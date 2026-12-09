@@ -163,8 +163,8 @@ func gerar_terreno() -> void:
 	# trincheira: fosso escuro com bordas de terra
 	o = t.call(Terreno.TRINCHEIRA)
 	# fundo da trincheira; paredes e bordas em 3/4 vêm da camada "Bordas"
-	rect(im, o.x, o.y, 16, 16, C_TRINCHEIRA_ESC)
-	speckle(im, o.x + 2, o.y + 2, 12, 12, [C_TRINCHEIRA], 10)
+	rect(im, o.x, o.y, 16, 16, Color("2e2014"))
+	speckle(im, o.x + 2, o.y + 2, 12, 12, [Color("3e2b1a")], 10)
 	# rocha, concreto e sacos: no chão só areia escura; a altura sai da camada de relevo
 	var principal := rng
 	rng = rng_relevo
@@ -342,11 +342,12 @@ func _tile_relevo(im: Image, ox: int, oy: int, mat: Vector2i, mask: int) -> void
 				px(im, ox + 16 + xx, yy, C_SOMBRA)
 
 
-## Atlas das bordas do chão (16×16, 16 máscaras × 2 linhas), camada "Bordas" (z −9):
+## Atlas das bordas do chão (16×16, 16 máscaras × 3 linhas), camada "Bordas" (z −9):
 ## linha 0: franja da grama invadindo a areia (bits = lados com grama);
-## linha 1: bordas da trincheira em 3/4 (bits = lados com trincheira).
+## linha 1: trincheira escorada em 3/4 — paredes de tábuas e estrado (bits = lados com trincheira);
+## linha 2: terra escavada em volta da trincheira, com sacos no parapeito (bits = lados com trincheira).
 func _gerar_bordas() -> void:
-	var im := img(16 * 16, 16 * 2)
+	var im := img(16 * 16, 16 * 3)
 	var principal := rng
 	rng = rng_relevo
 	rng.seed = 5151
@@ -355,6 +356,8 @@ func _gerar_bordas() -> void:
 		_franja_grama(im, mask * 16, 0, mask)
 		clip = Rect2i(mask * 16, 16, 16, 16)
 		_borda_trincheira(im, mask * 16, 16, mask)
+		clip = Rect2i(mask * 16, 32, 16, 16)
+		_aterro(im, mask * 16, 32, mask)
 	clip = Rect2i()
 	rng = principal
 	salvar(im, "tiles/bordas.png")
@@ -365,7 +368,7 @@ func _gerar_bordas() -> void:
 	src.texture = tex
 	src.texture_region_size = Vector2i(16, 16)
 	ts.add_source(src, 0)
-	for y in 2:
+	for y in 3:
 		for x in 16:
 			src.create_tile(Vector2i(x, y))
 	src.texture = load_png_resource("tiles/bordas.png")
@@ -397,21 +400,82 @@ func _borda_trincheira(im: Image, ox: int, oy: int, mask: int) -> void:
 	var s := mask & 2 != 0
 	var w := mask & 4 != 0
 	var e := mask & 8 != 0
-	if not w:
-		rect(im, ox, oy, 3, 16, C_TRINCHEIRA)
-		rect(im, ox, oy, 1, 16, Color("3a2818"))
-	if not e:
-		rect(im, ox + 14, oy, 2, 16, Color("5a4128"))
-		rect(im, ox + 15, oy, 1, 16, Color("3a2818"))
+	var tabua := Color("6b4e2e")
+	var tabua_esc := Color("5a4128")
+	var linha := Color("2a1c10")
+	# estrado de tábuas no fundo, no sentido da vala
+	if (n or s) and not (w or e):
+		for yy in range(0, 16, 3):
+			rect(im, ox + 4, oy + yy, 8, 2, tabua)
+			rect(im, ox + 4, oy + yy + 2, 8, 1, tabua_esc)
+	else:
+		for xx in range(0, 16, 3):
+			rect(im, ox + xx, oy + 5, 2, 7, tabua)
+			rect(im, ox + xx + 2, oy + 5, 1, 7, tabua_esc)
+	# parede do fundo (norte) à vista, escorada com tábuas verticais
 	if not n:
-		# parede do fundo à vista (3/4)
-		rect(im, ox, oy, 16, 6, Color("7a5a3a"))
-		rect(im, ox, oy, 16, 1, Color("3a2818"))
-		rect(im, ox, oy + 6, 16, 1, Color("5a4128"))
-		speckle(im, ox, oy + 1, 16, 5, [C_TRINCHEIRA, Color("8a6a46")], 6)
+		for yy in 9:
+			rect(im, ox, oy + yy, 16, 1, Color("8a6844").lerp(Color("3a2818"), yy / 8.0))
+		for xx in range(0, 16, 4):
+			rect(im, ox + xx, oy + 1, 1, 8, Color("3a2818"))
+		rect(im, ox, oy + 1, 16, 1, Color("9c7044"))
+		rect(im, ox + 1, oy, 2, 10, Color("5a3e24"))
+		rect(im, ox, oy, 16, 1, linha)
+		rect(im, ox, oy + 9, 16, 1, Color("1a1008", 0.6))
+	# paredes laterais: oeste na sombra, leste iluminada, com travessas
+	if not w:
+		rect(im, ox, oy, 3, 16, Color("4a3420"))
+		rect(im, ox, oy, 1, 16, linha)
+		for yy in range(1, 16, 5):
+			rect(im, ox + 1, oy + yy, 2, 1, tabua)
+	if not e:
+		rect(im, ox + 13, oy, 3, 16, Color("7a5a3a"))
+		rect(im, ox + 15, oy, 1, 16, linha)
+		for yy in range(1, 16, 5):
+			rect(im, ox + 13, oy + yy, 2, 1, Color("9c7044"))
+	# beirada da frente: a terra esconde um pouco do fundo
 	if not s:
-		rect(im, ox, oy + 14, 16, 1, C_TRINCHEIRA)
-		rect(im, ox, oy + 15, 16, 1, C_AREIA_CLARA)
+		rect(im, ox, oy + 13, 16, 1, Color("2a1c10", 0.6))
+		rect(im, ox, oy + 14, 16, 2, Color("b38a52"))
+		rect(im, ox, oy + 14, 16, 1, C_AREIA)
+
+
+## Terra escavada amontoada fora da vala, encostada nos lados que têm vala (bits);
+## com vala ao sul, o monte do fundo ganha uma fileira de sacos de areia (parapeito).
+func _aterro(im: Image, ox: int, oy: int, mask: int) -> void:
+	var terra := Color("8a6238")
+	var clara := Color("b5844c")
+	var esc := Color("5e4024")
+	var sombra := Color(0, 0, 0, 0.25)
+	if mask & 2:
+		for xx in 16:
+			var hh := 6 + int(1.6 * sin(xx * 0.7)) + (1 if xx % 5 == 0 else 0)
+			rect(im, ox + xx, oy + 16 - hh, 1, hh, terra)
+			px(im, ox + xx, oy + 16 - hh, clara)
+			px(im, ox + xx, oy + 17 - hh, clara.lerp(terra, 0.5))
+		for k in 2:
+			var bx := ox + k * 8
+			ellipse(im, bx + 4, oy + 10, 4.6, 3.2, Color("3a2e1a"))
+			ellipse(im, bx + 4, oy + 9.5, 3.8, 2.5, C_SACO)
+			ellipse(im, bx + 3, oy + 8.8, 1.8, 1.0, Color("dcc48e"))
+			px(im, bx + 4, oy + 11, C_SACO_ESC)
+	if mask & 1:
+		for xx in 16:
+			var hh := 4 + int(1.2 * sin(xx * 0.9))
+			rect(im, ox + xx, oy, 1, hh, terra)
+			px(im, ox + xx, oy + hh - 1, esc)
+			px(im, ox + xx, oy + hh, sombra)
+	if mask & 4:
+		for yy in 16:
+			var ww := 5 + int(1.2 * sin(yy * 0.8))
+			rect(im, ox, oy + yy, ww, 1, terra)
+			px(im, ox + ww - 1, oy + yy, esc)
+			px(im, ox + ww, oy + yy, sombra)
+	if mask & 8:
+		for yy in 16:
+			var ww := 5 + int(1.2 * sin(yy * 0.8))
+			rect(im, ox + 16 - ww, oy + yy, ww, 1, terra)
+			px(im, ox + 16 - ww, oy + yy, clara)
 
 
 func _criar_tileset_relevo() -> void:

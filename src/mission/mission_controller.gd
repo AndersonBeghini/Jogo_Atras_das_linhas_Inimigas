@@ -74,7 +74,8 @@ func _build_relief() -> void:
 		if old:
 			remove_child(old)
 			old.free()
-	# chão: franja da grama sobre a areia e bordas da trincheira (linha 0 e 1 do atlas)
+	# chão: franja da grama (linha 0), paredes da trincheira (linha 1) e terra escavada
+	# com sacos de areia em volta da trincheira (linha 2), que vence a franja da grama
 	var b := TileMapLayer.new()
 	b.name = "Bordas"
 	b.tile_set = BORDAS_TILESET
@@ -88,6 +89,11 @@ func _build_relief() -> void:
 		if vala.call(c):
 			b.set_cell(c, 0, Vector2i(Terreno.relief_mask(vala.call(c + Vector2i.UP), vala.call(c + Vector2i.DOWN),
 				vala.call(c + Vector2i.LEFT), vala.call(c + Vector2i.RIGHT)), 1))
+			continue
+		var am := Terreno.relief_mask(vala.call(c + Vector2i.UP), vala.call(c + Vector2i.DOWN),
+			vala.call(c + Vector2i.LEFT), vala.call(c + Vector2i.RIGHT))
+		if am > 0:
+			b.set_cell(c, 0, Vector2i(am, 2))
 		elif not grama.call(c):
 			var gm := Terreno.relief_mask(grama.call(c + Vector2i.UP), grama.call(c + Vector2i.DOWN),
 				grama.call(c + Vector2i.LEFT), grama.call(c + Vector2i.RIGHT))
