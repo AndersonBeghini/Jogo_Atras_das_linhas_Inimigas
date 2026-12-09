@@ -173,3 +173,24 @@ func test_destroyed_turret_keeps_direction():
 	var after: Rect2 = (b._sprite.texture as AtlasTexture).region
 	assert_eq(after.position.y, before.position.y)
 	assert_eq(after.position.x, before.position.x + before.size.x)
+
+
+func test_bullet_drawn_at_gun_height_but_hits_on_ground():
+	var b := Bullet.spawn(m, Vector2(100, 100), Vector2.RIGHT, true, 200.0)
+	var s: Sprite2D = b.find_children("*", "Sprite2D", false, false)[0]
+	assert_eq(s.position.y, -Bullet.VISUAL_LIFT)
+	assert_eq(b.global_position, Vector2(100, 100))
+
+
+func test_rocket_drawn_at_gun_height():
+	var r := Rocket.fire(m, Vector2(100, 140), Vector2.RIGHT)
+	var s: Sprite2D = r.find_children("*", "Sprite2D", false, false)[0]
+	assert_eq(s.position.y, -Bullet.VISUAL_LIFT)
+
+
+func test_explosion_effects_lifted_damage_on_ground():
+	var e := Explosion.spawn(m, Vector2(300, 300), 24.0, &"grenade")
+	await wait_process_frames(1)
+	for p in e.find_children("*", "CPUParticles2D", false, false):
+		assert_eq(p.position, Explosion.EFFECT_LIFT)
+	assert_eq(e.global_position, Vector2(300, 300))
