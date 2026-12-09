@@ -36,6 +36,8 @@ var _spot_cd := 0.0
 
 var state: int = State.SENTRY
 var level: int = Difficulty.Level.VETERANO
+## Multiplicador de visão da missão (noite).
+var vision_mult := 1.0
 var hit_extent := 4.0
 
 var _anim: SoldierAnim
@@ -86,7 +88,7 @@ func _ready() -> void:
 
 
 func vision_range() -> float:
-	var r := Difficulty.vision_range(BASE_VISION, level)
+	var r := Difficulty.vision_range(BASE_VISION, level, vision_mult)
 	return r * TOWER_VISION_MULT if mode == "tower" else r
 
 

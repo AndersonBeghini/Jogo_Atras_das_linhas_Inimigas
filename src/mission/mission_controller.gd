@@ -441,6 +441,8 @@ func _ready() -> void:
 		cm.color = ambient
 		add_child(cm)
 	_spawn_player(g)
+	if def.vision_mult < 1.0:
+		_add_night_light()
 	_setup_enemies()
 	for o in get_tree().get_nodes_in_group("objective"):
 		o.destroyed.connect(_on_objective_destroyed)
@@ -484,10 +486,33 @@ func _spawn_player(g: Node) -> void:
 	cam.make_current.call_deferred()
 
 
+## Noite: luz fraca em volta do soldado (~70 px), para ele não se perder no escuro.
+func _add_night_light() -> void:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 64
+	tex.height = 64
+	var light := PointLight2D.new()
+	light.name = "LuzNoturna"
+	light.texture = tex
+	light.texture_scale = 140.0 / 64.0
+	light.energy = 0.8
+	light.color = Color(1.0, 0.95, 0.8)
+	player.add_child(light)
+
+
 func _setup_enemies() -> void:
 	for n in get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("destructible"):
 		if "level" in n:
 			n.level = _level
+		if "vision_mult" in n:
+			n.vision_mult = def.vision_mult
 		if n.has_signal("alarm_raised") and not n.alarm_raised.is_connected(_on_alarm):
 			n.alarm_raised.connect(_on_alarm)
 		if n is SoldierEnemy:

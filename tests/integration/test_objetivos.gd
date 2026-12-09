@@ -108,3 +108,38 @@ func test_palm_and_tent_block_walking():
 		assert_gt(bodies.size(), 0)
 		for b in bodies:
 			assert_eq(b.collision_layer & 1, 1)
+
+
+# ------------------------------------------------------------ noite
+func _night(out: Array) -> MissionController:
+	var m: MissionController = Fase.new()
+	m.objective = MissionDef.Objective.NONE
+	m.night_mult = 0.7
+	m.build = func(lvl: MissionController) -> void:
+		out.append(lvl.add_enemy(Vector2(300, 300), Vector2.DOWN))
+		out.append(lvl.add_tower(Vector2(500, 300), Vector2.DOWN))
+		out.append(lvl.add_nest(Vector2(600, 300), Vector2.DOWN))
+		out.append(lvl.add_jeep(PackedVector2Array([Vector2(700, 200), Vector2(800, 200)])))
+	m.skip_parachute = true
+	add_child_autofree(m)
+	return m
+
+
+func test_night_reduces_enemy_vision():
+	var e := []
+	var _m := _night(e)
+	assert_almost_eq(e[0].vision_range(), 140.0, 0.01)
+	assert_almost_eq(e[1].vision_range(), 210.0, 0.01)
+	assert_almost_eq(e[2].vision_mult, 0.7, 0.001)
+	assert_almost_eq(e[3].vision_mult, 0.7, 0.001)
+
+
+func test_night_adds_player_light():
+	var e := []
+	var m := _night(e)
+	assert_eq(m.player.find_children("*", "PointLight2D", false, false).size(), 1)
+
+
+func test_day_has_no_player_light():
+	var m := _make(MissionDef.Objective.NONE, func(_l): pass)
+	assert_eq(m.player.find_children("*", "PointLight2D", false, false).size(), 0)
