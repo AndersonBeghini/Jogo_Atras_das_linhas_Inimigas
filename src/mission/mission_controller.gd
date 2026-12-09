@@ -236,6 +236,35 @@ func add_tent(pos: Vector2) -> StaticBody2D:
 	return b
 
 
+## Cela com `count` prisioneiros (objetivo "resgate").
+func add_cell(pos: Vector2, count: int = 2) -> PrisonCell:
+	var c := PrisonCell.new()
+	c.name = "Cela"
+	c.position = pos
+	add_child(c)
+	for i in count:
+		var p := Prisoner.new()
+		p.position = pos + Vector2(-6 + 12 * i - 6 * (count - 2), -9)
+		add_child(p)
+		c.prisoners.append(p)
+		p.died.connect(_on_prisoner_died)
+	c.opened.connect(_on_cell_opened)
+	return c
+
+
+func _on_cell_opened() -> void:
+	if hud:
+		hud.show_message(Textos.MSG_FREED, 4.0)
+
+
+func _on_prisoner_died() -> void:
+	for p in get_tree().get_nodes_in_group("prisoner"):
+		if not p.dead:
+			return
+	if hud:
+		hud.show_message(Textos.MSG_PRISONERS_LOST, 4.0)
+
+
 func _enemies() -> Node2D:
 	if _enemies_root == null:
 		_enemies_root = get_node_or_null(^"Inimigos")
@@ -408,7 +437,7 @@ func _ready() -> void:
 		o.destroyed.connect(_on_objective_destroyed)
 	_extraction = get_node_or_null(^"Extracao")
 	if _extraction:
-		_extraction.extracted.connect(func(): _extracted = true)
+		_extraction.extracted.connect(_on_extracted)
 	hud = Hud.new()
 	hud.controller = self
 	add_child(hud)
@@ -565,6 +594,12 @@ func objectives_left() -> int:
 	return get_tree().get_nodes_in_group("objective").filter(func(o): return not o.is_destroyed).size()
 
 
+func _on_extracted() -> void:
+	if def.objective_type == MissionDef.Objective.RESCUE:
+		objective_done = MissionOutcome.rescue_ok(_extraction.prisoners_near())
+	_extracted = true
+
+
 func abort() -> void:
 	_aborted = true
 	_check_end()
@@ -575,7 +610,11 @@ func extraction_progress() -> float:
 
 
 func compass_target() -> Vector2:
-	if not objective_done and def.objective_type != MissionDef.Objective.NONE:
+	if def.objective_type == MissionDef.Objective.RESCUE:
+		var c := get_node_or_null(^"Cela") as PrisonCell
+		if c and not c.is_open:
+			return c.global_position
+	elif not objective_done and def.objective_type != MissionDef.Objective.NONE:
 		for o in get_tree().get_nodes_in_group("objective"):
 			if not o.is_destroyed:
 				return o.global_position

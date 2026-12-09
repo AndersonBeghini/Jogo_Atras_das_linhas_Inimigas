@@ -5,6 +5,8 @@ extends Area2D
 signal extracted
 
 const HOLD_S := 1.0
+## Prisioneiros a até esta distância do centro embarcam junto.
+const RESCUE_RADIUS := 48.0
 const TEX := preload("res://assets/sprites/objetos/helicoptero.png")
 
 var _inside: Player
@@ -58,6 +60,15 @@ func _physics_process(delta: float) -> void:
 	if _t >= HOLD_S:
 		_done = true
 		extracted.emit()
+
+
+## Prisioneiros libertos e vivos perto do helicóptero.
+func prisoners_near() -> int:
+	var n := 0
+	for p in get_tree().get_nodes_in_group("prisoner"):
+		if p is Prisoner and p.freed and not p.dead and p.global_position.distance_to(global_position) <= RESCUE_RADIUS:
+			n += 1
+	return n
 
 
 func progress() -> float:

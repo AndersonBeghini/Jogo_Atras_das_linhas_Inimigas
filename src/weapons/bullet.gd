@@ -81,6 +81,9 @@ func _on_body(body: Node) -> bool:
 		var took: bool = body.apply_hit()
 		EventLog.write("tiro vindo de %s %s o jogador em %s" % [_origin, "acertou" if took else "não feriu (trincheira)", body.global_position])
 		return took
+	if body is Prisoner:
+		# a bala do jogador não fere prisioneiro; a inimiga fere fora da trincheira
+		return false if from_player else body.apply_hit()
 	if body.is_in_group("enemy"):
 		if not from_player:
 			return false

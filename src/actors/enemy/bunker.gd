@@ -19,6 +19,6 @@ func _range() -> float:
 	return 240.0
 
 
-func _fire_at(p: Player) -> float:
+func _fire_at(p: Node2D) -> float:
 	_shot(p, Difficulty.enemy_accuracy(level))
 	return 1.2

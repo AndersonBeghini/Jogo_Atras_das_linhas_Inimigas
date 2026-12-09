@@ -39,7 +39,7 @@ func _range() -> float:
 
 
 ## Retorna o intervalo até o próximo disparo.
-func _fire_at(_p: Player) -> float:
+func _fire_at(_p: Node2D) -> float:
 	return 1.0
 
 
@@ -93,18 +93,8 @@ func _physics_process(delta: float) -> void:
 	if destroyed or inert:
 		return
 	_cd = maxf(_cd - delta, 0.0)
-	var p = get_tree().get_first_node_in_group("player")
-	if not (p is Player) or p.is_dead():
-		_seen_t = 0.0
-		return
-	var off: Vector2 = p.global_position - global_position
-	var eff := Vision.effective_range(Difficulty.vision_range(_range(), level), p.posture, p.in_bush, p.in_trench)
-	var sees := off.length() <= eff and absf(rad_to_deg(facing.angle_to(off))) <= _fov_deg() / 2.0
-	if sees:
-		var q := PhysicsRayQueryParameters2D.create(global_position + off.normalized() * (hit_extent + 2.0), p.global_position, 4)
-		q.exclude = [get_rid()]
-		sees = get_world_2d().direct_space_state.intersect_ray(q).is_empty()
-	if not sees:
+	var p := EnemyTargets.nearest_visible(get_tree(), global_position, _can_see)
+	if p == null:
 		_seen_t = 0.0
 		return
 	if not _alarmed:
@@ -115,7 +105,20 @@ func _physics_process(delta: float) -> void:
 		_cd = _fire_at(p)
 
 
-func _shot(p: Player, accuracy: float) -> void:
+func _can_see(p: Node2D) -> bool:
+	var off: Vector2 = p.global_position - global_position
+	var post: int = p.posture
+	var bush: bool = p.in_bush
+	var trench: bool = p.in_trench
+	var eff := Vision.effective_range(Difficulty.vision_range(_range(), level), post, bush, trench)
+	if off.length() > eff or absf(rad_to_deg(facing.angle_to(off))) > _fov_deg() / 2.0:
+		return false
+	var q := PhysicsRayQueryParameters2D.create(global_position + off.normalized() * (hit_extent + 2.0), p.global_position, 4)
+	q.exclude = [get_rid()]
+	return get_world_2d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func _shot(p: Node2D, accuracy: float) -> void:
 	var dir := (p.global_position - global_position).normalized()
 	if randf() > accuracy:
 		dir = dir.rotated(deg_to_rad(randf_range(8.0, 15.0) * (1.0 if randf() < 0.5 else -1.0)))

@@ -59,7 +59,7 @@ func _physics_process(delta: float) -> void:
 	var step := SPEED * delta
 	var to := global_position + direction * step
 	var hit := Bullet.sweep(self, global_position, to, _ignore)
-	while not hit.is_empty() and hit.collider is Player:
+	while not hit.is_empty() and (hit.collider is Player or hit.collider is Prisoner):
 		_ignore.append(hit.rid)
 		hit = Bullet.sweep(self, global_position, to, _ignore)
 	if not hit.is_empty():
