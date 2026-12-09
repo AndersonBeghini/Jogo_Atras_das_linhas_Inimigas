@@ -16,6 +16,8 @@ const TILESET := preload("res://assets/tiles/terreno_tileset.tres")
 const RELEVO_TILESET := preload("res://assets/tiles/relevo_tileset.tres")
 const BORDAS_TILESET := preload("res://assets/tiles/bordas_tileset.tres")
 const END_DELAY_S := 2.0
+const MUSIC_DB := -6.0
+const MUSIC_FLIGHT_DB := -20.0
 
 @export var def: MissionDef
 ## Cor ambiente (CanvasModulate). Branco = dia.
@@ -29,6 +31,8 @@ var objective_done := false
 var hud: Hud
 var pause_menu: PauseMenu
 var map_overlay: MapOverlay
+## Avião do sobrevoo de inserção (nulo com skip_parachute e depois que ele sai do mapa).
+var fly_over: FlyOver
 
 var _level: int = Difficulty.Level.VETERANO
 var _aborted := false
@@ -36,6 +40,7 @@ var _extracted := false
 var _ended := false
 var _music: AudioStreamPlayer
 var _music_alarm: AudioStreamPlayer
+var _music_tw: Tween
 var _extraction: ExtractionZone
 var _enemies_root: Node2D
 
@@ -352,10 +357,6 @@ func _ready() -> void:
 	_extraction = get_node_or_null(^"Extracao")
 	if _extraction:
 		_extraction.extracted.connect(func(): _extracted = true)
-	if g:
-		for pod in g.pod_plan:
-			var drift := Vector2.from_angle(randf() * TAU) * randf() * PodKit.DRIFT_PX
-			spawn_pod(pod["kit"], pod["pos"] + drift)
 	hud = Hud.new()
 	hud.controller = self
 	add_child(hud)
@@ -370,7 +371,7 @@ func _ready() -> void:
 	if skip_parachute:
 		clock.running = true
 	else:
-		_parachute()
+		_start_fly_over(g.pod_plan if g else [])
 
 
 func _spawn_player(g: Node) -> void:
@@ -379,10 +380,7 @@ func _spawn_player(g: Node) -> void:
 	player.wounds = WoundState.new(Difficulty.hits_to_die(_level))
 	var lo: Loadout = g.loadout if g and g.loadout else Loadout.default_for(Difficulty.carry_capacity(_level))
 	player.inventory = lo.to_inventory()
-	var start: Vector2 = get_node(^"Insercao").position
-	if g and g.drop_point != Vector2.INF:
-		start = g.drop_point
-	player.position = free_spot(start)
+	player.position = free_spot(get_node(^"Insercao").position)
 	add_child(player)
 	var cam := ShakeCamera.new()
 	var t := terrain()
@@ -406,7 +404,46 @@ func _setup_enemies() -> void:
 			n.listen_to_noise()
 
 
-func _parachute() -> void:
+## Sobrevoo: o jogador vai a bordo até saltar; cada tiro lança uma cápsula do plano.
+func _start_fly_over(kits: Array) -> void:
+	var t := terrain()
+	var r := t.get_used_rect()
+	var world := Rect2(Vector2(r.position) * 16.0, Vector2(r.size) * 16.0)
+	fly_over = FlyOver.new()
+	fly_over.name = "Sobrevoo"
+	fly_over.path = FlightPath.for_map(world, get_node(^"Insercao").position)
+	fly_over.kits = kits.duplicate()
+	fly_over.rider = player
+	player.set_airborne(true)
+	_music.volume_db = MUSIC_FLIGHT_DB
+	fly_over.pod_dropped.connect(func(kit: int, pos: Vector2):
+		var drift := Vector2.from_angle(randf() * TAU) * randf() * PodKit.DRIFT_PX
+		spawn_pod(kit, pos + drift)
+		_show_fly_prompt())
+	fly_over.jumped.connect(_on_jumped)
+	fly_over.finished.connect(func(): fly_over = null)
+	add_child(fly_over)
+	_show_fly_prompt()
+
+
+func _show_fly_prompt() -> void:
+	if hud and fly_over and not fly_over.has_jumped:
+		hud.show_message(fly_over.prompt(), 30.0)
+
+
+func _on_jumped(pos: Vector2) -> void:
+	player.set_airborne(false)
+	player.set_solid(false)  # volta no pouso (_parachute)
+	if hud:
+		hud.show_message("", 0.0)
+	if not alarm_raised:
+		_music_tw = create_tween()
+		_music_tw.tween_property(_music, "volume_db", MUSIC_DB, 2.0)
+	_parachute(pos)
+
+
+func _parachute(from: Vector2) -> void:
+	player.global_position = from
 	player.controls_enabled = false
 	var chute := Sprite2D.new()
 	chute.texture = load("res://assets/sprites/objetos/paraquedas.png")
@@ -422,6 +459,7 @@ func _parachute() -> void:
 	tw.tween_property(chute, "modulate:a", 0.0, 0.6).set_delay(2.6)
 	tw.chain().tween_callback(func():
 		chute.queue_free()
+		player.set_solid(true)
 		player.controls_enabled = true
 		clock.running = true
 		if hud:
@@ -432,7 +470,7 @@ func _setup_music() -> void:
 	_music = AudioStreamPlayer.new()
 	_music.stream = load("res://assets/music/missao_tensa.wav")
 	_music.bus = &"Music"
-	_music.volume_db = -6.0
+	_music.volume_db = MUSIC_DB
 	add_child(_music)
 	_music.play()
 	_music_alarm = AudioStreamPlayer.new()
@@ -446,6 +484,8 @@ func _on_alarm() -> void:
 	if alarm_raised:
 		return
 	alarm_raised = true
+	if _music_tw:
+		_music_tw.kill()
 	if hud:
 		hud.show_message("Você foi visto!", 2.0)
 	if _music_alarm and _music_alarm.is_inside_tree():

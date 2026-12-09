@@ -1,5 +1,5 @@
 extends Screen
-## Briefing e planejamento: texto da missão, carga, ponto de salto e cápsulas no mapa.
+## Briefing e planejamento: texto da missão, carga, conteúdo e ordem das cápsulas e rota do avião.
 
 const ITEM_LABELS := {
 	&"rifle_mag": "Carregador (30 balas)", &"grenades": "Granada", &"time_bombs": "Explosivo de tempo",
@@ -14,24 +14,22 @@ var _insertion := Vector2.ZERO
 var _extraction := Vector2.ZERO
 var _objectives: Array = []
 var _intel: Array = []          # posições fixas conhecidas (torres, ninhos, bunker)
-var _pods: Array = []           # 3 × {kit, pos}
-var _mode := -1                 # -1 = ponto de salto; 0..2 = cápsula
-var _cursor := Vector2.ZERO
+var _pods: Array = []           # PodKit.Kit na ordem de lançamento
+var _route: FlightPath
 var _counts: Dictionary = {}
 var _cap_label: Label
 var _warn: Label
 var _jump: Button
-var _mode_label: Label
+var _route_label: Label
 var _pod_btns: Array[Button] = []
 
 
 func _build() -> void:
 	_def = game().mission
 	_read_level()
-	_pods = []
-	for i in PodKit.PODS_PER_MISSION:
-		_pods.append({"kit": [PodKit.Kit.MUNICAO, PodKit.Kit.EXPLOSIVOS, PodKit.Kit.MEDICO][i], "pos": Vector2.INF})
-	_cursor = _insertion
+	_route = FlightPath.for_map(_world, _insertion)
+	_pods = [PodKit.Kit.MUNICAO, PodKit.Kit.EXPLOSIVOS, PodKit.Kit.MEDICO].slice(0, PodKit.PODS_PER_MISSION)
+	_sync_pods()
 	var lv: int = game().current.level if game().current else Difficulty.Level.VETERANO
 	# coluna esquerda: briefing + carga
 	var t := Tema.title(_def.title.to_upper(), 22)
@@ -76,33 +74,29 @@ func _build() -> void:
 	var mp := panel(Vector2(310, 6), Vector2(322, 212))
 	_map = Control.new()
 	_map.custom_minimum_size = Vector2(310, 200)
-	_map.focus_mode = Control.FOCUS_ALL
 	_map.draw.connect(_draw_map)
-	_map.gui_input.connect(_map_input)
 	mp.add_child(_map)
-	_mode_label = Tema.label("", 16, Tema.C_DESTAQUE)
-	_mode_label.position = Vector2(312, 222)
-	add_child(_mode_label)
+	_route_label = Tema.label("Rota do avião: Tiro lança as cápsulas na ordem abaixo e depois salta.", 16, Tema.C_DESTAQUE)
+	_route_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_route_label.custom_minimum_size = Vector2(320, 0)
+	_route_label.position = Vector2(312, 220)
+	add_child(_route_label)
 	var pv := VBoxContainer.new()
-	pv.position = Vector2(312, 242)
+	pv.position = Vector2(312, 258)
 	pv.add_theme_constant_override("separation", 2)
 	add_child(pv)
-	var hs := hbox(pv, 4)
-	hs.add_child(Tema.button("Escolher ponto de salto", func(): _set_mode(-1)))
 	for i in PodKit.PODS_PER_MISSION:
 		var h := hbox(pv, 4)
 		var kb := Tema.button("", _cycle_kit.bind(i))
 		kb.custom_minimum_size = Vector2(190, 0)
 		h.add_child(kb)
 		_pod_btns.append(kb)
-		h.add_child(Tema.button("Posicionar", _set_mode.bind(i)))
 	var bottom := hbox(self, 8)
 	bottom.position = Vector2(440, 336)
 	_jump = Tema.button("SALTAR!", _do_jump)
 	bottom.add_child(Tema.button("Voltar", _on_back))
 	bottom.add_child(_jump)
 	_first_focus = _jump
-	_set_mode(-1)
 	_refresh()
 
 
@@ -133,41 +127,13 @@ func _change(item: StringName, d: int) -> void:
 
 
 func _cycle_kit(i: int) -> void:
-	_pods[i]["kit"] = (int(_pods[i]["kit"]) + 1) % PodKit.Kit.size()
+	_pods[i] = (int(_pods[i]) + 1) % PodKit.Kit.size()
 	_sync_pods()
 	_refresh()
-
-
-func _set_mode(m: int) -> void:
-	_mode = m
-	_mode_label.text = "Clique no mapa: ponto de salto" if m < 0 else "Clique no mapa: cápsula %d" % (m + 1)
-	_map.grab_focus()
-	_map.queue_redraw()
-
-
-## Usado pela tela e pelos testes.
-func place_pod(i: int, kit: int, world_pos: Vector2) -> void:
-	_pods[i]["kit"] = kit
-	_pods[i]["pos"] = _clamp_world(world_pos)
-	_sync_pods()
-	_refresh()
-
-
-func set_drop_point(world_pos: Vector2) -> void:
-	game().drop_point = _clamp_world(world_pos)
-	_refresh()
-
-
-func _clamp_world(p: Vector2) -> Vector2:
-	return p.clamp(_world.position + Vector2(24, 24), _world.end - Vector2(24, 24))
 
 
 func _sync_pods() -> void:
-	var plan: Array = []
-	for p in _pods:
-		if p["pos"] != Vector2.INF:
-			plan.append({"kit": p["kit"], "pos": p["pos"]})
-	game().pod_plan = plan
+	game().pod_plan = _pods.duplicate()
 
 
 func _refresh() -> void:
@@ -186,9 +152,8 @@ func _refresh() -> void:
 	_warn.text = " ".join(w)
 	_jump.disabled = not lo.fits(cap)
 	for i in _pod_btns.size():
-		var placed: bool = _pods[i]["pos"] != Vector2.INF
-		_pod_btns[i].text = "Cápsula %d: %s%s" % [i + 1, PodKit.display_name(_pods[i]["kit"]), "" if placed else " (sem lugar)"]
-		_pod_btns[i].tooltip_text = PodKit.description(_pods[i]["kit"])
+		_pod_btns[i].text = "Cápsula %d: %s" % [i + 1, PodKit.display_name(_pods[i])]
+		_pod_btns[i].tooltip_text = PodKit.description(_pods[i])
 	_map.queue_redraw()
 
 
@@ -198,45 +163,8 @@ func _to_map(p: Vector2) -> Vector2:
 	return off + (p - _world.position) * k
 
 
-func _to_world(m: Vector2) -> Vector2:
-	var k := _scale()
-	var off := (_map.size - _world.size * k) / 2.0
-	return (m - off) / k + _world.position
-
-
 func _scale() -> float:
 	return minf(_map.size.x / _world.size.x, _map.size.y / _world.size.y)
-
-
-func _map_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		_place_at(_to_world(event.position))
-	elif event is InputEventMouseMotion:
-		_cursor = _to_world(event.position)
-		_map.queue_redraw()
-	else:
-		var step := 32.0
-		var d := Vector2.ZERO
-		if event.is_action_pressed(&"ui_left", true): d.x -= step
-		if event.is_action_pressed(&"ui_right", true): d.x += step
-		if event.is_action_pressed(&"ui_up", true): d.y -= step
-		if event.is_action_pressed(&"ui_down", true): d.y += step
-		if d != Vector2.ZERO:
-			_cursor = _clamp_world(_cursor + d)
-			_map.accept_event()
-			_map.queue_redraw()
-		elif event.is_action_pressed(&"ui_accept"):
-			_place_at(_cursor)
-			_map.accept_event()
-
-
-func _place_at(world: Vector2) -> void:
-	_cursor = _clamp_world(world)
-	if _mode < 0:
-		set_drop_point(_cursor)
-	else:
-		place_pod(_mode, _pods[_mode]["kit"], _cursor)
-		_set_mode(-1) if _mode == PodKit.PODS_PER_MISSION - 1 else _set_mode(_mode + 1)
 
 
 func _draw_map() -> void:
@@ -257,17 +185,12 @@ func _draw_map() -> void:
 	for p in _objectives:
 		_map.draw_circle(_to_map(p), 4, Tema.C_DESTAQUE)
 	_map.draw_circle(_to_map(_extraction), 5, Color("5aa0e6"))
-	var drop: Vector2 = game().drop_point if game().drop_point != Vector2.INF else _insertion
-	_map.draw_arc(_to_map(drop), 5, 0, TAU, 16, Tema.C_OK, 2.0)
-	for i in _pods.size():
-		if _pods[i]["pos"] != Vector2.INF:
-			var mp := _to_map(_pods[i]["pos"])
-			_map.draw_rect(Rect2(mp - Vector2(3, 3), Vector2(6, 6)), Color.WHITE)
-			_map.draw_string(Tema.FONT, mp + Vector2(4, -2), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
-	if _map.has_focus() or _map.get_rect().has_point(_map.get_local_mouse_position()):
-		var c := _to_map(_cursor)
-		_map.draw_line(c - Vector2(5, 0), c + Vector2(5, 0), Color.WHITE)
-		_map.draw_line(c - Vector2(0, 5), c + Vector2(0, 5), Color.WHITE)
+	_map.draw_circle(_to_map(_insertion), 3, Tema.C_OK)
+	var a := _to_map(_route.start)
+	var b := _to_map(_route.end)
+	_map.draw_line(a, b, Tema.C_OK, 2.0)
+	var d := _route.dir
+	_map.draw_colored_polygon(PackedVector2Array([b + d * 4.0, b - d * 6.0 + d.orthogonal() * 5.0, b - d * 6.0 - d.orthogonal() * 5.0]), Tema.C_OK)
 
 
 func _do_jump() -> void:

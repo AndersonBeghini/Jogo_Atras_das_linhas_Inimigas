@@ -5,7 +5,6 @@ func before_each():
 	Game.current = Career.new()
 	Game.loadout = Loadout.default_for(12)
 	Game.pod_plan = []
-	Game.drop_point = Vector2.INF
 
 
 func after_each():

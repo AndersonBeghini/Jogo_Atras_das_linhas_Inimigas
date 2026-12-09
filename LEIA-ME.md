@@ -15,9 +15,9 @@ Abra `build/windows/AtrasDasLinhasInimigas.exe`. Não precisa instalar nada nem 
 2. Faça o **Campo de Treinamento** (não conta para a carreira).
 3. Escolha a missão e, no **briefing**:
    - monte a carga (cada item ocupa espaço; a capacidade depende da dificuldade);
-   - clique no mapa para escolher o **ponto de salto**;
-   - escolha o conteúdo das **3 cápsulas de suprimento** e posicione cada uma no mapa.
-4. **Saltar!** Cumpra o objetivo e fique 1 segundo no helicóptero para ser resgatado.
+   - escolha o conteúdo e a ordem das **3 cápsulas de suprimento** (o mapa mostra a rota do avião).
+4. **Saltar!** O avião sobrevoa o campo de batalha: as setas o desviam para os lados, cada **tiro** lança a próxima cápsula e, depois da última, o tiro faz o soldado saltar. Se o avião chegar ao fim do mapa, o soldado salta ali mesmo. O relógio só começa quando ele toca o chão.
+5. Cumpra o objetivo e fique 1 segundo no helicóptero para ser resgatado.
 
 ### Controles
 

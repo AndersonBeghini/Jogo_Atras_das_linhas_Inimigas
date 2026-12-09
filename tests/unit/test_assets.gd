@@ -20,6 +20,7 @@ const REQUIRED := [
 	"res://assets/sprites/objetos/placa.png",
 	"res://assets/sprites/objetos/alvo.png",
 	"res://assets/sprites/objetos/projeteis.png",
+	"res://assets/sprites/objetos/aviao.png",
 	"res://assets/sprites/particulas/fumaca.png",
 	"res://assets/sprites/particulas/fogo.png",
 	"res://assets/sprites/particulas/faisca.png",
@@ -29,6 +30,7 @@ const REQUIRED := [
 	"res://assets/sfx/passos.ogg",
 	"res://assets/sfx/alarme.wav",
 	"res://assets/sfx/helicoptero.wav",
+	"res://assets/sfx/aviao.wav",
 	"res://assets/sfx/pegar.ogg",
 	"res://assets/sfx/ferido.ogg",
 	"res://assets/sfx/clique.ogg",
@@ -74,3 +76,11 @@ func test_tileset_has_collision_on_rock():
 func test_music_loops():
 	var m: AudioStreamWAV = load("res://assets/music/missao_tensa.wav")
 	assert_eq(m.loop_mode, AudioStreamWAV.LOOP_FORWARD)
+
+
+func test_plane_art_and_loop():
+	var t: Texture2D = load("res://assets/sprites/objetos/aviao.png")
+	assert_eq(t.get_size(), Vector2(64, 64))
+	var s: AudioStreamWAV = load("res://assets/sfx/aviao.wav")
+	assert_eq(s.loop_mode, AudioStreamWAV.LOOP_FORWARD)
+	assert_almost_eq(s.get_length(), 2.0, 0.01)

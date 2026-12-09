@@ -20,7 +20,6 @@ func after_each():
 	Game.save_path = _old_path
 	Game.careers = _old_careers
 	Game.current = null
-	Game.drop_point = Vector2.INF
 	if FileAccess.file_exists(P):
 		DirAccess.remove_absolute(P)
 
@@ -76,12 +75,6 @@ func test_death_is_saved_immediately():
 	var saved: Career = CareerStore.load_all(P)[0]
 	assert_eq(saved.status, Career.Status.KIA)
 	assert_eq(saved.in_progress_mission, "")
-
-
-func test_drop_point_inside_building_is_moved_out():
-	Game.drop_point = _cell_center(Vector2i(71, 31))  # prédio de concreto
-	var lvl := _desert()
-	assert_false(_is_solid(lvl, lvl.player.global_position))
 
 
 func test_pod_inside_rock_is_moved_out():
