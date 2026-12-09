@@ -101,3 +101,11 @@ func test_pause_freezes_the_plane():
 func test_music_ducks_during_flight():
 	var m := _desert()
 	assert_eq(m._music.volume_db, -20.0)
+
+
+func test_flight_prompt_is_centered_on_screen():
+	var m := _desert()
+	await wait_process_frames(2)
+	var r: Rect2 = m.hud._message.get_global_rect()
+	assert_eq(m.hud._message.text, "Tiro: lançar cápsula 1/3 (Munição)")
+	assert_almost_eq(r.get_center().x, get_viewport().get_visible_rect().size.x / 2.0, 1.0)

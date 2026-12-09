@@ -62,9 +62,10 @@ func _ready() -> void:
 	root.add_child(_compass)
 	_message = Tema.label("", 16, Tema.C_DESTAQUE)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_message.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_message.position = Vector2(0, 40)
-	_message.size = Vector2(640, 20)
+	# faixa da largura da tela, texto centralizado
+	_message.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	_message.offset_top = 40
+	_message.offset_bottom = 60
 	root.add_child(_message)
 	_extract_bar = ProgressBar.new()
 	_extract_bar.show_percentage = false
