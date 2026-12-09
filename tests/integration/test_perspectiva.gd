@@ -92,3 +92,29 @@ func test_no_mine_hidden_by_relief_in_real_levels():
 				var p: Vector2 = mine.position
 				assert_false(art.has_point(p) and p.y < c.y * 16.0, "%s: mina %s atrás do relevo %s" % [path, p, c])
 		get_tree().paused = false
+
+
+func test_grass_fringe_next_to_grass():
+	m.paint([Vector2i(5, 5)], Terreno.GRAMA)
+	m._build_relief()
+	var b: TileMapLayer = m.get_node("Bordas")
+	assert_eq(b.z_index, -9)
+	assert_ne(b.get_cell_source_id(Vector2i(5, 6)), -1)
+	assert_eq(b.get_cell_atlas_coords(Vector2i(5, 6)), Vector2i(Terreno.relief_mask(true, false, false, false), 0))
+	assert_eq(b.get_cell_source_id(Vector2i(5, 5)), -1)
+	assert_eq(b.get_cell_source_id(Vector2i(8, 8)), -1)
+
+
+func test_trench_edges_follow_neighbors():
+	m.paint([Vector2i(8, 8), Vector2i(9, 8)], Terreno.TRINCHEIRA)
+	m._build_relief()
+	var b: TileMapLayer = m.get_node("Bordas")
+	assert_eq(b.get_cell_atlas_coords(Vector2i(8, 8)), Vector2i(Terreno.relief_mask(false, false, false, true), 1))
+	assert_eq(b.get_cell_atlas_coords(Vector2i(9, 8)), Vector2i(Terreno.relief_mask(false, false, true, false), 1))
+
+
+func test_build_relief_twice_keeps_one_layer_each():
+	m._build_relief()
+	m._build_relief()
+	assert_eq(m.find_children("Relevo", "TileMapLayer", false, false).size(), 1)
+	assert_eq(m.find_children("Bordas", "TileMapLayer", false, false).size(), 1)

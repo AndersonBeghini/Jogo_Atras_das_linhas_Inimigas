@@ -14,6 +14,7 @@ const WIRE_SCENE := preload("res://src/actors/hazards/barbed_wire.tscn")
 const BUSH_SCENE := preload("res://src/actors/bush.tscn")
 const TILESET := preload("res://assets/tiles/terreno_tileset.tres")
 const RELEVO_TILESET := preload("res://assets/tiles/relevo_tileset.tres")
+const BORDAS_TILESET := preload("res://assets/tiles/bordas_tileset.tres")
 const END_DELAY_S := 2.0
 
 @export var def: MissionDef
@@ -68,10 +69,30 @@ func _build_relief() -> void:
 	var t := terrain()
 	if t == null:
 		return
-	var old := get_node_or_null(^"Relevo")
-	if old:
-		remove_child(old)
-		old.free()
+	for nome in [^"Relevo", ^"Bordas"]:
+		var old := get_node_or_null(nome)
+		if old:
+			remove_child(old)
+			old.free()
+	# chão: franja da grama sobre a areia e bordas da trincheira (linha 0 e 1 do atlas)
+	var b := TileMapLayer.new()
+	b.name = "Bordas"
+	b.tile_set = BORDAS_TILESET
+	b.z_index = -9
+	add_child(b)
+	var grama := func(c: Vector2i) -> bool:
+		var a := t.get_cell_atlas_coords(c)
+		return a == Terreno.GRAMA or a == Terreno.GRAMA2
+	var vala := func(c: Vector2i) -> bool: return t.get_cell_atlas_coords(c) == Terreno.TRINCHEIRA
+	for c in t.get_used_cells():
+		if vala.call(c):
+			b.set_cell(c, 0, Vector2i(Terreno.relief_mask(vala.call(c + Vector2i.UP), vala.call(c + Vector2i.DOWN),
+				vala.call(c + Vector2i.LEFT), vala.call(c + Vector2i.RIGHT)), 1))
+		elif not grama.call(c):
+			var gm := Terreno.relief_mask(grama.call(c + Vector2i.UP), grama.call(c + Vector2i.DOWN),
+				grama.call(c + Vector2i.LEFT), grama.call(c + Vector2i.RIGHT))
+			if gm > 0:
+				b.set_cell(c, 0, Vector2i(gm, 0))
 	var r := TileMapLayer.new()
 	r.name = "Relevo"
 	r.tile_set = RELEVO_TILESET

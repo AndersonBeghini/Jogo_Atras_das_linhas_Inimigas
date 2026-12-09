@@ -159,8 +159,8 @@ func gerar_terreno() -> void:
 			px(im, o.x + 11, o.y + y, C_TERRA)
 	# trincheira: fosso escuro com bordas de terra
 	o = t.call(Terreno.TRINCHEIRA)
-	rect(im, o.x, o.y, 16, 16, C_TRINCHEIRA)
-	rect(im, o.x + 2, o.y + 2, 12, 12, C_TRINCHEIRA_ESC)
+	# fundo da trincheira; paredes e bordas em 3/4 vêm da camada "Bordas"
+	rect(im, o.x, o.y, 16, 16, C_TRINCHEIRA_ESC)
 	speckle(im, o.x + 2, o.y + 2, 12, 12, [C_TRINCHEIRA], 10)
 	# rocha, concreto e sacos: no chão só areia escura; a altura sai da camada de relevo
 	var principal := rng
@@ -194,6 +194,7 @@ func gerar_terreno() -> void:
 	salvar(im, "tiles/terreno.png")
 	_criar_tileset()
 	_gerar_relevo()
+	_gerar_bordas()
 
 
 func _criar_tileset() -> void:
@@ -332,6 +333,78 @@ func _tile_relevo(im: Image, ox: int, oy: int, mat: Vector2i, mask: int) -> void
 		for xx in largura:
 			for yy in range(topo + 3 + xx, base - (0 if s else 2)):
 				px(im, ox + 16 + xx, yy, C_SOMBRA)
+
+
+## Atlas das bordas do chão (16×16, 16 máscaras × 2 linhas), camada "Bordas" (z −9):
+## linha 0: franja da grama invadindo a areia (bits = lados com grama);
+## linha 1: bordas da trincheira em 3/4 (bits = lados com trincheira).
+func _gerar_bordas() -> void:
+	var im := img(16 * 16, 16 * 2)
+	var principal := rng
+	rng = rng_relevo
+	rng.seed = 5151
+	for mask in 16:
+		clip = Rect2i(mask * 16, 0, 16, 16)
+		_franja_grama(im, mask * 16, 0, mask)
+		clip = Rect2i(mask * 16, 16, 16, 16)
+		_borda_trincheira(im, mask * 16, 16, mask)
+	clip = Rect2i()
+	rng = principal
+	salvar(im, "tiles/bordas.png")
+	var tex := ImageTexture.create_from_image(im)
+	var ts := TileSet.new()
+	ts.tile_size = Vector2i(16, 16)
+	var src := TileSetAtlasSource.new()
+	src.texture = tex
+	src.texture_region_size = Vector2i(16, 16)
+	ts.add_source(src, 0)
+	for y in 2:
+		for x in 16:
+			src.create_tile(Vector2i(x, y))
+	src.texture = load_png_resource("tiles/bordas.png")
+	ResourceSaver.save(ts, OUT + "tiles/bordas_tileset.tres")
+
+
+func _franja_grama(im: Image, ox: int, oy: int, mask: int) -> void:
+	# para cada lado com grama, tufos de 1–4 px entram na areia a partir da borda
+	var lados := [[1, Vector2i(0, 0), Vector2i(1, 0), Vector2i(0, 1)], [2, Vector2i(0, 15), Vector2i(1, 0), Vector2i(0, -1)],
+		[4, Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 0)], [8, Vector2i(15, 0), Vector2i(0, 1), Vector2i(-1, 0)]]
+	for l in lados:
+		if mask & l[0] == 0:
+			continue
+		var prof := rng.randi_range(1, 3)
+		for i in 16:
+			if rng.randf() < 0.35:
+				prof = clampi(prof + rng.randi_range(-1, 1), 1, 4)
+			var p: Vector2i = Vector2i(ox, oy) + l[1] + l[2] * i
+			for k in prof:
+				var q: Vector2i = p + l[3] * k
+				px(im, q.x, q.y, C_GRAMA if rng.randf() < 0.7 else C_GRAMA2)
+			if rng.randf() < 0.25:
+				var q2: Vector2i = p + l[3] * prof
+				px(im, q2.x, q2.y, C_GRAMA_CLARA)
+
+
+func _borda_trincheira(im: Image, ox: int, oy: int, mask: int) -> void:
+	var n := mask & 1 != 0
+	var s := mask & 2 != 0
+	var w := mask & 4 != 0
+	var e := mask & 8 != 0
+	if not w:
+		rect(im, ox, oy, 3, 16, C_TRINCHEIRA)
+		rect(im, ox, oy, 1, 16, Color("3a2818"))
+	if not e:
+		rect(im, ox + 14, oy, 2, 16, Color("5a4128"))
+		rect(im, ox + 15, oy, 1, 16, Color("3a2818"))
+	if not n:
+		# parede do fundo à vista (3/4)
+		rect(im, ox, oy, 16, 6, Color("7a5a3a"))
+		rect(im, ox, oy, 16, 1, Color("3a2818"))
+		rect(im, ox, oy + 6, 16, 1, Color("5a4128"))
+		speckle(im, ox, oy + 1, 16, 5, [C_TRINCHEIRA, Color("8a6a46")], 6)
+	if not s:
+		rect(im, ox, oy + 14, 16, 1, C_TRINCHEIRA)
+		rect(im, ox, oy + 15, 16, 1, C_AREIA_CLARA)
 
 
 func _criar_tileset_relevo() -> void:
