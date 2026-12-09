@@ -34,3 +34,11 @@ func test_unknown_id_is_null():
 func test_theater_ids():
 	var t := MissionCatalog.theater_ids()
 	assert_eq(t["deserto"], ["deserto_1", "deserto_2", "deserto_3", "deserto_4"])
+
+func test_objective_enum_keeps_destroy_value():
+	assert_eq(MissionDef.Objective.DESTROY, 1)
+	assert_eq(MissionDef.Objective.COLLECT, 2)
+	assert_eq(MissionDef.Objective.RESCUE, 3)
+
+func test_existing_missions_default_vision_mult():
+	assert_almost_eq(MissionCatalog.get_def("deserto_1").vision_mult, 1.0, 0.001)

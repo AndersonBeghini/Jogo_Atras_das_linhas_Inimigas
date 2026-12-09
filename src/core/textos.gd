@@ -7,6 +7,11 @@ const ERR_NAME_EMPTY := "Digite um nome."
 const ERR_NAME_LONG := "Use no máximo 20 caracteres."
 const ERR_NAME_TAKEN := "Já existe uma carreira ativa com esse nome."
 
+const MSG_COLLECTED := "Documentos recuperados! Vá para o resgate."
+const MSG_FREED := "Prisioneiros libertados! Leve-os ao resgate."
+const MSG_PRISONERS_LOST := "Os prisioneiros morreram. Objetivo perdido."
+const MSG_TARGETS_LEFT := "Alvo destruído: %d de %d."
+
 const WARN_NO_BOMB := "Sem explosivo de tempo você não conseguirá destruir o alvo."
 
 const CREDITS := """ATRÁS DAS LINHAS INIMIGAS

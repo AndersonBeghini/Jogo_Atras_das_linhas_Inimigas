@@ -26,6 +26,11 @@ static func resolve(dead: bool, aborted: bool, extracted: bool, objective_done: 
 	return -1
 
 
+## Resgate: basta um prisioneiro embarcar junto com o jogador.
+static func rescue_ok(rescued: int) -> bool:
+	return rescued >= 1
+
+
 static func ends_career(r: int) -> bool:
 	return r == Result.MIA or r == Result.KIA
 

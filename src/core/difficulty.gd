@@ -22,8 +22,8 @@ static func time_limit(base_s: float, level: Level) -> float:
 	return base_s * _TIME_MULT[level]
 
 
-static func vision_range(base_px: float, level: Level) -> float:
-	return base_px * _VISION_MULT[level]
+static func vision_range(base_px: float, level: Level, mission_mult: float = 1.0) -> float:
+	return base_px * _VISION_MULT[level] * mission_mult
 
 
 static func enemy_accuracy(level: Level) -> float:

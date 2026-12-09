@@ -25,3 +25,8 @@ func test_career_end():
 func test_names():
 	assert_eq(MissionOutcome.display_name(R.MIA), "Desaparecido em ação")
 	assert_eq(MissionOutcome.display_name(R.SUCCESS), "Missão cumprida")
+
+func test_rescue_ok():
+	assert_false(MissionOutcome.rescue_ok(0))
+	assert_true(MissionOutcome.rescue_ok(1))
+	assert_true(MissionOutcome.rescue_ok(2))
