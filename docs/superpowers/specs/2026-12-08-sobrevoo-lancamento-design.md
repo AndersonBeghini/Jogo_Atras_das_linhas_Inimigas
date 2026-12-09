@@ -88,7 +88,9 @@ jogador escolhe onde cair" das seções 6.2 e 6.3 do design original
 
 - Um sprite de avião de transporte bimotor visto de cima, com sombra
   deslocada, desenhado no z mais alto, acima do helicóptero.
-- Um som de motor em loop.
+- Um som de motor de avião em loop. Ele toca durante todo o sobrevoo,
+  começa forte quando a missão abre e some aos poucos quando o avião sai do
+  mapa depois do salto. A música da missão fica baixa enquanto o avião passa.
 - **Decisão minha:** os dois usam uma sequência aleatória própria, para não
   alterar os assets já gerados (ícone, sons e músicas).
 
