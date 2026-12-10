@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/mission_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "artico_2"
+theater = "artico"
+index = 2
+title = "Operação Asa Partida"
+briefing = "A foto da estação confirmou: o inimigo trouxe dois aviões de reconhecimento para uma pista no meio da neve. Com eles, nenhum movimento nosso passa despercebido.
+
+Seu trabalho: destruir os dois aviões estacionados na pista com explosivos de tempo. Eles ficam longe um do outro, então leve pelo menos dois.
+
+A pista é de concreto liso e não marca pegadas, mas é aberta. Dois jipes rodam pela estrada em volta, há ninhos de metralhadora nas pontas e torres vigiando o pátio. Os bosques de pinheiros ao sul dão cobertura.
+
+O helicóptero espera no nordeste, depois de um campo minado."
+time_limit_s = 600.0
+base_points = 950
+objective_type = 1
+scene_path = "res://levels/artico_2.tscn"
+bombs_needed = 2
