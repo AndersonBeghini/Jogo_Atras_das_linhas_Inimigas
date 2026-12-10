@@ -4,6 +4,8 @@ extends Area2D
 ## espera os prisioneiros libertos que vêm atrás (até BOARD_WAIT_S), decola e some.
 
 signal extracted
+## O soldado entrou no helicóptero (antes de esperar os prisioneiros).
+signal boarding
 signal departed
 
 ## Duração da decolagem, do embarque até sair da tela.
@@ -76,6 +78,7 @@ func _on_body_entered(b: Node2D) -> void:
 	boarded = true
 	b.set_airborne(true)
 	b.global_position = global_position
+	boarding.emit()
 
 
 func _physics_process(delta: float) -> void:

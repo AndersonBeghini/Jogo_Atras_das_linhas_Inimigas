@@ -71,3 +71,13 @@ func test_dead_player_does_not_board():
 	m.player.global_position = ext.global_position
 	await wait_physics_frames(3)
 	assert_false(ext.boarded)
+
+
+func test_landing_on_helicopter_does_not_board():
+	# salto exatamente sobre o helicóptero (o avião entra pelo lado da extração)
+	m.player.set_airborne(true)
+	m._on_jumped(ext.global_position)
+	await wait_seconds(3.5)
+	assert_false(ext.boarded, "o paraquedas não pousa dentro do resgate")
+	assert_false(m._ended)
+	assert_true(m.player.controls_enabled)

@@ -171,3 +171,19 @@ func test_survivor_moves_up_the_line_and_counts():
 	assert_lte(cell.prisoners[1].global_position.distance_to(ext), ExtractionZone.RESCUE_RADIUS)
 	assert_false(cell.prisoners[1].visible)
 	assert_signal_emitted_with_parameters(m, "ended", [MissionOutcome.Result.SUCCESS])
+
+
+func test_boarded_waiting_stops_clock_and_ignores_abort():
+	_make()
+	await _open()
+	# prisioneiros ficam na cela, longe; o soldado embarca e o helicóptero espera
+	m.player.global_position = m.get_node("Extracao").global_position
+	await wait_physics_frames(3)
+	var ext: ExtractionZone = m.get_node("Extracao")
+	assert_true(ext.boarded)
+	assert_false(m.clock.running, "a bordo o relógio para")
+	assert_eq(m.end_delay(), MissionController.END_DELAY_S, "ainda não extraído")
+	m.abort()
+	assert_false(m._aborted, "a bordo não dá para abandonar")
+	await wait_seconds(1.8)
+	assert_signal_emitted_with_parameters(m, "ended", [MissionOutcome.Result.FAIL_NO_OBJECTIVE])

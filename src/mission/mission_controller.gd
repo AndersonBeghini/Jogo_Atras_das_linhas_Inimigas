@@ -450,6 +450,7 @@ func _ready() -> void:
 	_extraction = get_node_or_null(^"Extracao")
 	if _extraction:
 		_extraction.extracted.connect(_on_extracted)
+		_extraction.boarding.connect(func(): clock.running = false)  # a bordo, o tempo não conta mais
 	hud = Hud.new()
 	hud.controller = self
 	add_child(hud)
@@ -566,7 +567,7 @@ func _parachute(from: Vector2) -> void:
 	chute.z_index = 8
 	player.add_child(chute)
 	var drift := Vector2.from_angle(randf() * TAU) * randf() * 32.0
-	var target := free_spot(player.position + drift)
+	var target := free_spot(_clear_of_extraction(player.position + drift))
 	player.scale = Vector2(1.8, 1.8)
 	chute.position = Vector2(0, -10)
 	var tw := create_tween().set_parallel()
@@ -580,6 +581,20 @@ func _parachute(from: Vector2) -> void:
 		clock.running = true
 		if hud:
 			hud.show_message(def.title, 3.0))
+
+
+## Ponto de pouso fora da área do helicóptero: cair nele não pode embarcar o soldado.
+func _clear_of_extraction(p: Vector2) -> Vector2:
+	var ext := get_node_or_null(^"Extracao") as Node2D
+	if ext == null:
+		return p
+	var d := p - ext.position
+	const CLEAR := 44.0
+	if absf(d.x) >= CLEAR or absf(d.y) >= CLEAR:
+		return p
+	if absf(d.x) > absf(d.y):
+		return Vector2(ext.position.x + signf(d.x) * CLEAR, p.y)
+	return Vector2(p.x, ext.position.y + (-CLEAR if d.y < 0.0 else CLEAR))
 
 
 func _setup_music() -> void:
@@ -636,13 +651,15 @@ func _on_extracted() -> void:
 
 
 func abort() -> void:
+	if _extraction and _extraction.boarded:
+		return  # já embarcou: o helicóptero só espera os prisioneiros
 	_aborted = true
 	_check_end()
 
 
 ## Espera até a tela de resultado: com embarque, o tempo da decolagem.
 func end_delay() -> float:
-	if _extraction and _extraction.boarded:
+	if _extracted and _extraction and _extraction.boarded:
 		return ExtractionZone.TAKEOFF_S + 0.5
 	return END_DELAY_S
 
