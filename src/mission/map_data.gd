@@ -9,6 +9,8 @@ const CATEGORY := {
 	Terreno.SACOS: &"sacos", Terreno.AGUA: &"agua", Terreno.GRAMA: &"grama", Terreno.GRAMA2: &"grama",
 	Terreno.DUNA: &"duna", Terreno.ESTRADA: &"estrada", Terreno.TRINCHEIRA: &"trincheira",
 	Terreno.PISO: &"piso",
+	Terreno.NEVE: &"neve", Terreno.NEVE2: &"neve", Terreno.NEVE_PISADA: &"estrada",
+	Terreno.GELO: &"gelo", Terreno.ROCHA_NEVE: &"rocha",
 }
 
 ## Mundo em pixels (o retângulo usado do terreno).
@@ -19,6 +21,8 @@ var terrain: Dictionary = {}
 var markers: Array[Dictionary] = []
 ## O fundo de papel é verde (treino) em vez de areia.
 var grass_base := false
+## O fundo de papel é branco-neve (Ártico).
+var snow_base := false
 
 
 static func from_level(lvl: MissionController, live: bool) -> MapData:
@@ -34,6 +38,7 @@ static func from_level(lvl: MissionController, live: bool) -> MapData:
 
 func _read_terrain(t: TileMapLayer, used: Rect2i) -> void:
 	var grass := 0
+	var snow := 0
 	for y in range(used.position.y, used.end.y):
 		var run_cat: StringName = &""
 		var run_x := 0
@@ -43,6 +48,8 @@ func _read_terrain(t: TileMapLayer, used: Rect2i) -> void:
 				cat = CATEGORY.get(t.get_cell_atlas_coords(Vector2i(x, y)), &"")
 				if cat == &"grama":
 					grass += 1
+				elif cat == &"neve":
+					snow += 1
 			if cat != run_cat:
 				if run_cat != &"":
 					if not terrain.has(run_cat):
@@ -51,6 +58,7 @@ func _read_terrain(t: TileMapLayer, used: Rect2i) -> void:
 				run_cat = cat
 				run_x = x
 	grass_base = grass > used.get_area() / 2
+	snow_base = snow > used.get_area() / 2
 
 
 ## Refaz só os marcadores (o terreno não muda durante a missão).
@@ -60,6 +68,9 @@ func refresh_markers(lvl: MissionController, live: bool) -> void:
 		if n is ObjectiveTarget:
 			if not n.is_destroyed:
 				_add(&"alvo", n.position)
+		elif n is PhotoTarget:
+			if not n.is_destroyed:
+				_add(&"foto", n.position)
 		elif n is CollectItem:
 			if not n.is_destroyed and not n.is_queued_for_deletion():
 				_add(&"pasta", n.position)

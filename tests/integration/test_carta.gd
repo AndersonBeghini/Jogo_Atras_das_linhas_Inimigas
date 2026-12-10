@@ -119,3 +119,43 @@ func test_compass_avoids_markers():
 	var c := Carta.compass_center(r, 10.0, [Vector2(390, 240), Vector2(10, 10)])
 	# cantos ocupados: sobra o de cima à direita ou o de baixo à esquerda
 	assert_true(c.distance_to(Vector2(390, 240)) > 100.0 and c.distance_to(Vector2(10, 10)) > 100.0)
+
+
+# ------------------------------------------------------------ Ártico
+const FaseObj := preload("res://tests/integration/missao_objetivos.gd")
+
+
+func _snow_level() -> MissionController:
+	var lvl := FaseObj.new()
+	lvl.objective = MissionDef.Objective.PHOTO
+	lvl.fill = Terreno.NEVE
+	lvl.build = func(l: MissionController) -> void:
+		l.paint_rect(Rect2i(20, 10, 8, 5), Terreno.GELO)
+		l.add_photo_target("Estacao", Vector2(500, 300))
+	lvl.skip_parachute = true
+	add_child_autofree(lvl)
+	return lvl
+
+
+func test_map_data_snow_ice_and_photo():
+	var lvl := _snow_level()
+	var d := MapData.from_level(lvl, true)
+	assert_true(d.snow_base)
+	assert_false(d.grass_base)
+	assert_gt(d.terrain.get(&"gelo", []).size(), 0)
+	assert_true(_kinds(d).has(&"foto"))
+	(lvl.get_node(^"Estacao") as PhotoTarget).photograph()
+	d.refresh_markers(lvl, true)
+	assert_false(_kinds(d).has(&"foto"), "fotografada, sai do mapa")
+
+
+func test_carta_photo_name_and_legend():
+	assert_eq(Carta.NAMES[&"foto"], "Fotografar")
+	assert_eq(Carta.LEGEND_ORDER.find(&"foto"), Carta.LEGEND_ORDER.find(&"alvo") + 1)
+
+
+func test_map_data_snow_categories():
+	assert_eq(MapData.CATEGORY[Terreno.NEVE], &"neve")
+	assert_eq(MapData.CATEGORY[Terreno.NEVE2], &"neve")
+	assert_eq(MapData.CATEGORY[Terreno.NEVE_PISADA], &"estrada")
+	assert_eq(MapData.CATEGORY[Terreno.ROCHA_NEVE], &"rocha")
