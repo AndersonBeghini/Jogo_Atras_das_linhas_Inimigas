@@ -14,6 +14,8 @@ const SLOT_GAP := 12.0
 const CATCH_UP_PX := 40.0
 const BUSH_RADIUS := 8.0
 
+## Folha de sprites (definir antes de entrar na árvore): prisioneiro ou cientista.
+var sheet := "res://assets/sprites/soldados/prisioneiro.png"
 var freed := false
 var dead := false
 var posture: int = Vision.Posture.WALK
@@ -47,7 +49,7 @@ func _ready() -> void:
 	shape.shape = c
 	add_child(shape)
 	_anim = SoldierAnim.new()
-	_anim.setup("res://assets/sprites/soldados/prisioneiro.png")
+	_anim.setup(sheet)
 	add_child(_anim)
 	_silhueta = Silhueta.new()
 	add_child(_silhueta)

@@ -27,6 +27,8 @@ var skip_parachute := false
 var player: Player
 ## Pegadas na neve desta fase.
 var footprints: FootprintLayer
+## Neve caindo na tela (nevasca). Definir em _build_level.
+var snowfall := false
 var clock: MissionClock
 var alarm_raised := false
 var objective_done := false
@@ -224,6 +226,30 @@ func add_palm(pos: Vector2) -> StaticBody2D:
 	return b
 
 
+## Pinheiro: o tronco (raio 3) bloqueia a passagem, não a visão; colado nele o soldado
+## fica coberto, como num arbusto (grupo "bush"). Retorna null perto demais de uma mina.
+func add_pine(pos: Vector2) -> StaticBody2D:
+	for m in find_children("*", "Mine", false, false):
+		if m.position.distance_to(pos) <= MINE_BUSH_CLEAR_PX:
+			return null
+	var b := StaticBody2D.new()
+	b.position = pos
+	b.collision_layer = 1
+	b.collision_mask = 0
+	b.add_to_group("bush")
+	var shape := CollisionShape2D.new()
+	var c := CircleShape2D.new()
+	c.radius = 3.0
+	shape.shape = c
+	b.add_child(shape)
+	var s := Sprite2D.new()
+	s.texture = load("res://assets/sprites/objetos/pinheiro.png")
+	s.offset = Vector2(0, -20)  # pé do tronco (16, 44) do quadro 32×48 no nó
+	b.add_child(s)
+	add_child(b)
+	return b
+
+
 ## Tenda de 40×16 px no chão, com o nó no meio da frente. Lona bloqueia passagem e visão;
 ## a frente tem uma abertura de 16 px.
 func add_tent(pos: Vector2) -> StaticBody2D:
@@ -247,14 +273,17 @@ func add_tent(pos: Vector2) -> StaticBody2D:
 	return b
 
 
-## Cela com `count` prisioneiros (objetivo "resgate").
-func add_cell(pos: Vector2, count: int = 2) -> PrisonCell:
+## Cela com `count` prisioneiros (objetivo "resgate"). `sheet`: outra folha de sprites
+## para os prisioneiros (o cientista do Ártico).
+func add_cell(pos: Vector2, count: int = 2, sheet: String = "") -> PrisonCell:
 	var c := PrisonCell.new()
 	c.name = "Cela"
 	c.position = pos
 	add_child(c)
 	for i in count:
 		var p := Prisoner.new()
+		if sheet != "":
+			p.sheet = sheet
 		p.position = pos + Vector2(-6 + 12 * i - 6 * (count - 2), -9)
 		add_child(p)
 		c.prisoners.append(p)
@@ -460,6 +489,8 @@ func _ready() -> void:
 	_spawn_player(g)
 	if def.vision_mult < 1.0:
 		_add_night_light()
+	if snowfall:
+		_add_snowfall()
 	_setup_enemies()
 	for o in get_tree().get_nodes_in_group("objective"):
 		o.destroyed.connect(_on_objective_destroyed)
@@ -506,6 +537,30 @@ func _spawn_player(g: Node) -> void:
 		cam.limit_bottom = r.end.y * 16 + 24  # espaço para a barra do HUD
 	player.add_child(cam)
 	cam.make_current.call_deferred()
+
+
+## Nevasca: flocos caindo na diagonal em volta da câmera (presos ao jogador, soltos no mundo).
+func _add_snowfall() -> void:
+	var p := CPUParticles2D.new()
+	p.name = "Nevasca"
+	p.amount = 140
+	p.lifetime = 5.0
+	p.preprocess = 5.0
+	p.local_coords = false
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(380, 230)
+	p.direction = Vector2(0.4, 1.0)
+	p.spread = 10.0
+	p.gravity = Vector2(12, 30)
+	p.initial_velocity_min = 25.0
+	p.initial_velocity_max = 45.0
+	p.scale_amount_min = 1.0
+	p.scale_amount_max = 2.0
+	p.color = Color(1, 1, 1, 0.85)
+	p.z_index = 50
+	p.position = Vector2(0, -60)
+	player.add_child(p)
+	p.emitting = true
 
 
 ## Noite: luz fraca em volta do soldado (~70 px), para ele não se perder no escuro.
