@@ -46,6 +46,8 @@ ferramentas/godot/Godot_v4.7.2-stable_win64.exe --path . -e   # editor
 - **Alvos dos inimigos:** `EnemyTargets.candidates`/`nearest_visible` (`src/actors/enemy/enemy_targets.gd`) devolvem o jogador e os prisioneiros libertos. `SoldierEnemy`, `TurretBase` e `Jeep` miram o mais próximo visível, lendo `posture`, `in_bush` e `in_trench` por duck typing. A bala do jogador atravessa prisioneiros.
 - `add_mine` e `add_bush` mantêm 24 px entre mina e arbusto, para que um arbusto nunca esconda uma mina.
 
+**Mapa da missão (carta militar).** Um único desenho, usado pelo F2 (`MapOverlay`), pela pausa (`PauseMenu`) e pelo briefing: `MapData` (`src/mission/map_data.gd`) lê a fase, dentro ou fora da árvore, com o terreno agrupado por categoria em faixas mescladas e os marcadores. `Carta` (`src/mission/carta.gd`) desenha papel, grade, terreno, ícones, rosa dos ventos e legenda. Um tipo novo de objetivo ou de terreno precisa entrar em `MapData.refresh_markers`/`CATEGORY` e ganhar um ícone em `Carta.icon`, com nome em `Carta.NAMES`.
+
 **Telas também em código**: `src/ui/*.gd` estendem `Screen` e usam o tema de `tema.gd`. Navegação por `Router.go(&"nome")`, com os nomes listados em `router.gd` `SCREENS`.
 
 **Física e grupos.** Camadas: 1 mundo, 2 atores, 3 oclusão da visão (bit 4), 4 projéteis (8), 5 áreas (16). Grupos usados no código: `player`, `enemy`, `damageable`, `destructible`, `noise_bus`, `terreno`, `bush`, `objective`, `supply_pod`, `camera_shake`, `prisoner`.
