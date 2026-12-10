@@ -31,3 +31,23 @@ func test_ruins_have_relief():
 	assert_true(Terreno.OPACOS.has(Terreno.RUINA))
 	assert_eq(Terreno.relief_atlas(Terreno.RUINA, 0).y, 3)
 	assert_eq(int(Terreno.ALTURA[Terreno.RUINA]), 18)
+
+
+func test_snow_tiles():
+	assert_eq(Terreno.ROWS, 3)
+	assert_true(Terreno.marks_footprints(Terreno.NEVE))
+	assert_true(Terreno.marks_footprints(Terreno.NEVE2))
+	for t in [Terreno.NEVE_PISADA, Terreno.GELO, Terreno.ROCHA_NEVE, Terreno.ESTRADA, Terreno.TRINCHEIRA, Terreno.AREIA, Terreno.CONCRETO]:
+		assert_false(Terreno.marks_footprints(t), "não marca: %s" % t)
+	assert_true(Terreno.ROCHA_NEVE in Terreno.SOLIDOS and Terreno.ROCHA_NEVE in Terreno.OPACOS)
+	assert_eq(Terreno.RELEVO.back(), Terreno.ROCHA_NEVE)
+	assert_eq(int(Terreno.ALTURA[Terreno.ROCHA_NEVE]), 12)
+	assert_false(Terreno.GELO in Terreno.SOLIDOS)
+	assert_false(Terreno.NEVE_PISADA in Terreno.SOLIDOS)
+
+
+func test_objective_enum_values():
+	assert_eq(MissionDef.Objective.DESTROY, 1)
+	assert_eq(MissionDef.Objective.RESCUE, 3)
+	assert_eq(MissionDef.Objective.PHOTO, 4)
+	assert_eq(MissionDef.new().footprint_life_s, 40.0)
