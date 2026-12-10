@@ -167,5 +167,7 @@ func test_survivor_moves_up_the_line_and_counts():
 	# o jogador para logo depois da borda da zona, a 22 px do centro
 	m.player.global_position = ext + Vector2(0, 22)
 	await wait_seconds(1.6)
-	assert_lt(cell.prisoners[1].global_position.distance_to(m.player.global_position), 20.0)
+	# o soldado embarca no centro; o sobrevivente que o seguia embarca junto
+	assert_lte(cell.prisoners[1].global_position.distance_to(ext), ExtractionZone.RESCUE_RADIUS)
+	assert_false(cell.prisoners[1].visible)
 	assert_signal_emitted_with_parameters(m, "ended", [MissionOutcome.Result.SUCCESS])

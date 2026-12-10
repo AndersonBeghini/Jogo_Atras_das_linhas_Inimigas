@@ -640,8 +640,11 @@ func abort() -> void:
 	_check_end()
 
 
-func extraction_progress() -> float:
-	return _extraction.progress() if _extraction else 0.0
+## Espera até a tela de resultado: com embarque, o tempo da decolagem.
+func end_delay() -> float:
+	if _extraction and _extraction.boarded:
+		return ExtractionZone.TAKEOFF_S + 0.5
+	return END_DELAY_S
 
 
 func compass_target() -> Vector2:
@@ -675,9 +678,7 @@ func _check_end() -> void:
 	player.controls_enabled = false
 	ended.emit(r)
 	if hud:
-		hud.show_message(MissionOutcome.display_name(r), END_DELAY_S + 1.0)
-	if r == MissionOutcome.Result.SUCCESS or r == MissionOutcome.Result.FAIL_NO_OBJECTIVE:
-		player.visible = false  # embarcou no helicóptero
+		hud.show_message(MissionOutcome.display_name(r), end_delay() + 1.0)
 	var stats := {
 		"hits_taken": player.wounds.total_hits_taken, "alarm_raised": alarm_raised,
 		"time_left_ratio": clock.elapsed_ratio_left(), "mission_id": def.id, "theater": def.theater,
@@ -687,7 +688,7 @@ func _check_end() -> void:
 	var counts: bool = g != null and g.current != null and g.current.in_progress_mission == def.id
 	if counts:
 		g.record_result(r, stats)
-	get_tree().create_timer(END_DELAY_S, false).timeout.connect(_after_end.bind(counts))
+	get_tree().create_timer(end_delay(), false).timeout.connect(_after_end.bind(counts))
 
 
 func _after_end(counts: bool) -> void:

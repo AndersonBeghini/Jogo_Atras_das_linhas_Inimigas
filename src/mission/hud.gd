@@ -15,7 +15,6 @@ var _posture: Label
 var _message: Label
 var _compass: Control
 var _msg_t := 0.0
-var _extract_bar: ProgressBar
 static var _SELECTED_BOX := _item_box(Tema.C_PERIGO)
 static var _PLAIN_BOX := _item_box(Color(0, 0, 0, 0))
 
@@ -67,13 +66,6 @@ func _ready() -> void:
 	_message.offset_top = 40
 	_message.offset_bottom = 60
 	root.add_child(_message)
-	_extract_bar = ProgressBar.new()
-	_extract_bar.show_percentage = false
-	_extract_bar.size = Vector2(80, 6)
-	_extract_bar.position = Vector2(280, 300)
-	_extract_bar.max_value = 1.0
-	_extract_bar.visible = false
-	root.add_child(_extract_bar)
 
 
 func show_message(text: String, seconds: float = 3.0) -> void:
@@ -104,9 +96,6 @@ func _process(delta: float) -> void:
 	_posture.text = POSTURE_NAMES[p.posture]
 	_msg_t -= delta
 	_message.visible = _msg_t > 0.0
-	var prog := controller.extraction_progress()
-	_extract_bar.visible = prog > 0.0
-	_extract_bar.value = prog
 	_compass.queue_redraw()
 
 
