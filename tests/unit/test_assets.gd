@@ -1,5 +1,9 @@
 extends GutTest
 
+## md5 (hex dos pixels) das linhas aprovadas antes do Ártico: não podem mudar.
+const HASH_TERRENO_ANTIGO := "29852077b294cf1a37c01f203ef656da"
+const HASH_RELEVO_ANTIGO := "7e34fdda2642a5c139e3a38e4160a2ba"
+
 const REQUIRED := [
 	"res://assets/tiles/terreno_tileset.tres",
 	"res://assets/tiles/relevo_tileset.tres",
@@ -28,6 +32,13 @@ const REQUIRED := [
 	"res://assets/sprites/objetos/tanque.png",
 	"res://assets/sprites/objetos/jipe.png",
 	"res://assets/sprites/soldados/prisioneiro.png",
+	"res://assets/sprites/soldados/cientista.png",
+	"res://assets/sprites/objetos/pinheiro.png",
+	"res://assets/sprites/objetos/pegada.png",
+	"res://assets/sprites/objetos/estacao.png",
+	"res://assets/sprites/objetos/aviao_pista.png",
+	"res://assets/sprites/objetos/gerador.png",
+	"res://assets/sfx/obturador.wav",
 	"res://assets/sprites/particulas/fumaca.png",
 	"res://assets/sprites/particulas/fogo.png",
 	"res://assets/sprites/particulas/faisca.png",
@@ -91,3 +102,42 @@ func test_plane_art_and_loop():
 	var s: AudioStreamWAV = load("res://assets/sfx/aviao.wav")
 	assert_eq(s.loop_mode, AudioStreamWAV.LOOP_FORWARD)
 	assert_almost_eq(s.get_length(), 2.0, 0.01)
+
+
+func _img(path: String) -> Image:
+	return Image.load_from_file(ProjectSettings.globalize_path(path))
+
+
+func test_linhas_antigas_do_terreno_intactas():
+	var im := _img("res://assets/tiles/terreno.png")
+	assert_eq(im.get_height(), 16 * Terreno.ROWS)
+	assert_eq(im.get_region(Rect2i(0, 0, 128, 32)).get_data().hex_encode().md5_text(), HASH_TERRENO_ANTIGO)
+
+
+func test_linhas_antigas_do_relevo_intactas():
+	var im := _img("res://assets/tiles/relevo.png")
+	assert_eq(im.get_height(), Terreno.RELEVO_TILE.y * Terreno.RELEVO.size())
+	var antigo := Rect2i(0, 0, Terreno.RELEVO_TILE.x * 16, Terreno.RELEVO_TILE.y * 4)
+	assert_eq(im.get_region(antigo).get_data().hex_encode().md5_text(), HASH_RELEVO_ANTIGO)
+
+
+func test_tileset_tem_tiles_de_neve():
+	var src: TileSetAtlasSource = (load("res://assets/tiles/terreno_tileset.tres") as TileSet).get_source(0)
+	for t in [Terreno.NEVE, Terreno.NEVE2, Terreno.NEVE_PISADA, Terreno.GELO, Terreno.ROCHA_NEVE]:
+		assert_true(src.has_tile(t), str(t))
+	assert_gt(src.get_tile_data(Terreno.ROCHA_NEVE, 0).get_collision_polygons_count(0), 0)
+	assert_gt(src.get_tile_data(Terreno.ROCHA_NEVE, 0).get_collision_polygons_count(1), 0)
+	assert_eq(src.get_tile_data(Terreno.GELO, 0).get_collision_polygons_count(0), 0)
+	var rel: TileSetAtlasSource = (load("res://assets/tiles/relevo_tileset.tres") as TileSet).get_source(0)
+	assert_true(rel.has_tile(Terreno.relief_atlas(Terreno.ROCHA_NEVE, 15)))
+
+
+func test_alvos_do_artico_tem_dois_quadros():
+	for n in ["aviao_pista", "gerador"]:
+		var im := _img("res://assets/sprites/objetos/%s.png" % n)
+		assert_eq(im.get_size(), Vector2i(64, 40), n)
+
+
+func test_cientista_tem_folha_de_soldado():
+	var im := _img("res://assets/sprites/soldados/cientista.png")
+	assert_eq(im.get_size(), Vector2i(16 * 5 * 4, 24 * 6))

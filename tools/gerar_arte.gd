@@ -26,6 +26,10 @@ const C_TERRA := Color("7a5a3a")
 const C_SACO := Color("c2a56e")
 const C_SACO_ESC := Color("8f774a")
 const C_CONTORNO := Color("1e1a16")
+const C_NEVE := Color("e8eef2")
+const C_NEVE2 := Color("dfe7ed")
+const C_NEVE_SOMBRA := Color("c4d2de")
+const C_NEVE_CLARA := Color("f7fafc")
 const C_PELE := Color("d9a77c")
 const C_ARMA := Color("2b2b2b")
 const C_SANGUE := Color("6e1414")
@@ -42,6 +46,12 @@ const PRISIONEIRO := {
 	"capacete": Color("3a2a1c"), "capacete_claro": Color("5a4430"), "mochila": Color("8e8a80"),
 	"boina": false, "arma": Color("d9a77c"),
 }
+## Cientista (resgate no Ártico): parka clara com capuz de pele, sem arma.
+const CIENTISTA := {
+	"uniforme": Color("d8dee4"), "uniforme_esc": Color("a9b3bd"), "mancha": Color("c6ced6"),
+	"capacete": Color("a8865a"), "capacete_claro": Color("d2b48a"), "mochila": Color("4a6a8a"),
+	"boina": false, "arma": Color("d9a77c"),
+}
 const INIMIGO := {
 	"uniforme": Color("8c7a4f"), "uniforme_esc": Color("6b5c3a"), "mancha": Color("a08c5c"),
 	"capacete": Color("a83a2a"), "capacete_claro": Color("c95a40"), "mochila": Color("5a4a30"),
@@ -55,6 +65,8 @@ var rng_relevo := RandomNumberGenerator.new()
 var rng_aviao := RandomNumberGenerator.new()
 ## Sequência própria da arte do Deserto 2 a 4: não mexe no que já foi aprovado.
 var rng_deserto := RandomNumberGenerator.new()
+## Sequência própria da arte do Ártico: não mexe no que já foi aprovado.
+var rng_artico := RandomNumberGenerator.new()
 
 
 func _init() -> void:
@@ -66,6 +78,7 @@ func _init() -> void:
 	gerar_soldado("inimigo", INIMIGO)
 	gerar_objetos()
 	gerar_soldado("prisioneiro", PRISIONEIRO)
+	gerar_soldado("cientista", CIENTISTA)
 	# Ícone, sons e músicas já aprovados: partem sempre do mesmo estado do sorteador,
 	# para que mudanças na arte acima não os alterem.
 	rng.state = -6810719499343826283
@@ -73,6 +86,7 @@ func _init() -> void:
 	gerar_sons()
 	gerar_musicas()
 	gerar_som_aviao()
+	gerar_som_obturador()
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		copiar_cc0(args[0])
@@ -227,10 +241,40 @@ func gerar_terreno() -> void:
 		var wy := o.y + rng.randi_range(2, 14)
 		rect(im, wx, wy, rng.randi_range(3, 5), 1, Color("8fd0cc"))
 	rng = principal
+	_terreno_artico(im)
 	salvar(im, "tiles/terreno.png")
 	_criar_tileset()
 	_gerar_relevo()
 	_gerar_bordas()
+
+
+## Linha 2 do atlas: neve, neve pisada, gelo e o chão da rocha nevada (sequência própria).
+func _terreno_artico(im: Image) -> void:
+	var principal := rng
+	rng = rng_artico
+	rng.seed = 8080
+	for spec in [[Terreno.NEVE, C_NEVE], [Terreno.NEVE2, C_NEVE2], [Terreno.ROCHA_NEVE, C_NEVE2]]:
+		var o: Vector2i = spec[0] * 16
+		rect(im, o.x, o.y, 16, 16, spec[1])
+		speckle(im, o.x, o.y, 16, 16, [C_NEVE_SOMBRA, C_NEVE_CLARA], 12)
+	# neve pisada: estrada batida, acinzentada, com sulcos de pneu
+	var o := Terreno.NEVE_PISADA * 16
+	rect(im, o.x, o.y, 16, 16, Color("c3ccd3"))
+	speckle(im, o.x, o.y, 16, 16, [Color("aeb8c1"), Color("d6dde2")], 16)
+	for y in 16:
+		if (y + 2) % 4 != 0:
+			px(im, o.x + 4, o.y + y, Color("9aa6b1"))
+			px(im, o.x + 11, o.y + y, Color("9aa6b1"))
+	# gelo: lago congelado azul claro com riscos brilhantes
+	o = Terreno.GELO * 16
+	rect(im, o.x, o.y, 16, 16, Color("a9d0e0"))
+	speckle(im, o.x, o.y, 16, 16, [Color("9cc4d6"), Color("bfdeea")], 14)
+	for i in 3:
+		var gx := o.x + rng.randi_range(0, 9)
+		var gy := o.y + rng.randi_range(1, 14)
+		for k in rng.randi_range(4, 6):
+			px(im, gx + k, gy - k / 3, Color("e6f4f9"))
+	rng = principal
 
 
 func _criar_tileset() -> void:
@@ -252,7 +296,7 @@ func _criar_tileset() -> void:
 	for y in Terreno.ROWS:
 		for x in Terreno.COLS:
 			var c := Vector2i(x, y)
-			if y == 1 and x > 6:
+			if (y == 1 and x > 6) or (y == 2 and x > 4):
 				continue
 			src.create_tile(c)
 			var td := src.get_tile_data(c, 0)
@@ -355,6 +399,26 @@ func _tile_relevo(im: Image, ox: int, oy: int, mat: Vector2i, mask: int) -> void
 						if bx > x0:
 							rect(im, bx, face + fila, 1, 6, Color("7c6646"))
 				rect(im, x0, y1 - 1, x1 - x0, 1, Color("5e4a30"))
+		Terreno.ROCHA_NEVE:
+			# topo coberto de neve; face de rocha cinza-azulada com neve escorrendo
+			rect(im, x0, y0, x1 - x0, fim_topo - y0, C_NEVE)
+			speckle(im, x0 + 1, y0 + 1, maxi(x1 - x0 - 2, 1), maxi(fim_topo - y0 - 2, 1), [C_NEVE_SOMBRA, C_NEVE_CLARA], 8)
+			if not s:
+				for yy in range(face, y1):
+					var t := float(yy - face) / float(maxi(y1 - face, 1))
+					rect(im, x0, yy, x1 - x0, 1, Color("6a7380").lerp(Color("444b55"), t))
+				for xx in range(x0, x1):
+					var gota := 1 + int(xx * 7 % 3)
+					rect(im, xx, face, 1, gota, C_NEVE_SOMBRA)
+				for k in 2:
+					var cx := ox + 4 + rng.randi_range(0, 8)
+					rect(im, cx, face + 3, 1, rng.randi_range(3, h - 4), Color("363c44"))
+			for c in [[not n and not w, x0, y0, 1, 1], [not n and not e, x1 - 1, y0, -1, 1],
+					[not s and not w, x0, y1 - 1, 1, -1], [not s and not e, x1 - 1, y1 - 1, -1, -1]]:
+				if c[0]:
+					for i in 3:
+						for j in 3 - i:
+							im.set_pixel(c[1] + i * c[3], c[2] + j * c[4], Color(0, 0, 0, 0))
 		_:  # rocha
 			rect(im, x0, y0, x1 - x0, fim_topo - y0, Color("8c7e70"))
 			speckle(im, x0 + 1, y0 + 1, maxi(x1 - x0 - 2, 1), maxi(fim_topo - y0 - 4, 1), [Color("a39484"), Color("c0b2a0")], 10)
@@ -711,6 +775,14 @@ func gerar_objetos() -> void:
 	_cela()
 	_tanque()
 	_jipe()
+	# Ártico: sequência própria
+	rng = rng_artico
+	rng.seed = 8282
+	_pinheiro()
+	_pegada()
+	_estacao()
+	_aviao_pista()
+	_gerador()
 	rng = principal
 
 
@@ -1056,6 +1128,129 @@ func _projeteis() -> void:
 
 # ================================================================ deserto 2 a 4
 ## Palmeira 32×48: pé do tronco em (16, 44).
+## Pinheiro 32×48 com neve nos galhos; pé do tronco em (16, 44), como a palmeira.
+func _pinheiro() -> void:
+	var im := img(32, 48)
+	ellipse(im, 19, 44, 9, 2.5, C_SOMBRA)
+	rect(im, 15, 36, 3, 9, Color("6b4e2e"))
+	rect(im, 15, 36, 1, 9, Color("4a3420"))
+	var verde := Color("2f5a3c")
+	var verde_esc := Color("23452e")
+	# quatro andares de galhos, do mais largo (embaixo) ao topo
+	for k in 4:
+		var base := 38 - k * 8
+		var meia := 12 - k * 2.5
+		for row in 11:
+			var y := base - row
+			var w := meia * (1.0 - row / 11.0)
+			if w < 0.5:
+				continue
+			rect(im, int(16 - w), y, int(2 * w) + 1, 1, verde)
+			px(im, int(16 + w), y, verde_esc)
+			px(im, int(16 + w) - 1, y, verde_esc)
+		# neve na beira de cima de cada andar
+		for x in range(int(16 - meia) + 1, int(16 + meia)):
+			if rng.randf() < 0.7:
+				px(im, x, base - 1 - int((1.0 - absf(x - 16.0) / meia) * 3.0), C_NEVE)
+		for i in 5:
+			px(im, 16 + rng.randi_range(-int(meia) + 2, int(meia) - 2), base - rng.randi_range(2, 7), C_NEVE_CLARA)
+	px(im, 16, 4, C_NEVE_CLARA)
+	outline(im, 0, 0, 32, 48)
+	salvar(im, "sprites/objetos/pinheiro.png")
+
+
+## Pegadas 16×8: quadro 0 um par de pés, quadro 1 marca de arrasto (rastejando).
+## Desenhadas apontando para cima (norte); o jogo gira conforme a direção.
+func _pegada() -> void:
+	var im := img(16, 8)
+	var c := Color("7d90a6")
+	ellipse(im, 2.5, 4.5, 1.2, 2.2, c)
+	ellipse(im, 5.5, 2.5, 1.2, 2.2, c)
+	rect(im, 9, 0, 2, 8, Color(c, 0.7))
+	rect(im, 13, 0, 2, 8, Color(c, 0.7))
+	rect(im, 11, 2, 2, 4, Color(c, 0.4))
+	salvar(im, "sprites/objetos/pegada.png")
+
+
+## Estação de pesquisa 48×48 (alvo da foto): cabana com cúpula de radar e mastro; base em y 44.
+func _estacao() -> void:
+	var im := img(48, 48)
+	ellipse(im, 26, 44, 20, 3.5, C_SOMBRA)
+	# cabana: teto nevado, parede vermelha
+	rect(im, 6, 26, 26, 18, Color("a8382a"))
+	rect(im, 6, 26, 26, 2, Color("c85a40"))
+	rect(im, 6, 42, 26, 2, Color("7a2a20"))
+	rect(im, 4, 20, 30, 6, C_NEVE)
+	rect(im, 4, 25, 30, 1, C_NEVE_SOMBRA)
+	rect(im, 12, 32, 5, 4, Color("9cc4d6"))
+	rect(im, 22, 34, 5, 10, Color("4a3020"))
+	# mastro com antenas
+	rect(im, 38, 6, 2, 38, Color("6e7680"))
+	for y in [10, 16, 22]:
+		rect(im, 35, y, 8, 1, Color("8a929c"))
+	px(im, 39, 4, Color("e04030"))
+	# cúpula de radar sobre o teto
+	ellipse(im, 19, 17, 8, 7, Color("e6eaee"))
+	ellipse(im, 17, 15, 4, 3, Color("f8fafc"))
+	rect(im, 11, 18, 16, 2, Color("c4ccd4"))
+	outline(im, 0, 0, 48, 48)
+	salvar(im, "sprites/objetos/estacao.png")
+
+
+## Avião estacionado 2 quadros 32×40 (intacto, destruído), mesma moldura do radar.
+func _aviao_pista() -> void:
+	var im := img(64, 40)
+	for fr in 2:
+		var o := fr * 32
+		ellipse(im, o + 19, 36, 14, 4, C_SOMBRA)
+		if fr == 0:
+			var corpo := Color("8e979f")
+			# fuselagem norte-sul, asas leste-oeste, cauda em cima
+			rect(im, o + 14, 6, 5, 30, corpo)
+			rect(im, o + 14, 6, 1, 30, Color("b0b8c0"))
+			rect(im, o + 2, 20, 29, 5, corpo)
+			rect(im, o + 2, 20, 29, 1, Color("b0b8c0"))
+			rect(im, o + 9, 8, 15, 3, corpo)
+			rect(im, o + 15, 28, 3, 4, Color("3a5068"))
+			rect(im, o + 4, 22, 3, 2, Color("5a6066"))
+			rect(im, o + 26, 22, 3, 2, Color("5a6066"))
+			rect(im, o + 15, 35, 3, 2, Color("2a2a2a"))
+		else:
+			ellipse(im, o + 16, 28, 14, 7, Color("2a2420"))
+			rect(im, o + 6, 22, 10, 3, Color("5a5550"))
+			rect(im, o + 18, 18, 9, 3, Color("4a4540"))
+			rect(im, o + 14, 10, 4, 14, Color("4a4038"))
+			speckle(im, o + 3, 12, 26, 24, [Color("1e1a16"), Color("8a3a20")], 40)
+		outline(im, o, 0, 32, 40)
+	salvar(im, "sprites/objetos/aviao_pista.png")
+
+
+## Gerador 2 quadros 32×40 (intacto, destruído): caixa com faixas de alerta e escapamento.
+func _gerador() -> void:
+	var im := img(64, 40)
+	for fr in 2:
+		var o := fr * 32
+		ellipse(im, o + 19, 36, 14, 4, C_SOMBRA)
+		if fr == 0:
+			rect(im, o + 5, 14, 22, 22, Color("5e6a52"))
+			rect(im, o + 5, 14, 22, 2, Color("7a8a6a"))
+			rect(im, o + 5, 10, 22, 4, C_NEVE)
+			for k in 5:
+				rect(im, o + 6 + k * 4, 30, 2, 4, Color("d9b030"))
+			rect(im, o + 9, 18, 14, 8, Color("3e463a"))
+			for y in [19, 21, 23]:
+				rect(im, o + 10, y, 12, 1, Color("2a3028"))
+			rect(im, o + 23, 3, 3, 8, Color("4a4e54"))
+			rect(im, o + 22, 3, 5, 1, Color("2a2a2a"))
+		else:
+			ellipse(im, o + 16, 30, 13, 6, Color("2a2420"))
+			rect(im, o + 6, 22, 20, 8, Color("3a3830"))
+			rect(im, o + 8, 18, 4, 6, Color("4a4038"))
+			speckle(im, o + 4, 14, 24, 22, [Color("1e1a16"), Color("8a3a20")], 40)
+		outline(im, o, 0, 32, 40)
+	salvar(im, "sprites/objetos/gerador.png")
+
+
 func _palmeira() -> void:
 	var im := img(32, 48)
 	ellipse(im, 19, 44, 9, 2.5, C_SOMBRA)
@@ -1337,6 +1532,23 @@ func gerar_sons() -> void:
 		lp = lerpf(lp, _ruido(), 0.08)
 		a[i] = (lp * 1.4 + sin(TAU * 48.0 * t) * 0.5) * pulso * 0.8
 	_wav(a, "sfx/helicoptero.wav", true)
+
+
+## Obturador da câmera: dois cliques curtos (sequência própria).
+func gerar_som_obturador() -> void:
+	var antigo := rng
+	rng = rng_artico
+	rng.seed = 8383
+	var n := int(SR * 0.16)
+	var a := PackedFloat32Array()
+	a.resize(n)
+	for i in n:
+		var t := float(i) / SR
+		var e1 := exp(-t * 180.0)
+		var e2 := exp(-maxf(t - 0.08, 0.0) * 160.0) if t >= 0.08 else 0.0
+		a[i] = _ruido() * (e1 + e2 * 0.8) * 0.7 + sin(TAU * 2400.0 * t) * e1 * 0.3
+	_wav(a, "sfx/obturador.wav", false)
+	rng = antigo
 
 
 ## Ronco dos dois motores do avião (loop de 2 s). Usa a própria sequência de sorteios.
