@@ -72,3 +72,22 @@ func test_trilha_de_pegada_apagada():
 	p.prune(100.0)
 	assert_eq(p.next_on_trail(a, 100.0), -1)
 	assert_false(p.alive(a, 100.0))
+
+
+func test_trilha_prefere_o_mesmo_dono():
+	# soldado (1) e prisioneiro (2) andando juntos: as marcas se intercalam
+	var p := Pegadas.new()
+	var a0 := p.add(Vector2(0, 0), Vector2.RIGHT, 0.0, false, 1)
+	p.add(Vector2(-6, 0), Vector2.RIGHT, 0.1, false, 2)
+	var a1 := p.add(Vector2(12, 0), Vector2.RIGHT, 0.4, false, 1)
+	p.add(Vector2(6, 0), Vector2.RIGHT, 0.5, false, 2)
+	var a2 := p.add(Vector2(24, 0), Vector2.RIGHT, 0.8, false, 1)
+	assert_eq(p.next_on_trail(a0, 1.0), a1)
+	assert_eq(p.next_on_trail(a1, 1.0), a2)
+
+
+func test_trilha_sem_marca_do_mesmo_dono_usa_outra():
+	var p := Pegadas.new()
+	var a0 := p.add(Vector2(0, 0), Vector2.RIGHT, 0.0, false, 1)
+	var b := p.add(Vector2(10, 0), Vector2.RIGHT, 0.2, false, 2)
+	assert_eq(p.next_on_trail(a0, 1.0), b)

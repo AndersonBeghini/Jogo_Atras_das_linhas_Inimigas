@@ -10,15 +10,15 @@ const MAX := 600
 const TRAIL_LINK_PX := 40.0
 
 var life_s := 40.0
-## {id, pos, dir, t, faint}, em ordem de criação.
+## {id, pos, dir, t, faint, source}, em ordem de criação. `source`: quem pisou (id da instância).
 var _list: Array[Dictionary] = []
 var _next_id := 0
 
 
-func add(pos: Vector2, dir: Vector2, now: float, faint: bool = false) -> int:
+func add(pos: Vector2, dir: Vector2, now: float, faint: bool = false, source: int = 0) -> int:
 	var id := _next_id
 	_next_id += 1
-	_list.append({"id": id, "pos": pos, "dir": dir, "t": now, "faint": faint})
+	_list.append({"id": id, "pos": pos, "dir": dir, "t": now, "faint": faint, "source": source})
 	if _list.size() > MAX:
 		_list = _list.slice(_list.size() - MAX)
 	return id
@@ -74,14 +74,20 @@ func newest_visible(now: float, accept: Callable) -> int:
 
 
 ## A próxima pegada da trilha: a mais antiga entre as mais novas que `id`, perto dela.
+## Prefere a de quem fez `id`: com o prisioneiro atrás do soldado, as marcas se intercalam
+## e o guarda iria e voltaria entre as duas trilhas.
 func next_on_trail(id: int, now: float) -> int:
 	var from := _find(id)
 	if from.is_empty():
 		return -1
+	var other := -1
 	for e in _list:
 		if e.id > id and _is_alive(e, now) and (e.pos as Vector2).distance_to(from.pos) <= TRAIL_LINK_PX:
-			return e.id
-	return -1
+			if e.source == from.source:
+				return e.id
+			if other < 0:
+				other = e.id
+	return other
 
 
 ## Cópia das marcas (com `alpha` já calculado), para desenhar.

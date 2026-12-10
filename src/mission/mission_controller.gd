@@ -29,6 +29,7 @@ var player: Player
 var footprints: FootprintLayer
 ## Neve caindo na tela (nevasca). Definir em _build_level.
 var snowfall := false
+var _snow: CPUParticles2D
 var clock: MissionClock
 var alarm_raised := false
 var objective_done := false
@@ -539,7 +540,8 @@ func _spawn_player(g: Node) -> void:
 	cam.make_current.call_deferred()
 
 
-## Nevasca: flocos caindo na diagonal em volta da câmera (presos ao jogador, soltos no mundo).
+## Nevasca: flocos caindo na diagonal em volta da câmera. Ficam na fase (não no jogador,
+## que some a bordo do avião e do helicóptero) e acompanham a câmera em _physics_process.
 func _add_snowfall() -> void:
 	var p := CPUParticles2D.new()
 	p.name = "Nevasca"
@@ -558,9 +560,18 @@ func _add_snowfall() -> void:
 	p.scale_amount_max = 3.0
 	p.color = Color(1, 1, 1, 0.95)
 	p.z_index = 50
-	p.position = Vector2(0, -60)
-	player.add_child(p)
+	add_child(p)
+	_snow = p
+	_follow_snow()
 	p.emitting = true
+
+
+func _follow_snow() -> void:
+	if _snow == null:
+		return
+	var cam := get_viewport().get_camera_2d()
+	var center := cam.get_screen_center_position() if cam else player.global_position
+	_snow.global_position = center + Vector2(0, -60)
 
 
 ## Noite: luz fraca em volta do soldado (~70 px), para ele não se perder no escuro.
@@ -756,6 +767,7 @@ func compass_target() -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
+	_follow_snow()
 	if _ended:
 		return
 	clock.tick(delta)

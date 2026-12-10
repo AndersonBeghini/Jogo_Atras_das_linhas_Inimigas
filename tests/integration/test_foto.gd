@@ -107,3 +107,14 @@ func test_hud_mostra_camera():
 	await wait_physics_frames(2)
 	var l: Label = m.hud._item_labels[&"camera"]
 	assert_eq(l.text, "Câmera")
+
+
+func test_morto_nao_fotografa():
+	await _make(JOGADOR + Vector2(60, 0))
+	m.player.wounds.total_hits_taken = 0
+	while not m.player.is_dead():
+		m.player.apply_explosion(1)
+	watch_signals(m.player)
+	assert_false(m.player.take_photo())
+	assert_signal_not_emitted(m.player, "photo_missed")
+	assert_false(alvo.is_destroyed)

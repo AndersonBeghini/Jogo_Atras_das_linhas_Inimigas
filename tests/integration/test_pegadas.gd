@@ -86,7 +86,7 @@ func test_prisioneiro_marca():
 		lvl.paint_rect(Rect2i(0, 33, 60, 4), Terreno.NEVE_PISADA)
 		out.append(lvl.add_cell(Vector2(400, 300), 1)))
 	var cell: PrisonCell = out[0]
-	cell.prisoners[0].free_and_follow(m.player, 0)
+	cell._on_door(m.player)  # abre a cela como se o jogador chegasse à porta
 	await _walk(2.0)
 	var e := _layer().trail.entries()
 	assert_gt(e.size(), 0)
@@ -96,3 +96,25 @@ func test_prisioneiro_marca():
 func test_vida_da_missao():
 	await _make(Callable(), 15.0)
 	assert_eq(_layer().trail.life_s, 15.0)
+
+
+func test_prisioneiro_correndo_nao_quebra_a_trilha():
+	# preso longe do jogador: corre para alcançá-lo e as marcas seguidas ficam ligadas
+	var out := []
+	await _make(func(lvl: MissionController) -> void:
+		out.append(lvl.add_cell(Vector2(700, 300), 1)))
+	var p: Prisoner = out[0].prisoners[0]
+	out[0]._on_door(m.player)  # abre a cela como se o jogador chegasse à porta
+	await wait_seconds(3.0)
+	var marks: Array = _layer().trail.entries().filter(func(x: Dictionary) -> bool: return x.source == p.get_instance_id())
+	assert_gt(marks.size(), 3)
+	for i in marks.size() - 1:
+		assert_lt((marks[i].pos as Vector2).distance_to(marks[i + 1].pos), Pegadas.TRAIL_LINK_PX * 0.8, "passo %d" % i)
+
+
+func test_marca_guarda_o_dono():
+	await _make()
+	await _walk(1.0)
+	var e := _layer().trail.entries()
+	assert_gt(e.size(), 0)
+	assert_eq(e[0].source, m.player.get_instance_id())

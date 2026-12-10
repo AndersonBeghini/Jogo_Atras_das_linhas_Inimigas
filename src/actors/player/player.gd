@@ -320,7 +320,7 @@ func _footsteps(delta: float, moving: bool) -> void:
 	if is_in_group("player"):
 		var fp := FootprintLayer.find(get_tree())
 		if fp:
-			fp.try_stamp(global_position, facing, crawl)
+			fp.try_stamp(global_position, facing, crawl, get_instance_id())
 
 
 func _update_anim(moving: bool) -> void:

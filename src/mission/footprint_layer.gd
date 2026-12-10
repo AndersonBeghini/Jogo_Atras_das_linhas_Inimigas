@@ -22,8 +22,8 @@ static func find(tree: SceneTree) -> FootprintLayer:
 	return tree.get_first_node_in_group("pegadas") as FootprintLayer
 
 
-## Carimba uma marca em `pos` se o chão ali é neve. Devolve o id ou -1.
-func try_stamp(pos: Vector2, dir: Vector2, faint: bool) -> int:
+## Carimba uma marca em `pos` se o chão ali é neve. `source`: quem pisou. Devolve o id ou -1.
+func try_stamp(pos: Vector2, dir: Vector2, faint: bool, source: int = 0) -> int:
 	if _terreno == null:
 		_terreno = get_tree().get_first_node_in_group("terreno")
 	if _terreno == null:
@@ -31,7 +31,7 @@ func try_stamp(pos: Vector2, dir: Vector2, faint: bool) -> int:
 	var cell := _terreno.local_to_map(_terreno.to_local(pos))
 	if not Terreno.marks_footprints(_terreno.get_cell_atlas_coords(cell)):
 		return -1
-	var id := trail.add(pos, dir if dir != Vector2.ZERO else Vector2.DOWN, now, faint)
+	var id := trail.add(pos, dir if dir != Vector2.ZERO else Vector2.DOWN, now, faint, source)
 	queue_redraw()
 	return id
 

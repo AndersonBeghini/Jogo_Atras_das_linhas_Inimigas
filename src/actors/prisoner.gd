@@ -108,10 +108,13 @@ func _stamp(delta: float, moving: bool) -> void:
 	if not moving or _step_cd > 0.0:
 		return
 	var crawl := posture == Vision.Posture.CRAWL
-	_step_cd = 0.5 if crawl else 0.38
+	# correndo (ou alcançando o jogador) o passo é mais curto, como o do jogador correndo:
+	# senão as marcas ficam longe demais e a trilha se parte
+	var running := velocity.length() >= Player.SPEED[Vision.Posture.RUN] - 1.0
+	_step_cd = 0.5 if crawl else (0.25 if running else 0.38)
 	var fp := FootprintLayer.find(get_tree())
 	if fp:
-		fp.try_stamp(global_position, facing, crawl)
+		fp.try_stamp(global_position, facing, crawl, get_instance_id())
 
 
 ## Distância, pelo rastro, daqui até o jogador.

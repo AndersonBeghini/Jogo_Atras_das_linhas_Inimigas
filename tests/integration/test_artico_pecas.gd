@@ -84,3 +84,11 @@ func test_alvos_novos():
 		assert_false(t.is_destroyed)
 		t.take_damage(&"time_bomb")
 		assert_true(t.is_destroyed)
+
+
+func test_nevasca_continua_com_o_soldado_a_bordo():
+	await _make(Callable(), true)
+	var p: CPUParticles2D = m.find_children("*", "CPUParticles2D", true, false)[0]
+	m.player.set_airborne(true)
+	await wait_physics_frames(2)
+	assert_true(p.is_visible_in_tree(), "a bordo do avião a nevasca continua na tela")
