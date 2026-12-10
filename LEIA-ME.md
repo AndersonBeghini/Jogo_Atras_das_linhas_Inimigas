@@ -2,13 +2,19 @@
 
 Jogo de ação tática visto de cima. Você é um soldado sozinho, lançado de paraquedas atrás das linhas inimigas, com pouca munição e o relógio correndo. Cumpra o objetivo e chegue ao helicóptero antes que o tempo acabe.
 
-> Versão de teste: Campo de Treinamento e as 4 missões do **Deserto**:
+> Versão de teste: Campo de Treinamento, as 4 missões do **Deserto** e as 4 do **Ártico**:
 > 1. **Vento Seco**: destruir uma antena de radar.
 > 2. **Água Funda**: recuperar uma pasta de documentos num oásis.
 > 3. **Portão de Pedra**: resgatar dois prisioneiros nas ruínas.
 > 4. **Brasa Negra**: destruir três tanques de combustível, à noite.
 >
-> As missões do Ártico e da Floresta vêm depois. No deserto, cada missão abre quando a anterior é cumprida.
+> Ártico:
+> 1. **Lente Fria**: fotografar uma estação de pesquisa.
+> 2. **Asa Partida**: destruir dois aviões estacionados numa pista.
+> 3. **Agulha Verde**: resgatar um cientista num acampamento no pinheiral.
+> 4. **Véu Branco**: destruir três geradores, à noite, numa nevasca.
+>
+> As missões da Floresta vêm depois. Em cada cenário, cada missão abre quando a anterior é cumprida.
 
 ## Como jogar
 
@@ -61,6 +67,13 @@ Abra `build/windows/AtrasDasLinhasInimigas.exe`. Não precisa instalar nada nem 
   - Não fique no caminho: ele atropela.
 - **Vários alvos**: o HUD mostra quantos já foram destruídos. A missão só conta quando todos caem.
 - **Noite**: os inimigos enxergam menos e uma luz fraca acompanha o soldado.
+- **Pegadas na neve** (Ártico):
+  - Você e os prisioneiros deixam pegadas na neve. Elas somem aos poucos (em 40 segundos; na nevasca, bem mais rápido).
+  - Um guarda que vê uma pegada fresca vai até ela e segue a trilha por alguns passos. Isso não dá alarme, mas se ele te encontrar, atira.
+  - Estrada de neve batida, gelo, piso, rocha e trincheira não marcam: use-os para quebrar o rastro.
+  - Rastejando, a marca é mais fraca e some mais depressa.
+  - Pinheiros escondem quem está colado no tronco, como um arbusto.
+- **Câmera** (missões de fotografar): já vem marcada no HUD. Fique perto da instalação, de frente para ela, e use o item. O clarão faz um pouco de barulho.
 
 ### Carreira
 

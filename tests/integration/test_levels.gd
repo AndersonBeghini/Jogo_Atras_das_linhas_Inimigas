@@ -24,7 +24,7 @@ func _count(lvl: Node, cls) -> int:
 
 
 func test_levels_have_required_nodes():
-	for id in ["treino", "deserto_1", "deserto_2", "deserto_3", "deserto_4"]:
+	for id in ["treino", "deserto_1", "deserto_2", "deserto_3", "deserto_4"] + _artico():
 		var lvl := _load(id)
 		assert_true(lvl is MissionController, id)
 		for n in ["Terreno", "Insercao", "Extracao"]:
@@ -95,7 +95,7 @@ func _all(lvl: Node) -> Array:
 func _goals(lvl: MissionController) -> Array:
 	var out: Array = []
 	for n in _all(lvl):
-		if n is CollectItem or n is ObjectiveTarget:
+		if n is CollectItem or n is ObjectiveTarget or n is PhotoTarget:
 			out.append(n.position)
 		elif n is PrisonCell:
 			out.append(n.position + Vector2(0, 10))
@@ -242,3 +242,195 @@ func test_new_desert_routes_avoid_solids():
 					for off in [Vector2.ZERO, Vector2(4, 0), Vector2(-4, 0), Vector2(0, 4), Vector2(0, -4)]:
 						var c := t.local_to_map(p + off)
 						assert_false(t.get_cell_atlas_coords(c) in Terreno.SOLIDOS, "%s: rota %s→%s cruza sólido em %s" % [id, a, b, c])
+
+
+# ------------------------------------------------------------ ártico 1 a 4
+const ARTICO := ["artico_1", "artico_2", "artico_3", "artico_4"]
+
+
+## Fases do Ártico que já existem (test_artico_catalogo exige as quatro).
+func _artico() -> Array:
+	return ARTICO.filter(func(id): return MissionCatalog.get_def(id) != null)
+
+
+func test_artico_catalogo():
+	assert_eq(_artico(), ARTICO)
+
+
+func test_artico_size_and_def():
+	var exp_time := {"artico_1": 540.0, "artico_2": 600.0, "artico_3": 660.0, "artico_4": 720.0}
+	var exp_pts := {"artico_1": 800, "artico_2": 950, "artico_3": 1100, "artico_4": 1250}
+	for id in _artico():
+		var lvl := _load(id)
+		var r: Rect2i = lvl.terrain().get_used_rect()
+		assert_between(r.size.x, 120, 170, id)
+		assert_between(r.size.y, 80, 110, id)
+		assert_eq(lvl.def.theater, "artico", id)
+		assert_eq(lvl.def.index, int(id.right(1)), id)
+		assert_almost_eq(lvl.def.time_limit_s, exp_time[id], 0.1, id)
+		assert_eq(lvl.def.base_points, exp_pts[id], id)
+		assert_false(lvl.def.briefing.is_empty(), id)
+		assert_gt(_goals(lvl).size(), 0, id)
+		var snow := 0
+		for c in lvl.terrain().get_used_cells():
+			if Terreno.marks_footprints(lvl.terrain().get_cell_atlas_coords(c)):
+				snow += 1
+		assert_gt(snow, r.get_area() / 2, "%s: mais da metade do mapa é neve" % id)
+
+
+func test_artico_layouts():
+	var lay := {
+		"artico_1": func(lvl: MissionController) -> void:
+			assert_eq(lvl.def.objective_type, MissionDef.Objective.PHOTO)
+			assert_eq(_count(lvl, PhotoTarget), 1)
+			assert_eq(_all(lvl).filter(func(n): return n is SoldierEnemy and n.mode == "tower").size(), 1)
+			assert_eq(_count(lvl, Bunker), 0)
+			assert_true("pegada" in lvl.def.briefing.to_lower() and "câmera" in lvl.def.briefing.to_lower()),
+		"artico_2": func(lvl: MissionController) -> void:
+			assert_eq(lvl.def.objective_type, MissionDef.Objective.DESTROY)
+			var alvos: Array = _all(lvl).filter(func(n): return n is ObjectiveTarget)
+			assert_eq(alvos.size(), 2)
+			for a in alvos:
+				assert_eq(a.art, &"aviao_pista")
+			assert_eq(lvl.def.bombs_needed, 2)
+			assert_eq(_count(lvl, Jeep), 2)
+			assert_gte(_count(lvl, MgNest), 2),
+		"artico_3": func(lvl: MissionController) -> void:
+			assert_eq(lvl.def.objective_type, MissionDef.Objective.RESCUE)
+			var cells: Array = _all(lvl).filter(func(n): return n is PrisonCell)
+			assert_eq(cells.size(), 1)
+			assert_eq(cells[0].prisoners.size(), 1)
+			assert_eq(cells[0].prisoners[0].sheet, "res://assets/sprites/soldados/cientista.png")
+			assert_eq(_count(lvl, Jeep), 1)
+			var ice := 0
+			for c in lvl.terrain().get_used_cells():
+				if lvl.terrain().get_cell_atlas_coords(c) == Terreno.GELO:
+					ice += 1
+			assert_gt(ice, 150, "lago congelado")
+			assert_gt(_all(lvl).filter(func(n): return n.is_in_group("bush")).size(), 80, "pinheiral"),
+		"artico_4": func(lvl: MissionController) -> void:
+			assert_eq(lvl.def.objective_type, MissionDef.Objective.DESTROY)
+			var alvos: Array = _all(lvl).filter(func(n): return n is ObjectiveTarget)
+			assert_eq(alvos.size(), 3)
+			for a in alvos:
+				assert_eq(a.art, &"gerador")
+			assert_almost_eq(lvl.def.vision_mult, 0.7, 0.001)
+			assert_almost_eq(lvl.def.footprint_life_s, 15.0, 0.001)
+			assert_true(lvl.snowfall)
+			assert_eq(_count(lvl, Jeep), 2)
+			assert_eq(_count(lvl, Bunker), 2)
+			assert_eq(_count(lvl, MgNest), 2)
+			assert_gt(_count(lvl, Mine), 0),
+	}
+	for id in _artico():
+		lay[id].call(_load(id))
+
+
+func test_artico_points_not_inside_walls():
+	for id in _artico():
+		var lvl := _load(id)
+		var t: TileMapLayer = lvl.terrain()
+		var pts: Array = [lvl.get_node("Insercao").position, lvl.get_node("Extracao").position]
+		pts.append_array(_goals(lvl))
+		for e in _all(lvl):
+			if e is SoldierEnemy or e is TurretBase or e is Prisoner:
+				pts.append(e.position)
+				if e is SoldierEnemy:
+					pts.append_array(Array(e.patrol_points))
+			elif e is Jeep:
+				pts.append_array(Array(e.route))
+		for p in pts:
+			assert_false(t.get_cell_atlas_coords(t.local_to_map(p)) in Terreno.SOLIDOS, "%s: ponto %s em tile sólido" % [id, p])
+
+
+func test_artico_mines_far_from_cover():
+	for id in _artico():
+		var lvl := _load(id)
+		var cover: Array = _all(lvl).filter(func(n): return n.is_in_group("bush"))
+		for mn in _all(lvl).filter(func(n): return n is Mine):
+			for b in cover:
+				assert_gt(mn.position.distance_to(b.position), 24.0, "%s: mina %s perto de cobertura" % [id, mn.position])
+
+
+func test_artico_reachable():
+	for id in _artico():
+		var lvl := _load(id)
+		var t: TileMapLayer = lvl.terrain()
+		var ins: Vector2 = lvl.get_node("Insercao").position
+		var ext: Vector2 = lvl.get_node("Extracao").position
+		for g in _goals(lvl):
+			assert_true(_reachable(t, ins, g), "%s: inserção → objetivo %s" % [id, g])
+			assert_true(_reachable(t, g, ext), "%s: objetivo %s → extração" % [id, g])
+
+
+## Pinheiros (troncos) não podem ficar no caminho de patrulhas, jipes e pontos-chave.
+func test_artico_pines_clear_of_routes():
+	for id in _artico():
+		var lvl := _load(id)
+		var keep: Array = [lvl.get_node("Insercao").position, lvl.get_node("Extracao").position]
+		keep.append_array(_goals(lvl))
+		var segs: Array = []
+		for e in _all(lvl):
+			if e is SoldierEnemy or e is TurretBase:
+				keep.append(e.position)
+			if e is SoldierEnemy and e.mode == "patrol":
+				var r := Array(e.patrol_points)
+				r.append(r[0])
+				for i in r.size() - 1:
+					segs.append([r[i], r[i + 1]])
+			elif e is Jeep:
+				var r := Array(e.route)
+				r.append(r[0])
+				for i in r.size() - 1:
+					segs.append([r[i], r[i + 1]])
+		for pine in _all(lvl).filter(func(n): return n.is_in_group("bush") and n is StaticBody2D):
+			for k in keep:
+				assert_gt(pine.position.distance_to(k), 20.0, "%s: pinheiro %s perto de %s" % [id, pine.position, k])
+			for sg in segs:
+				var q := Geometry2D.get_closest_point_to_segment(pine.position, sg[0], sg[1])
+				assert_gt(pine.position.distance_to(q), 14.0, "%s: pinheiro %s na rota" % [id, pine.position])
+
+
+func test_artico_routes_avoid_solids():
+	for id in _artico():
+		var lvl := _load(id)
+		var t: TileMapLayer = lvl.terrain()
+		for e in _all(lvl):
+			var r: Array = []
+			if e is SoldierEnemy and e.mode == "patrol":
+				r = Array(e.patrol_points)
+			elif e is Jeep:
+				r = Array(e.route)
+			if r.is_empty():
+				continue
+			r.append(r[0])
+			for i in r.size() - 1:
+				var a: Vector2 = r[i]
+				var b: Vector2 = r[i + 1]
+				var n := int(a.distance_to(b) / 2.0) + 1
+				for k in n + 1:
+					var p := a.lerp(b, float(k) / n)
+					for off in [Vector2.ZERO, Vector2(4, 0), Vector2(-4, 0), Vector2(0, 4), Vector2(0, -4)]:
+						var c := t.local_to_map(p + off)
+						assert_false(t.get_cell_atlas_coords(c) in Terreno.SOLIDOS, "%s: rota %s→%s cruza sólido em %s" % [id, a, b, c])
+
+
+## Perto da inserção e de cada objetivo há chão que não marca pegadas (quebra o rastro).
+func test_artico_quebra_rastro():
+	for id in _artico():
+		var lvl := _load(id)
+		var t: TileMapLayer = lvl.terrain()
+		var pts: Array = [lvl.get_node("Insercao").position]
+		pts.append_array(_goals(lvl))
+		for p in pts:
+			var c0 := t.local_to_map(p)
+			var found := false
+			for dy in range(-20, 21):
+				for dx in range(-20, 21):
+					var a := t.get_cell_atlas_coords(c0 + Vector2i(dx, dy))
+					if a != Vector2i(-1, -1) and not Terreno.marks_footprints(a) and not a in Terreno.SOLIDOS:
+						found = true
+						break
+				if found:
+					break
+			assert_true(found, "%s: sem chão que quebre o rastro perto de %s" % [id, p])

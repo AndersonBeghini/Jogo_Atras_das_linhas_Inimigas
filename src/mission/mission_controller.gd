@@ -25,6 +25,11 @@ const MUSIC_FLIGHT_DB := -20.0
 
 var skip_parachute := false
 var player: Player
+## Pegadas na neve desta fase.
+var footprints: FootprintLayer
+## Neve caindo na tela (nevasca). Definir em _build_level.
+var snowfall := false
+var _snow: CPUParticles2D
 var clock: MissionClock
 var alarm_raised := false
 var objective_done := false
@@ -185,6 +190,15 @@ func add_objective(n: String, pos: Vector2, art: StringName = &"radar") -> Objec
 	return o
 
 
+## Instalação do objetivo "fotografar".
+func add_photo_target(n: String, pos: Vector2) -> PhotoTarget:
+	var o := PhotoTarget.new()
+	o.name = n
+	o.position = pos
+	add_child(o)
+	return o
+
+
 ## Pasta de documentos do objetivo "pegar item".
 func add_collect(pos: Vector2) -> CollectItem:
 	var c := CollectItem.new()
@@ -207,6 +221,30 @@ func add_palm(pos: Vector2) -> StaticBody2D:
 	b.add_child(shape)
 	var s := Sprite2D.new()
 	s.texture = load("res://assets/sprites/objetos/palmeira.png")
+	s.offset = Vector2(0, -20)  # pé do tronco (16, 44) do quadro 32×48 no nó
+	b.add_child(s)
+	add_child(b)
+	return b
+
+
+## Pinheiro: o tronco (raio 3) bloqueia a passagem, não a visão; colado nele o soldado
+## fica coberto, como num arbusto (grupo "bush"). Retorna null perto demais de uma mina.
+func add_pine(pos: Vector2) -> StaticBody2D:
+	for m in find_children("*", "Mine", false, false):
+		if m.position.distance_to(pos) <= MINE_BUSH_CLEAR_PX:
+			return null
+	var b := StaticBody2D.new()
+	b.position = pos
+	b.collision_layer = 1
+	b.collision_mask = 0
+	b.add_to_group("bush")
+	var shape := CollisionShape2D.new()
+	var c := CircleShape2D.new()
+	c.radius = 3.0
+	shape.shape = c
+	b.add_child(shape)
+	var s := Sprite2D.new()
+	s.texture = load("res://assets/sprites/objetos/pinheiro.png")
 	s.offset = Vector2(0, -20)  # pé do tronco (16, 44) do quadro 32×48 no nó
 	b.add_child(s)
 	add_child(b)
@@ -236,14 +274,17 @@ func add_tent(pos: Vector2) -> StaticBody2D:
 	return b
 
 
-## Cela com `count` prisioneiros (objetivo "resgate").
-func add_cell(pos: Vector2, count: int = 2) -> PrisonCell:
+## Cela com `count` prisioneiros (objetivo "resgate"). `sheet`: outra folha de sprites
+## para os prisioneiros (o cientista do Ártico).
+func add_cell(pos: Vector2, count: int = 2, sheet: String = "") -> PrisonCell:
 	var c := PrisonCell.new()
 	c.name = "Cela"
 	c.position = pos
 	add_child(c)
 	for i in count:
 		var p := Prisoner.new()
+		if sheet != "":
+			p.sheet = sheet
 		p.position = pos + Vector2(-6 + 12 * i - 6 * (count - 2), -9)
 		add_child(p)
 		c.prisoners.append(p)
@@ -431,7 +472,12 @@ func _ready() -> void:
 		var bus := NoiseBus.new()
 		bus.name = "NoiseBus"
 		add_child(bus)
+	# pegadas na neve: antes da fase, para os inimigos acharem a camada no _ready
+	footprints = FootprintLayer.new()
+	footprints.name = "Pegadas"
+	add_child(footprints)
 	_build_level()
+	footprints.trail.life_s = def.footprint_life_s
 	_build_relief()
 	var g := get_node_or_null(^"/root/Game")
 	if g and g.current:
@@ -444,6 +490,8 @@ func _ready() -> void:
 	_spawn_player(g)
 	if def.vision_mult < 1.0:
 		_add_night_light()
+	if snowfall:
+		_add_snowfall()
 	_setup_enemies()
 	for o in get_tree().get_nodes_in_group("objective"):
 		o.destroyed.connect(_on_objective_destroyed)
@@ -454,6 +502,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.controller = self
 	add_child(hud)
+	player.photo_missed.connect(func(): hud.show_message(Textos.MSG_OUT_OF_FRAME, 2.0))
 	pause_menu = PauseMenu.new()
 	pause_menu.controller = self
 	add_child(pause_menu)
@@ -474,6 +523,9 @@ func _spawn_player(g: Node) -> void:
 	player.wounds = WoundState.new(Difficulty.hits_to_die(_level))
 	var lo: Loadout = g.loadout if g and g.loadout else Loadout.default_for(Difficulty.carry_capacity(_level))
 	player.inventory = lo.to_inventory()
+	if def.objective_type == MissionDef.Objective.PHOTO:
+		player.has_camera = true
+		player.selected_item = &"camera"
 	player.position = free_spot(get_node(^"Insercao").position)
 	add_child(player)
 	var cam := ShakeCamera.new()
@@ -486,6 +538,40 @@ func _spawn_player(g: Node) -> void:
 		cam.limit_bottom = r.end.y * 16 + 24  # espaço para a barra do HUD
 	player.add_child(cam)
 	cam.make_current.call_deferred()
+
+
+## Nevasca: flocos caindo na diagonal em volta da câmera. Ficam na fase (não no jogador,
+## que some a bordo do avião e do helicóptero) e acompanham a câmera em _physics_process.
+func _add_snowfall() -> void:
+	var p := CPUParticles2D.new()
+	p.name = "Nevasca"
+	p.amount = 260
+	p.lifetime = 5.0
+	p.preprocess = 5.0
+	p.local_coords = false
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(380, 230)
+	p.direction = Vector2(0.4, 1.0)
+	p.spread = 10.0
+	p.gravity = Vector2(12, 30)
+	p.initial_velocity_min = 25.0
+	p.initial_velocity_max = 45.0
+	p.scale_amount_min = 2.0
+	p.scale_amount_max = 3.0
+	p.color = Color(1, 1, 1, 0.95)
+	p.z_index = 50
+	add_child(p)
+	_snow = p
+	_follow_snow()
+	p.emitting = true
+
+
+func _follow_snow() -> void:
+	if _snow == null:
+		return
+	var cam := get_viewport().get_camera_2d()
+	var center := cam.get_screen_center_position() if cam else player.global_position
+	_snow.global_position = center + Vector2(0, -60)
 
 
 ## Noite: luz fraca em volta do soldado (~70 px), para ele não se perder no escuro.
@@ -635,7 +721,11 @@ func _on_objective_destroyed() -> void:
 		return
 	objective_done = true
 	if hud:
-		var msg := Textos.MSG_COLLECTED if def.objective_type == MissionDef.Objective.COLLECT 			else "Alvo destruído! Vá para o resgate."
+		var msg := "Alvo destruído! Vá para o resgate."
+		if def.objective_type == MissionDef.Objective.COLLECT:
+			msg = Textos.MSG_COLLECTED
+		elif def.objective_type == MissionDef.Objective.PHOTO:
+			msg = Textos.MSG_PHOTO_DONE
 		hud.show_message(msg, 4.0)
 
 
@@ -677,6 +767,7 @@ func compass_target() -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
+	_follow_snow()
 	if _ended:
 		return
 	clock.tick(delta)

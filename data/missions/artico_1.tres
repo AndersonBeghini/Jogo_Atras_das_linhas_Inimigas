@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/mission_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "artico_1"
+theater = "artico"
+index = 1
+title = "Operação Lente Fria"
+briefing = "No norte gelado, o inimigo montou uma estação de pesquisa com uma cúpula de radar que ninguém sabe para que serve. O comando precisa de uma foto dela.
+
+Você leva uma câmera. Chegue perto da estação, fique de frente para ela e use o item para fotografar. Não precisa destruir nada. O clarão faz um pouco de barulho.
+
+Cuidado com a neve: você deixa pegadas, e um guarda que vê uma pegada fresca vai atrás dela. Estradas de neve batida, gelo e o piso da estação não marcam. Use-os para quebrar o rastro. Rastejando, a marca é mais fraca.
+
+O helicóptero espera no nordeste."
+time_limit_s = 540.0
+base_points = 800
+objective_type = 4
+scene_path = "res://levels/artico_1.tscn"

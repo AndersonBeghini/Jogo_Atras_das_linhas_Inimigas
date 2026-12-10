@@ -5,10 +5,10 @@ class_name Carta
 const NAMES := {
 	&"alvo": "Alvo", &"pasta": "Documentos", &"cela": "Prisioneiros", &"resgate": "Resgate",
 	&"insercao": "Salto", &"jogador": "Você", &"capsula": "Cápsula", &"torre": "Torre",
-	&"posicao": "Ninho/bunker",
+	&"posicao": "Ninho/bunker", &"foto": "Fotografar",
 }
 ## Ordem dos itens na legenda.
-const LEGEND_ORDER: Array[StringName] = [&"jogador", &"insercao", &"alvo", &"pasta", &"cela", &"resgate",
+const LEGEND_ORDER: Array[StringName] = [&"jogador", &"insercao", &"alvo", &"foto", &"pasta", &"cela", &"resgate",
 	&"capsula", &"torre", &"posicao"]
 ## Espaço para as coordenadas da grade, em cima e à esquerda.
 const MARGIN := 12.0
@@ -17,6 +17,7 @@ const FONT_SIZE := 16
 
 const C_PAPEL := Color("e9dcb6")
 const C_PAPEL_VERDE := Color("dfe0b6")
+const C_PAPEL_NEVE := Color("eef0ea")
 const C_TINTA := Color("4a3520")
 const C_GRADE := Color(0.29, 0.21, 0.12, 0.22)
 const C_VERMELHO := Color("b8322a")
@@ -28,7 +29,9 @@ const LAYERS := [
 	[&"grama", Color(0, 0, 0, 0), Color("c7d39c"), false],
 	[&"piso", Color("8f8a78"), Color("d3cdb6"), false],
 	[&"estrada", Color("a8916a"), Color("dccaa0"), false],
+	[&"neve", Color(0, 0, 0, 0), Color("eef0ea"), false],
 	[&"agua", Color("4f7f92"), Color("9cc6d2"), false],
+	[&"gelo", Color("7ea4b8"), Color("cfe3ea"), false],
 	[&"sacos", Color("7c6640"), Color("c2a874"), false],
 	[&"concreto", Color("3f3f3a"), Color("aaa99e"), true],
 	[&"rocha", Color("5a4632"), Color("a48c6a"), true],
@@ -70,7 +73,7 @@ static func draw(ci: CanvasItem, area: Rect2, data: MapData) -> Rect2:
 	var r := map_rect(area, world)
 	var k := scale_for(area, world)
 	# o papel cobre também a margem das coordenadas
-	_paper(ci, Rect2(r.position - Vector2(MARGIN, MARGIN), r.size + Vector2(MARGIN + 3.0, MARGIN + 3.0)), data.grass_base)
+	_paper(ci, Rect2(r.position - Vector2(MARGIN, MARGIN), r.size + Vector2(MARGIN + 3.0, MARGIN + 3.0)), data)
 	_terrain(ci, r, world, k, data)
 	_grid(ci, r, world, k)
 	for m in data.markers:
@@ -89,8 +92,13 @@ static func draw(ci: CanvasItem, area: Rect2, data: MapData) -> Rect2:
 	return r
 
 
-static func _paper(ci: CanvasItem, r: Rect2, green: bool) -> void:
-	ci.draw_rect(r, C_PAPEL_VERDE if green else C_PAPEL)
+static func _paper(ci: CanvasItem, r: Rect2, data: MapData) -> void:
+	var cor := C_PAPEL
+	if data.grass_base:
+		cor = C_PAPEL_VERDE
+	elif data.snow_base:
+		cor = C_PAPEL_NEVE
+	ci.draw_rect(r, cor)
 	# manchas do papel (sempre as mesmas)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1944
@@ -116,6 +124,9 @@ static func _terrain(ci: CanvasItem, r: Rect2, world: Rect2, k: float, data: Map
 	for layer in LAYERS:
 		# mapa quase todo de grama (treino): o papel já é verde
 		if layer[0] == &"grama" and data.grass_base:
+			continue
+		# mapa quase todo de neve: o papel já é branco
+		if layer[0] == &"neve" and data.snow_base:
 			continue
 		var rects: Array = t.get(layer[0], [])
 		if rects.is_empty():
@@ -234,6 +245,14 @@ static func icon(ci: CanvasItem, kind: StringName, at: Vector2, s: float, dir: V
 			ci.draw_line(at + Vector2(-s - 2, 0), at + Vector2(s + 2, 0), C_VERMELHO, 1.0)
 			ci.draw_line(at + Vector2(0, -s - 2), at + Vector2(0, s + 2), C_VERMELHO, 1.0)
 			ci.draw_circle(at, 1.5, C_VERMELHO)
+		&"foto":
+			# câmera: corpo, lente e visor
+			var r := Rect2(at - Vector2(s, s * 0.65), Vector2(s * 2.0, s * 1.4))
+			ci.draw_rect(r.grow(1.0), dark)
+			ci.draw_rect(r, Color("5a6470"))
+			ci.draw_rect(Rect2(at + Vector2(-s * 0.7, -s * 0.65 - 2.0), Vector2(s * 0.6, 2.0)), dark)
+			ci.draw_circle(at, s * 0.5, dark)
+			ci.draw_circle(at, s * 0.32, Color("9cc6d2"))
 		&"pasta":
 			var r := Rect2(at - Vector2(s, s * 0.6), Vector2(s * 2.0, s * 1.3))
 			ci.draw_rect(r.grow(1.0), dark)

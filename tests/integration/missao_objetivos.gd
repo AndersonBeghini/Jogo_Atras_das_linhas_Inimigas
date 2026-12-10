@@ -1,9 +1,13 @@
 extends MissionController
-## Fase de teste configurável: 60×40 tiles de areia, inserção, extração e o que `build` montar.
+## Fase de teste configurável: 60×40 tiles (areia ou `fill`), inserção, extração e o que `build` montar.
 
 var build: Callable
 var objective := MissionDef.Objective.DESTROY
 var night_mult := 1.0
+## Chão da fase (neve nos testes do Ártico).
+var fill := Terreno.AREIA
+## Duração das pegadas (MissionDef.footprint_life_s).
+var footprint_life := 40.0
 
 
 func _build_level() -> void:
@@ -16,8 +20,9 @@ func _build_level() -> void:
 	d.base_points = 100
 	d.objective_type = objective
 	d.vision_mult = night_mult
+	d.footprint_life_s = footprint_life
 	def = d
-	var t := make_terrain(Vector2i(60, 40), Terreno.AREIA)
+	var t := make_terrain(Vector2i(60, 40), fill)
 	t.name = "Terreno"
 	add_marker("Insercao", Vector2(80, 560))
 	add_extraction(Vector2(880, 80))

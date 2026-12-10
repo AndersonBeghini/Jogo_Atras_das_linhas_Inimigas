@@ -32,3 +32,13 @@ static func can_see(from: Vector2, facing: Vector2, to: Vector2, base_range: flo
 		return false
 	var angle := absf(rad_to_deg(facing.angle_to(offset)))
 	return angle <= FOV_DEG / 2.0
+
+
+## Uma marca no chão (pegada): só dentro do cone e do alcance, sem o "perto sempre vê".
+static func can_see_mark(from: Vector2, facing: Vector2, to: Vector2, max_range: float) -> bool:
+	var offset := to - from
+	if offset.length() > max_range or facing == Vector2.ZERO:
+		return false
+	if offset == Vector2.ZERO:
+		return true
+	return absf(rad_to_deg(facing.angle_to(offset))) <= FOV_DEG / 2.0

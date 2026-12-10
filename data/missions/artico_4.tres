@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/mission_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "artico_4"
+theater = "artico"
+index = 4
+title = "Operação Véu Branco"
+briefing = "O inimigo esquenta suas posições no norte com uma base de geradores cercada por um muro de concreto. Sem energia, a linha deles congela.
+
+Seu trabalho: destruir os três geradores com explosivos de tempo. Dois ficam lado a lado; o terceiro fica no canto sudeste da base. Leve explosivos de sobra.
+
+A missão é à noite, no meio de uma nevasca. Eles enxergam menos, e a neve que cai cobre as pegadas bem mais depressa. A base tem bunkers nos portões norte e sul, ninhos nos portões laterais e dois jipes armados na estrada em volta. Há uma trincheira a oeste.
+
+O helicóptero espera no sul, depois de um campo minado."
+time_limit_s = 720.0
+base_points = 1250
+objective_type = 1
+scene_path = "res://levels/artico_4.tscn"
+vision_mult = 0.7
+bombs_needed = 2
+footprint_life_s = 15.0

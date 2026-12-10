@@ -7,9 +7,11 @@ signal destroyed
 const TEXTURES := {
 	&"radar": preload("res://assets/sprites/objetos/radar.png"),
 	&"tanque": preload("res://assets/sprites/objetos/tanque.png"),
+	&"aviao_pista": preload("res://assets/sprites/objetos/aviao_pista.png"),
+	&"gerador": preload("res://assets/sprites/objetos/gerador.png"),
 }
 
-## Desenho: &"radar" ou &"tanque" (mesma moldura 2×32×40). Definir antes de entrar na árvore.
+## Desenho: &"radar", &"tanque", &"aviao_pista" ou &"gerador" (mesma moldura 2×32×40). Definir antes de entrar na árvore.
 var art: StringName = &"radar"
 
 var is_destroyed := false

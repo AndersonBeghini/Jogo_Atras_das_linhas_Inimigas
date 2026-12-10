@@ -6,6 +6,8 @@ signal hit
 signal died
 signal item_used(item: StringName)
 signal fired
+## Tentou fotografar sem alvo enquadrado.
+signal photo_missed
 
 const SPEED := {Vision.Posture.WALK: 60.0, Vision.Posture.RUN: 100.0, Vision.Posture.CRAWL: 25.0}
 const FIRE_RATE := 8.0
@@ -14,6 +16,10 @@ const KNIFE_RANGE := 14.0
 const ITEM_CYCLE: Array[StringName] = [&"grenades", &"time_bombs", &"rockets", &"medkits"]
 const POSTURE_CYCLE := [Vision.Posture.WALK, Vision.Posture.RUN, Vision.Posture.CRAWL]
 const BUSH_RADIUS := 8.0
+## Câmera (missões "fotografar"): alcance, abertura e o ruído do clarão.
+const PHOTO_RANGE := 96.0
+const PHOTO_MIN_DOT := 0.5
+const PHOTO_NOISE := 60.0
 
 var posture: int = Vision.Posture.WALK
 var facing := Vector2.DOWN
@@ -24,6 +30,8 @@ var in_bush := false
 var in_trench := false
 var level: int = Difficulty.Level.VETERANO
 var controls_enabled := true
+## Leva a câmera (só nas missões "fotografar"; fora da carga).
+var has_camera := false
 var hit_extent := 4.0
 ## Zonas de arame farpado em que o jogador está (BarbedWire incrementa/decrementa).
 var slow_zones := 0
@@ -130,9 +138,18 @@ func _handle_actions() -> void:
 		do_knife()
 
 
+## Itens que dá para marcar: os da carga e, nas missões "fotografar", a câmera.
+func item_cycle() -> Array[StringName]:
+	var out: Array[StringName] = ITEM_CYCLE.duplicate()
+	if has_camera:
+		out.append(&"camera")
+	return out
+
+
 func cycle_item(step: int) -> void:
-	var i := ITEM_CYCLE.find(selected_item)
-	selected_item = ITEM_CYCLE[posmod(i + step, ITEM_CYCLE.size())]
+	var cycle := item_cycle()
+	var i := cycle.find(selected_item)
+	selected_item = cycle[posmod(i + step, cycle.size())]
 
 
 ## Dispara um tiro do fuzil. Rastejando não dá para atirar.
@@ -175,11 +192,59 @@ func use_selected() -> void:
 				Sfx.play(self, "res://assets/sfx/tiro.wav", global_position, 0.0)
 				NoiseBus.emit_from(self, global_position, NoiseBus.GUNSHOT)
 				item_used.emit(&"rockets")
+		&"camera":
+			take_photo()
 		&"medkits":
 			if wounds.is_wounded() and inventory.use(&"medkits"):
 				wounds.heal()
 				Sfx.play(self, "res://assets/sfx/pegar.ogg", global_position, -4.0)
 				item_used.emit(&"medkits")
+
+
+## Fotografa a instalação enquadrada: perto, à frente e sem nada no caminho.
+## O clarão faz um barulho fraco. Morto ou a bordo, não faz nada.
+func take_photo() -> bool:
+	if not has_camera or is_dead() or not is_in_group("player"):
+		return false
+	var best: PhotoTarget = null
+	var best_d := INF
+	var space := get_world_2d().direct_space_state
+	for o in get_tree().get_nodes_in_group("objective"):
+		if not (o is PhotoTarget) or o.is_destroyed:
+			continue
+		var off: Vector2 = o.global_position - global_position
+		var d := off.length()
+		if d > PHOTO_RANGE or d >= best_d:
+			continue
+		if d > 1.0 and facing.dot(off / d) < PHOTO_MIN_DOT:
+			continue
+		if not space.intersect_ray(PhysicsRayQueryParameters2D.create(global_position, o.global_position, 4)).is_empty():
+			continue
+		best = o
+		best_d = d
+	if best == null:
+		photo_missed.emit()
+		return false
+	best.photograph()
+	_flash()
+	Sfx.play(self, "res://assets/sfx/obturador.wav", global_position, -2.0)
+	NoiseBus.emit_from(self, global_position, PHOTO_NOISE)
+	item_used.emit(&"camera")
+	return true
+
+
+func _flash() -> void:
+	var f := Polygon2D.new()
+	var pts := PackedVector2Array()
+	for i in 12:
+		pts.append(Vector2.from_angle(TAU * i / 12.0) * 10.0)
+	f.polygon = pts
+	f.color = Color(1, 1, 0.9, 0.85)
+	f.position = facing * 6.0 + Vector2(0, -10)
+	add_child(f)
+	var tw := f.create_tween()
+	tw.tween_property(f, "modulate:a", 0.0, 0.15)
+	tw.tween_callback(f.queue_free)
 
 
 ## Faca: mata em silêncio um inimigo logo à frente.
@@ -243,9 +308,19 @@ func _update_cover() -> void:
 
 func _footsteps(delta: float, moving: bool) -> void:
 	_step_cd -= delta
-	if moving and posture != Vision.Posture.CRAWL and _step_cd <= 0.0:
+	if not moving or _step_cd > 0.0:
+		return
+	var crawl := posture == Vision.Posture.CRAWL
+	if crawl:
+		_step_cd = 0.5
+	else:
 		_step_cd = 0.25 if posture == Vision.Posture.RUN else 0.38
 		Sfx.play(self, "res://assets/sfx/passos.ogg", global_position, -18.0, 0.15)
+	# a bordo (fora do grupo "player") não deixa marcas
+	if is_in_group("player"):
+		var fp := FootprintLayer.find(get_tree())
+		if fp:
+			fp.try_stamp(global_position, facing, crawl, get_instance_id())
 
 
 func _update_anim(moving: bool) -> void:

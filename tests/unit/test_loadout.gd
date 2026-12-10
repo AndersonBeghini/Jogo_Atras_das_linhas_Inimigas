@@ -38,3 +38,9 @@ func test_warns_when_fewer_bombs_than_needed():
 func test_brasa_negra_needs_two_bombs():
 	assert_eq(MissionCatalog.get_def("deserto_4").bombs_needed, 2)
 	assert_eq(MissionCatalog.get_def("deserto_1").bombs_needed, 1)
+
+
+func test_photo_has_no_bomb_warning():
+	var l := Loadout.default_for(12)
+	l.counts[&"time_bombs"] = 0
+	assert_eq(l.warnings(MissionDef.Objective.PHOTO), [] as Array[String])

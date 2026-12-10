@@ -14,6 +14,8 @@ const SLOT_GAP := 12.0
 const CATCH_UP_PX := 40.0
 const BUSH_RADIUS := 8.0
 
+## Folha de sprites (definir antes de entrar na árvore): prisioneiro ou cientista.
+var sheet := "res://assets/sprites/soldados/prisioneiro.png"
 var freed := false
 var dead := false
 var posture: int = Vision.Posture.WALK
@@ -32,6 +34,7 @@ var _next := 0
 var _anim: SoldierAnim
 var _silhueta: Silhueta
 var _terreno: TileMapLayer
+var _step_cd := 0.0
 
 
 func _ready() -> void:
@@ -46,7 +49,7 @@ func _ready() -> void:
 	shape.shape = c
 	add_child(shape)
 	_anim = SoldierAnim.new()
-	_anim.setup("res://assets/sprites/soldados/prisioneiro.png")
+	_anim.setup(sheet)
 	add_child(_anim)
 	_silhueta = Silhueta.new()
 	add_child(_silhueta)
@@ -94,8 +97,24 @@ func _physics_process(_delta: float) -> void:
 				moving = true
 		_drop_old_points()
 	move_and_slide()
+	_stamp(_delta, moving)
 	_update_anim(moving)
 	_silhueta.follow(_anim)
+
+
+## Liberto e andando, deixa pegadas na neve como o jogador.
+func _stamp(delta: float, moving: bool) -> void:
+	_step_cd -= delta
+	if not moving or _step_cd > 0.0:
+		return
+	var crawl := posture == Vision.Posture.CRAWL
+	# correndo (ou alcançando o jogador) o passo é mais curto, como o do jogador correndo:
+	# senão as marcas ficam longe demais e a trilha se parte
+	var running := velocity.length() >= Player.SPEED[Vision.Posture.RUN] - 1.0
+	_step_cd = 0.5 if crawl else (0.25 if running else 0.38)
+	var fp := FootprintLayer.find(get_tree())
+	if fp:
+		fp.try_stamp(global_position, facing, crawl, get_instance_id())
 
 
 ## Distância, pelo rastro, daqui até o jogador.

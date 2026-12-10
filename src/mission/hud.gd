@@ -2,7 +2,7 @@ class_name Hud
 extends CanvasLayer
 ## Painel da missão: tempo, munição, itens, ferimentos, postura e bússola.
 
-const ITEM_NAMES := {&"grenades": "Granada", &"time_bombs": "Explosivo", &"rockets": "Foguete", &"medkits": "Kit médico"}
+const ITEM_NAMES := {&"grenades": "Granada", &"time_bombs": "Explosivo", &"rockets": "Foguete", &"medkits": "Kit médico", &"camera": "Câmera"}
 const POSTURE_NAMES := {Vision.Posture.WALK: "Andando", Vision.Posture.RUN: "Correndo", Vision.Posture.CRAWL: "Rastejando"}
 
 var controller: MissionController
@@ -45,7 +45,7 @@ func _ready() -> void:
 	_ammo = Tema.label("")
 	_items = HBoxContainer.new()
 	_items.add_theme_constant_override("separation", 10)
-	for item in Player.ITEM_CYCLE:
+	for item in _cycle():
 		var l := Tema.label("")
 		_item_labels[item] = l
 		_items.add_child(l)
@@ -86,8 +86,8 @@ func _process(delta: float) -> void:
 	else:
 		_time.text = "Treino"
 	_ammo.text = "Balas %d" % p.inventory.rifle_ammo
-	for item in Player.ITEM_CYCLE:
-		_show_item(_item_labels[item], item, p.inventory.count(item), item == p.selected_item)
+	for item in _item_labels:
+		_show_item(_item_labels[item], item, p.inventory.count(item) if item != &"camera" else -1, item == p.selected_item)
 	var w := ""
 	for i in p.wounds.hits_to_die:
 		w += "+" if i < p.wounds.wounds else "o"
@@ -99,10 +99,17 @@ func _process(delta: float) -> void:
 	_compass.queue_redraw()
 
 
-## Item marcado para uso: etiqueta vermelha com texto claro. A fonte pixel tem traço
+## Itens mostrados: os do jogador (com a câmera nas missões "fotografar").
+func _cycle() -> Array[StringName]:
+	if controller and controller.player:
+		return controller.player.item_cycle()
+	return Player.ITEM_CYCLE
+
+
+## Item marcado para uso: etiqueta vermelha com texto claro (n < 0: sem número). A fonte pixel tem traço
 ## de 1 px; negrito falso (contorno ou cópia deslocada) borra as letras.
 func _show_item(l: Label, item: StringName, n: int, selected: bool) -> void:
-	l.text = "%s %d" % [ITEM_NAMES[item], n]
+	l.text = ITEM_NAMES[item] if n < 0 else "%s %d" % [ITEM_NAMES[item], n]
 	l.add_theme_stylebox_override("normal", _SELECTED_BOX if selected else _PLAIN_BOX)
 
 

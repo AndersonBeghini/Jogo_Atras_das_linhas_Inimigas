@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/mission_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "artico_3"
+theater = "artico"
+index = 3
+title = "Operação Agulha Verde"
+briefing = "Um cientista nosso, que estudava o gelo da região, foi capturado e está preso numa cela de grade num acampamento escondido no pinheiral.
+
+Seu trabalho: chegar até a porta da cela para soltá-lo e levá-lo vivo até o helicóptero. Ele segue você e imita a sua postura, mas também deixa pegadas na neve.
+
+Os pinheiros escondem bem, mas a neve entre eles marca cada passo. Um riacho congelado sai do sudoeste e chega a um lago de gelo no meio do mapa: por ali não fica rastro, mas é campo aberto. Um jipe roda em volta do acampamento.
+
+O helicóptero espera no noroeste. Há minas no caminho."
+time_limit_s = 660.0
+base_points = 1100
+objective_type = 3
+scene_path = "res://levels/artico_3.tscn"

@@ -6,6 +6,8 @@ signal alarm_raised
 signal killed
 ## Só no treino: o guarda "marcou" o jogador (sem tiros).
 signal spotted
+## Viu uma pegada na neve e foi atrás dela (sem alarme).
+signal tracking_started
 
 enum State { SENTRY, PATROL, INVESTIGATE, ATTACK, DEAD }
 
@@ -21,6 +23,11 @@ const LOSE_SIGHT_S := 3.0
 const SEARCH_WAIT_S := 3.0
 const SCAN_DEG := 45.0
 const SCAN_PERIOD := 5.0
+## Pegadas na neve: de quanto em quanto tempo procura, que fração da visão alcança,
+## e quantas pegadas segue no máximo.
+const TRACK_CHECK_S := 0.3
+const TRACK_RANGE_MULT := 0.6
+const TRACK_MAX_STEPS := 8
 
 ## "sentry", "patrol" ou "tower"
 @export var mode := "sentry"
@@ -54,6 +61,13 @@ var _fire_cd := 0.0
 var _scan_t := 0.0
 var _alarmed := false
 var _shoot_anim_t := 0.0
+## Pegada que está seguindo (-1 = nenhuma) e quantas já seguiu nesta trilha.
+var tracking_id := -1
+var track_steps := 0
+var _track_cd := 0.0
+## Pegada mais nova já investigada: de volta ao posto, só uma marca mais nova chama atenção.
+var _last_tracked := -1
+var _mark: Label
 
 
 func _ready() -> void:
@@ -85,6 +99,14 @@ func _ready() -> void:
 	silhueta.follow(_anim)
 	listen_to_noise()
 	_build_cone()
+	_mark = Label.new()
+	_mark.text = "?"
+	_mark.add_theme_color_override("font_color", Color("ffd040"))
+	_mark.add_theme_constant_override("outline_size", 4)
+	_mark.add_theme_color_override("font_outline_color", Color("1e1a16"))
+	_mark.position = Vector2(-4, -40)
+	_mark.visible = false
+	add_child(_mark)
 
 
 func vision_range() -> float:
@@ -110,6 +132,13 @@ func _physics_process(delta: float) -> void:
 		_unseen_t = 0.0
 		if state != State.ATTACK:
 			_enter_attack()
+	if (state == State.SENTRY or state == State.PATROL) and mode != "tower" and not training:
+		_track_cd -= delta
+		if _track_cd <= 0.0:
+			_track_cd = TRACK_CHECK_S
+			_look_for_tracks()
+	if state == State.INVESTIGATE and tracking_id >= 0:
+		_follow_tracks()
 	var move := Vector2.ZERO
 	match state:
 		State.SENTRY:
@@ -182,7 +211,57 @@ func _can_see(p: Node2D) -> bool:
 	return space.intersect_ray(q).is_empty()
 
 
+## Procura a pegada mais nova que enxerga; achou, vai atrás dela.
+func _look_for_tracks() -> void:
+	var fp := FootprintLayer.find(get_tree())
+	if fp == null:
+		return
+	var r := vision_range() * TRACK_RANGE_MULT
+	var space := get_world_2d().direct_space_state
+	var id := fp.trail.newest_visible(fp.now, func(pos: Vector2) -> bool:
+		if not Vision.can_see_mark(global_position, facing, pos, r):
+			return false
+		return space.intersect_ray(PhysicsRayQueryParameters2D.create(global_position, pos, 4)).is_empty())
+	if id <= _last_tracked:
+		return
+	_last_tracked = id
+	state = State.INVESTIGATE
+	_target = fp.trail.pos_of(id)
+	_wait_t = 0.0
+	tracking_id = id
+	track_steps = 1
+	_mark.visible = true
+	tracking_started.emit()
+
+
+## Chegou à pegada: vai para a próxima da trilha, até TRACK_MAX_STEPS; senão espera ali.
+func _follow_tracks() -> void:
+	var fp := FootprintLayer.find(get_tree())
+	if fp == null or not fp.trail.alive(tracking_id, fp.now):
+		_stop_tracking()
+		_target = global_position
+		return
+	if global_position.distance_to(_target) > 6.0:
+		return
+	var nxt := fp.trail.next_on_trail(tracking_id, fp.now)
+	if nxt >= 0 and track_steps < TRACK_MAX_STEPS:
+		tracking_id = nxt
+		_last_tracked = maxi(_last_tracked, nxt)
+		track_steps += 1
+		_target = fp.trail.pos_of(nxt)
+		_wait_t = 0.0
+	else:
+		_stop_tracking()
+
+
+func _stop_tracking() -> void:
+	tracking_id = -1
+	if _mark:
+		_mark.visible = false
+
+
 func _enter_attack() -> void:
+	_stop_tracking()
 	state = State.ATTACK
 	_seen_t = 0.0
 	if not _alarmed:
@@ -212,12 +291,14 @@ func _on_noise(pos: Vector2, radius: float) -> void:
 	if state == State.DEAD or state == State.ATTACK:
 		return
 	if global_position.distance_to(pos) <= radius:
+		_stop_tracking()
 		state = State.INVESTIGATE
 		_target = pos
 		_wait_t = 0.0
 
 
 func _return_to_post() -> void:
+	_stop_tracking()
 	_wait_t = 0.0
 	if mode == "patrol" and patrol_points.size() > 1:
 		state = State.PATROL
@@ -238,6 +319,7 @@ func die(_silent: bool = false) -> void:
 	if state == State.DEAD:
 		return
 	state = State.DEAD
+	_stop_tracking()
 	remove_from_group("enemy")
 	remove_from_group("damageable")
 	collision_layer = 0
