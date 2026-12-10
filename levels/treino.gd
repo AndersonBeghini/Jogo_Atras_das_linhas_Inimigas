@@ -61,7 +61,7 @@ func _build_level() -> void:
 			if hud:
 				hud.show_message("Você está ferido: fica mais lento. Selecione o kit médico e use.", 5.0))
 	# 6. Extração
-	add_sign(_px(54, 27), "Fique 1 segundo no helicóptero para ser resgatado.")
+	add_sign(_px(54, 27), "Chegue ao helicóptero para ser resgatado.")
 	add_extraction(_px(57, 30))
 
 
