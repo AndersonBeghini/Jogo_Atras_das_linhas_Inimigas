@@ -17,3 +17,11 @@ func test_trench_only_when_crawling():
 	assert_almost_eq(Vision.effective_range(200, V.CRAWL, false, true), 30.0, 0.01)
 	assert_almost_eq(Vision.effective_range(200, V.WALK, false, true), 200.0, 0.01)
 	assert_almost_eq(Vision.effective_range(200, V.RUN, true, false), 100.0, 0.01)
+
+
+func test_can_see_mark():
+	assert_true(Vision.can_see_mark(Vector2.ZERO, Vector2.RIGHT, Vector2(100, 0), 120.0))
+	assert_false(Vision.can_see_mark(Vector2.ZERO, Vector2.RIGHT, Vector2(130, 0), 120.0))
+	# sem o "perto sempre vê": atrás, mesmo a 10 px, não vê
+	assert_false(Vision.can_see_mark(Vector2.ZERO, Vector2.RIGHT, Vector2(-10, 0), 120.0))
+	assert_false(Vision.can_see_mark(Vector2.ZERO, Vector2.ZERO, Vector2(10, 0), 120.0))
