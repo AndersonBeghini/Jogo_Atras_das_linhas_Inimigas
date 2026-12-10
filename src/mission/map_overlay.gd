@@ -29,9 +29,6 @@ func _ready() -> void:
 	var top := HBoxContainer.new()
 	col.add_child(top)
 	top.add_child(Tema.title("MAPA", 24))
-	var legenda := Tema.label("   " + MissionMap.LEGENDA.replace("\n", "   "), 16, Tema.C_APAGADO)
-	legenda.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(legenda)
 	_map = MissionMap.new()
 	_map.controller = controller
 	_map.custom_minimum_size = Vector2(590, 280)

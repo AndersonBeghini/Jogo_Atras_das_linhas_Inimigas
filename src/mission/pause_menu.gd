@@ -41,8 +41,6 @@ func _ready() -> void:
 	_scheme_btn = Tema.button("", _toggle_scheme)
 	col.add_child(_scheme_btn)
 	col.add_child(Tema.button("Abortar missão", _ask_abort))
-	var legenda := Tema.label(MissionMap.LEGENDA, 16, Tema.C_APAGADO)
-	col.add_child(legenda)
 	_confirm = PanelContainer.new()
 	_confirm.position = Vector2(170, 130)
 	_confirm.size = Vector2(300, 90)

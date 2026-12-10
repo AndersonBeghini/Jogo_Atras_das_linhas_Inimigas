@@ -82,3 +82,33 @@ func test_map_data_briefing_has_intel_not_player():
 	assert_true(k.has(&"alvo"))
 	assert_false(k.has(&"jogador"))
 	lvl.free()
+
+
+# ------------------------------------------------------------ desenho
+func test_carta_draws_every_level():
+	for id in ["treino", "deserto_1", "deserto_2", "deserto_3", "deserto_4"]:
+		var lvl := _load(id)
+		lvl.map_overlay.open()
+		await wait_process_frames(2)
+		var d: MapData = lvl.map_overlay._map.data
+		assert_not_null(d, id)
+		var k := Carta.kinds_in(d)
+		assert_true(k.has(&"resgate"), id)
+		assert_true(k.has(&"jogador"), id)
+		lvl.map_overlay.close()
+		lvl.free()
+
+
+func test_icon_scale_clamped():
+	var world := Rect2(0, 0, 2560, 1600)
+	for area in [Rect2(0, 0, 380, 290), Rect2(0, 0, 590, 280), Rect2(0, 0, 3000, 2000), Rect2(0, 0, 60, 40)]:
+		var s := Carta.icon_size(Carta.scale_for(area, world))
+		assert_between(s, 5.0, 9.0)
+
+
+func test_legend_lists_folder_on_desert_2():
+	var d := MapData.from_level(_load("deserto_2"), true)
+	var k := Carta.kinds_in(d)
+	assert_true(k.has(&"pasta"))
+	assert_false(k.has(&"arame"), "arame é desenhado, não vai na legenda")
+	assert_eq(Carta.NAMES[&"pasta"], "Documentos")
