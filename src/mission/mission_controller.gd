@@ -187,6 +187,15 @@ func add_objective(n: String, pos: Vector2, art: StringName = &"radar") -> Objec
 	return o
 
 
+## Instalação do objetivo "fotografar".
+func add_photo_target(n: String, pos: Vector2) -> PhotoTarget:
+	var o := PhotoTarget.new()
+	o.name = n
+	o.position = pos
+	add_child(o)
+	return o
+
+
 ## Pasta de documentos do objetivo "pegar item".
 func add_collect(pos: Vector2) -> CollectItem:
 	var c := CollectItem.new()
@@ -461,6 +470,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.controller = self
 	add_child(hud)
+	player.photo_missed.connect(func(): hud.show_message(Textos.MSG_OUT_OF_FRAME, 2.0))
 	pause_menu = PauseMenu.new()
 	pause_menu.controller = self
 	add_child(pause_menu)
@@ -481,6 +491,9 @@ func _spawn_player(g: Node) -> void:
 	player.wounds = WoundState.new(Difficulty.hits_to_die(_level))
 	var lo: Loadout = g.loadout if g and g.loadout else Loadout.default_for(Difficulty.carry_capacity(_level))
 	player.inventory = lo.to_inventory()
+	if def.objective_type == MissionDef.Objective.PHOTO:
+		player.has_camera = true
+		player.selected_item = &"camera"
 	player.position = free_spot(get_node(^"Insercao").position)
 	add_child(player)
 	var cam := ShakeCamera.new()
@@ -642,7 +655,11 @@ func _on_objective_destroyed() -> void:
 		return
 	objective_done = true
 	if hud:
-		var msg := Textos.MSG_COLLECTED if def.objective_type == MissionDef.Objective.COLLECT 			else "Alvo destruído! Vá para o resgate."
+		var msg := "Alvo destruído! Vá para o resgate."
+		if def.objective_type == MissionDef.Objective.COLLECT:
+			msg = Textos.MSG_COLLECTED
+		elif def.objective_type == MissionDef.Objective.PHOTO:
+			msg = Textos.MSG_PHOTO_DONE
 		hud.show_message(msg, 4.0)
 
 
