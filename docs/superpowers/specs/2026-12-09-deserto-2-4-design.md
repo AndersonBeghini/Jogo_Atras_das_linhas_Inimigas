@@ -161,4 +161,5 @@ raiz, como a Vento Seco.
 
 ## Retorno do usuário
 
-(A preencher depois do teste das três missões.)
+2026-12-10: o usuário jogou todas as fases do Deserto e aprovou todas. Próximo
+cenário: Ártico (`2026-12-10-artico-design.md`).
