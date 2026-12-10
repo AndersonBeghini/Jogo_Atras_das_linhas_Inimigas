@@ -543,7 +543,7 @@ func _spawn_player(g: Node) -> void:
 func _add_snowfall() -> void:
 	var p := CPUParticles2D.new()
 	p.name = "Nevasca"
-	p.amount = 140
+	p.amount = 260
 	p.lifetime = 5.0
 	p.preprocess = 5.0
 	p.local_coords = false
@@ -554,9 +554,9 @@ func _add_snowfall() -> void:
 	p.gravity = Vector2(12, 30)
 	p.initial_velocity_min = 25.0
 	p.initial_velocity_max = 45.0
-	p.scale_amount_min = 1.0
-	p.scale_amount_max = 2.0
-	p.color = Color(1, 1, 1, 0.85)
+	p.scale_amount_min = 2.0
+	p.scale_amount_max = 3.0
+	p.color = Color(1, 1, 1, 0.95)
 	p.z_index = 50
 	p.position = Vector2(0, -60)
 	player.add_child(p)
