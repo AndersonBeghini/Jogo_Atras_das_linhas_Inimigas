@@ -243,9 +243,19 @@ func _update_cover() -> void:
 
 func _footsteps(delta: float, moving: bool) -> void:
 	_step_cd -= delta
-	if moving and posture != Vision.Posture.CRAWL and _step_cd <= 0.0:
+	if not moving or _step_cd > 0.0:
+		return
+	var crawl := posture == Vision.Posture.CRAWL
+	if crawl:
+		_step_cd = 0.5
+	else:
 		_step_cd = 0.25 if posture == Vision.Posture.RUN else 0.38
 		Sfx.play(self, "res://assets/sfx/passos.ogg", global_position, -18.0, 0.15)
+	# a bordo (fora do grupo "player") não deixa marcas
+	if is_in_group("player"):
+		var fp := FootprintLayer.find(get_tree())
+		if fp:
+			fp.try_stamp(global_position, facing, crawl)
 
 
 func _update_anim(moving: bool) -> void:

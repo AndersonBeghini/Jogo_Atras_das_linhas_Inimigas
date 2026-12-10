@@ -32,6 +32,7 @@ var _next := 0
 var _anim: SoldierAnim
 var _silhueta: Silhueta
 var _terreno: TileMapLayer
+var _step_cd := 0.0
 
 
 func _ready() -> void:
@@ -94,8 +95,21 @@ func _physics_process(_delta: float) -> void:
 				moving = true
 		_drop_old_points()
 	move_and_slide()
+	_stamp(_delta, moving)
 	_update_anim(moving)
 	_silhueta.follow(_anim)
+
+
+## Liberto e andando, deixa pegadas na neve como o jogador.
+func _stamp(delta: float, moving: bool) -> void:
+	_step_cd -= delta
+	if not moving or _step_cd > 0.0:
+		return
+	var crawl := posture == Vision.Posture.CRAWL
+	_step_cd = 0.5 if crawl else 0.38
+	var fp := FootprintLayer.find(get_tree())
+	if fp:
+		fp.try_stamp(global_position, facing, crawl)
 
 
 ## Distância, pelo rastro, daqui até o jogador.

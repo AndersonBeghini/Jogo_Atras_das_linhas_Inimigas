@@ -25,6 +25,8 @@ const MUSIC_FLIGHT_DB := -20.0
 
 var skip_parachute := false
 var player: Player
+## Pegadas na neve desta fase.
+var footprints: FootprintLayer
 var clock: MissionClock
 var alarm_raised := false
 var objective_done := false
@@ -431,7 +433,12 @@ func _ready() -> void:
 		var bus := NoiseBus.new()
 		bus.name = "NoiseBus"
 		add_child(bus)
+	# pegadas na neve: antes da fase, para os inimigos acharem a camada no _ready
+	footprints = FootprintLayer.new()
+	footprints.name = "Pegadas"
+	add_child(footprints)
 	_build_level()
+	footprints.trail.life_s = def.footprint_life_s
 	_build_relief()
 	var g := get_node_or_null(^"/root/Game")
 	if g and g.current:
