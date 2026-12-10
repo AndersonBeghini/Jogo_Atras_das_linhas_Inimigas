@@ -1,0 +1,84 @@
+extends GutTest
+## Mapa da missão como carta militar: dados (MapData) e desenho (Carta).
+
+
+func before_each():
+	Game.current = Career.new()
+	Game.current.name = "Teste"
+	Game.loadout = Loadout.default_for(12)
+	Game.pod_plan = []
+
+
+func after_each():
+	get_tree().paused = false
+
+
+func _load(id: String) -> MissionController:
+	var lvl: MissionController = load(MissionCatalog.get_def(id).scene_path).instantiate()
+	lvl.skip_parachute = true
+	add_child_autofree(lvl)
+	if lvl.pause_menu.visible:
+		lvl.pause_menu.resume()  # skip_parachute abre a pausa no início
+	get_tree().paused = false
+	return lvl
+
+
+func _kinds(d: MapData) -> Array:
+	return d.markers.map(func(mk): return mk.kind)
+
+
+func test_map_data_desert_2_has_folder_water_grass():
+	var d := MapData.from_level(_load("deserto_2"), true)
+	assert_true(_kinds(d).has(&"pasta"))
+	assert_gt(d.terrain.get(&"agua", []).size(), 0)
+	assert_gt(d.terrain.get(&"grama", []).size(), 0)
+
+
+func test_map_data_desert_3_has_cell_and_ruins():
+	var d := MapData.from_level(_load("deserto_3"), true)
+	assert_true(_kinds(d).has(&"cela"))
+	assert_gt(d.terrain.get(&"rocha", []).size(), 0)
+
+
+func test_map_data_live_drops_taken_folder():
+	var l2 := _load("deserto_2")
+	var d2 := MapData.from_level(l2, true)
+	var folder: CollectItem = l2.find_children("*", "CollectItem", true, false)[0]
+	l2.player.global_position = folder.global_position
+	await wait_physics_frames(3)
+	d2.refresh_markers(l2, true)
+	assert_false(_kinds(d2).has(&"pasta"))
+
+
+func test_map_data_live_drops_open_cell():
+	var l3 := _load("deserto_3")
+	var d3 := MapData.from_level(l3, true)
+	assert_true(_kinds(d3).has(&"cela"))
+	var cell: PrisonCell = l3.get_node("Cela")
+	l3.player.global_position = cell.global_position + Vector2(0, 8)
+	await wait_physics_frames(4)
+	d3.refresh_markers(l3, true)
+	assert_false(_kinds(d3).has(&"cela"))
+
+
+func test_map_data_rows_are_merged():
+	var d := MapData.from_level(_load("deserto_1"), true)
+	var total := 0
+	for k in d.terrain:
+		total += d.terrain[k].size()
+	assert_gt(total, 0)
+	assert_lt(total, 3000)
+
+
+func test_map_data_briefing_has_intel_not_player():
+	var lvl: MissionController = load(MissionCatalog.get_def("deserto_1").scene_path).instantiate()
+	lvl._build_level()
+	var d := MapData.from_level(lvl, false)
+	var k := _kinds(d)
+	assert_true(k.has(&"torre"))
+	assert_true(k.has(&"posicao"))
+	assert_true(k.has(&"insercao"))
+	assert_true(k.has(&"resgate"))
+	assert_true(k.has(&"alvo"))
+	assert_false(k.has(&"jogador"))
+	lvl.free()
