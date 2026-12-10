@@ -117,3 +117,31 @@ func test_result_after_death_offers_revive():
 	await wait_process_frames(2)
 	var focus := get_viewport().gui_get_focus_owner()
 	assert_true(focus is Button and focus.text.begins_with("Reviver"), "primeira opção é reviver")
+
+
+func _briefing(id: String):
+	Game.current = Game.create_career("Carta", Difficulty.Level.VETERANO)
+	Game.choose_mission(MissionCatalog.get_def(id))
+	var b = load("res://src/ui/briefing.tscn").instantiate()
+	add_child_autofree(b)
+	await wait_process_frames(2)
+	return b
+
+
+func test_briefing_desert_3_marks_cell():
+	var b = await _briefing("deserto_3")
+	assert_true(b._data.has_kind(&"cela"))
+	assert_true(b._data.has_kind(&"insercao"))
+	assert_false(b._data.has_kind(&"jogador"))
+
+
+func test_briefing_desert_2_marks_folder():
+	var b = await _briefing("deserto_2")
+	assert_true(b._data.has_kind(&"pasta"))
+
+
+func test_briefing_long_title_fits():
+	var b = await _briefing("deserto_3")
+	var t: Label = b.find_children("*", "Label", true, false).filter(
+		func(l): return l.text == "OPERAÇÃO PORTÃO DE PEDRA")[0]
+	assert_lte(t.get_minimum_size().x, 300.0)

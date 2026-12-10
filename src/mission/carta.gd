@@ -83,7 +83,8 @@ static func draw(ci: CanvasItem, area: Rect2, data: MapData) -> Rect2:
 			if m.kind == &"arame" or (m.kind == &"jogador") != pass_player:
 				continue
 			icon(ci, m.kind, to_map(m.pos, area, world), s, m.dir)
-	_compass(ci, r, s)
+	var pts: Array = data.markers.filter(func(m): return m.kind != &"arame").map(func(m): return to_map(m.pos, area, world))
+	_compass(ci, r, s, pts)
 	_frame(ci, r)
 	return r
 
@@ -195,9 +196,26 @@ static func _wire(ci: CanvasItem, center: Vector2, size: Vector2) -> void:
 		d += 5.0
 
 
-static func _compass(ci: CanvasItem, r: Rect2, s: float) -> void:
+## Centro da rosa dos ventos: o canto do mapa mais longe dos ícones.
+static func compass_center(r: Rect2, rad: float, points: Array) -> Vector2:
+	var m := rad + 5.0
+	var corners := [Vector2(r.end.x - m, r.end.y - m), Vector2(r.end.x - m, r.position.y + m),
+		Vector2(r.position.x + m, r.end.y - m), Vector2(r.position.x + m, r.position.y + m)]
+	var best: Vector2 = corners[0]
+	var best_d := -1.0
+	for c in corners:
+		var d := INF
+		for p in points:
+			d = minf(d, c.distance_to(p))
+		if d > best_d + 0.5:
+			best = c
+			best_d = d
+	return best
+
+
+static func _compass(ci: CanvasItem, r: Rect2, s: float, points: Array) -> void:
 	var rad := clampf(s * 1.6, 8.0, 13.0)
-	var c := Vector2(r.end.x - rad - 5.0, r.end.y - rad - 5.0)
+	var c := compass_center(r, rad, points)
 	ci.draw_circle(c, rad + 1.0, Color(C_PAPEL, 0.85))
 	ci.draw_arc(c, rad, 0.0, TAU, 24, C_TINTA, 1.0)
 	var w := rad * 0.32

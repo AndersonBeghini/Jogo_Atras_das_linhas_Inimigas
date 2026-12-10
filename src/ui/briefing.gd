@@ -8,12 +8,11 @@ const ITEM_LABELS := {
 
 var _def: MissionDef
 var _map: Control
-var _cells: Array = []          # [Vector2i, atlas]
+## Terreno e marcadores da carta (lidos da fase fora da árvore).
+var _data: MapData
 var _world := Rect2()
 var _insertion := Vector2.ZERO
 var _extraction := Vector2.ZERO
-var _objectives: Array = []
-var _intel: Array = []          # posições fixas conhecidas (torres, ninhos, bunker)
 var _pods: Array = []           # PodKit.Kit na ordem de lançamento
 var _route: FlightPath
 var _counts: Dictionary = {}
@@ -33,6 +32,11 @@ func _build() -> void:
 	var lv: int = game().current.level if game().current else Difficulty.Level.VETERANO
 	# coluna esquerda: briefing + carga
 	var t := Tema.title(_def.title.to_upper(), 22)
+	# títulos longos diminuem para não invadir o mapa (coluna esquerda de ~300 px)
+	var fs := 22
+	while fs > 12 and Tema.TITLE_FONT.get_string_size(t.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > 296.0:
+		fs -= 1
+	t.add_theme_font_size_override("font_size", fs)
 	t.position = Vector2(12, 6)
 	add_child(t)
 	var left := panel(Vector2(12, 36), Vector2(290, 150))
@@ -104,20 +108,10 @@ func _build() -> void:
 func _read_level() -> void:
 	var lvl: MissionController = load(_def.scene_path).instantiate()
 	lvl._build_level()
-	var t := lvl.terrain()
-	var used := t.get_used_rect()
-	_world = Rect2(Vector2(used.position) * 16.0, Vector2(used.size) * 16.0)
-	for c in t.get_used_cells():
-		var at := t.get_cell_atlas_coords(c)
-		if at in Terreno.SOLIDOS or at in [Terreno.TRINCHEIRA, Terreno.ESTRADA, Terreno.PISO]:
-			_cells.append([c, at])
+	_data = MapData.from_level(lvl, false)
+	_world = _data.world
 	_insertion = lvl.get_node(^"Insercao").position
 	_extraction = lvl.get_node(^"Extracao").position
-	for n in lvl.find_children("*", "", true, false):
-		if n is ObjectiveTarget:
-			_objectives.append(n.position)
-		elif n is TurretBase or (n is SoldierEnemy and n.mode == "tower"):
-			_intel.append(n.position)
 	lvl.free()
 
 
@@ -157,40 +151,20 @@ func _refresh() -> void:
 	_map.queue_redraw()
 
 
-func _to_map(p: Vector2) -> Vector2:
-	var k := _scale()
-	var off := (_map.size - _world.size * k) / 2.0
-	return off + (p - _world.position) * k
-
-
-func _scale() -> float:
-	return minf(_map.size.x / _world.size.x, _map.size.y / _world.size.y)
+const LEGEND_H := 30.0
 
 
 func _draw_map() -> void:
-	var k := _scale()
-	_map.draw_rect(Rect2(_to_map(_world.position), _world.size * k), Color("c9a86e") if _def.theater != "treino" else Color("6f9446"))
-	for cell in _cells:
-		var at: Vector2i = cell[1]
-		var col := Color("6e6258")
-		if at == Terreno.TRINCHEIRA:
-			col = Color("5a4128")
-		elif at == Terreno.ESTRADA:
-			col = Color("9c8668")
-		elif at == Terreno.PISO:
-			col = Color("9a9a90")
-		_map.draw_rect(Rect2(_to_map(Vector2(cell[0]) * 16.0), Vector2.ONE * maxf(16.0 * k, 1.0)), col)
-	for p in _intel:
-		_map.draw_rect(Rect2(_to_map(p) - Vector2(2, 2), Vector2(4, 4)), Tema.C_PERIGO)
-	for p in _objectives:
-		_map.draw_circle(_to_map(p), 4, Tema.C_DESTAQUE)
-	_map.draw_circle(_to_map(_extraction), 5, Color("5aa0e6"))
-	_map.draw_circle(_to_map(_insertion), 3, Tema.C_OK)
-	var a := _to_map(_route.start)
-	var b := _to_map(_route.end)
-	_map.draw_line(a, b, Tema.C_OK, 2.0)
+	var area := Rect2(Vector2.ZERO, _map.size - Vector2(0, LEGEND_H))
+	Carta.draw(_map, area, _data)
+	# rota do avião: tracejado com o aviãozinho no meio
+	var a := Carta.to_map(_route.start, area, _world)
+	var b := Carta.to_map(_route.end, area, _world)
+	_map.draw_dashed_line(a, b, Color("2e5a20"), 2.0, 6.0)
 	var d := _route.dir
-	_map.draw_colored_polygon(PackedVector2Array([b + d * 4.0, b - d * 6.0 + d.orthogonal() * 5.0, b - d * 6.0 - d.orthogonal() * 5.0]), Tema.C_OK)
+	_map.draw_colored_polygon(PackedVector2Array([b + d * 4.0, b - d * 6.0 + d.orthogonal() * 5.0, b - d * 6.0 - d.orthogonal() * 5.0]), Color("2e5a20"))
+	Carta.icon(_map, &"aviao", a.lerp(b, 0.5), 6.0, d)
+	Carta.draw_legend(_map, Rect2(Vector2(0, _map.size.y - LEGEND_H + 4.0), Vector2(_map.size.x, LEGEND_H - 4.0)), Carta.kinds_in(_data))
 
 
 func _do_jump() -> void:

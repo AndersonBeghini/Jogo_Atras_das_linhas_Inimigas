@@ -112,3 +112,10 @@ func test_legend_lists_folder_on_desert_2():
 	assert_true(k.has(&"pasta"))
 	assert_false(k.has(&"arame"), "arame é desenhado, não vai na legenda")
 	assert_eq(Carta.NAMES[&"pasta"], "Documentos")
+
+
+func test_compass_avoids_markers():
+	var r := Rect2(0, 0, 400, 250)
+	var c := Carta.compass_center(r, 10.0, [Vector2(390, 240), Vector2(10, 10)])
+	# cantos ocupados: sobra o de cima à direita ou o de baixo à esquerda
+	assert_true(c.distance_to(Vector2(390, 240)) > 100.0 and c.distance_to(Vector2(10, 10)) > 100.0)
