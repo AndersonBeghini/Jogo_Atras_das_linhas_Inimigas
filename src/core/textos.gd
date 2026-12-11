@@ -12,6 +12,7 @@ const MSG_FREED := "Prisioneiros libertados! Leve-os ao resgate."
 const MSG_PRISONERS_LOST := "Os prisioneiros morreram. Objetivo perdido."
 const MSG_TARGETS_LEFT := "Alvo destruído: %d de %d."
 const MSG_OUT_OF_FRAME := "Fora de enquadramento."
+const HUD_SWIMMING := "Nadando"
 const RESULT_CIVILIANS := "Civis atingidos: %d (−%d pontos)"
 const MSG_PHOTO_DONE := "Instalação fotografada! Vá para o resgate."
 

@@ -47,7 +47,7 @@ func _ready() -> void:
 	add_to_group("damageable")
 	add_to_group("destructible")
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 1 | 32  # 32: rio fundo (não entra na água)
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	var shape := CollisionShape2D.new()
 	var r := RectangleShape2D.new()

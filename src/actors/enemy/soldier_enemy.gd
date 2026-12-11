@@ -74,7 +74,7 @@ func _ready() -> void:
 	add_to_group("enemy")
 	add_to_group("damageable")
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 1 | 32  # 32: rio fundo (não entra na água)
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	_home = global_position
 	facing = facing.normalized() if facing != Vector2.ZERO else Vector2.DOWN

@@ -127,13 +127,22 @@ func _build_relief() -> void:
 
 ## Centro da célula livre (não sólida) mais próxima de pos, dentro do mapa.
 func free_spot(pos: Vector2) -> Vector2:
+	return _nearest_cell(pos, func(a: Vector2i) -> bool: return a in Terreno.SOLIDOS)
+
+
+## Como free_spot, mas também fora do rio fundo: pouso, spawn e quem fica na água sem ponte.
+func dry_spot(pos: Vector2) -> Vector2:
+	return _nearest_cell(pos, func(a: Vector2i) -> bool: return a in Terreno.SOLIDOS or Terreno.is_river(a))
+
+
+func _nearest_cell(pos: Vector2, bad: Callable) -> Vector2:
 	var t := terrain()
 	if t == null:
 		return pos
 	var rect := t.get_used_rect()
 	var c0 := t.local_to_map(pos)
 	c0 = Vector2i(clampi(c0.x, rect.position.x, rect.end.x - 1), clampi(c0.y, rect.position.y, rect.end.y - 1))
-	if not t.get_cell_atlas_coords(c0) in Terreno.SOLIDOS:
+	if not bad.call(t.get_cell_atlas_coords(c0)):
 		return pos if rect.has_point(t.local_to_map(pos)) else t.map_to_local(c0)
 	for r in range(1, maxi(rect.size.x, rect.size.y)):
 		var best := Vector2i(-1, -1)
@@ -143,7 +152,7 @@ func free_spot(pos: Vector2) -> Vector2:
 				if maxi(absi(dx), absi(dy)) != r:
 					continue
 				var c := c0 + Vector2i(dx, dy)
-				if not rect.has_point(c) or t.get_cell_atlas_coords(c) in Terreno.SOLIDOS:
+				if not rect.has_point(c) or bad.call(t.get_cell_atlas_coords(c)):
 					continue
 				var d := Vector2(c - c0).length_squared()
 				if d < best_d:
@@ -528,7 +537,7 @@ func _spawn_player(g: Node) -> void:
 	if def.objective_type == MissionDef.Objective.PHOTO:
 		player.has_camera = true
 		player.selected_item = &"camera"
-	player.position = free_spot(get_node(^"Insercao").position)
+	player.position = dry_spot(get_node(^"Insercao").position)
 	add_child(player)
 	var cam := ShakeCamera.new()
 	var t := terrain()
@@ -655,7 +664,7 @@ func _parachute(from: Vector2) -> void:
 	chute.z_index = 8
 	player.add_child(chute)
 	var drift := Vector2.from_angle(randf() * TAU) * randf() * 32.0
-	var target := free_spot(_clear_of_extraction(player.position + drift))
+	var target := dry_spot(_clear_of_extraction(player.position + drift))
 	player.scale = Vector2(1.8, 1.8)
 	chute.position = Vector2(0, -10)
 	var tw := create_tween().set_parallel()

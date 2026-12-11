@@ -93,7 +93,7 @@ func _process(delta: float) -> void:
 		w += "+" if i < p.wounds.wounds else "o"
 	_wounds.text = "Ferimentos " + w
 	_wounds.add_theme_color_override("font_color", Tema.C_PERIGO if p.wounds.is_wounded() else Tema.C_TEXTO)
-	_posture.text = POSTURE_NAMES[p.posture]
+	_posture.text = Textos.HUD_SWIMMING if p.swimming else POSTURE_NAMES[p.posture]
 	_msg_t -= delta
 	_message.visible = _msg_t > 0.0
 	_compass.queue_redraw()

@@ -22,6 +22,8 @@ var posture: int = Vision.Posture.WALK
 var facing := Vector2.DOWN
 var in_bush := false
 var in_trench := false
+## Dentro de um tile de rio fundo: nada atrás do jogador.
+var swimming := false
 var hit_extent := 4.0
 
 var _leader: Player
@@ -91,6 +93,8 @@ func _physics_process(_delta: float) -> void:
 			var speed: float = Player.SPEED[posture]
 			if _path_left() > GAP + SLOT_GAP * slot + CATCH_UP_PX:
 				speed = maxf(speed, Player.SPEED[Vision.Posture.RUN])
+			if swimming:
+				speed = minf(speed, Player.SWIM_SPEED)
 			velocity = off.normalized() * speed if off.length() > 0.5 else Vector2.ZERO
 			if velocity != Vector2.ZERO:
 				facing = velocity.normalized()
@@ -135,14 +139,17 @@ func _update_cover() -> void:
 	in_trench = false
 	if _terreno == null and is_inside_tree():
 		_terreno = get_tree().get_first_node_in_group("terreno")
-	if _terreno:
-		var cell := _terreno.local_to_map(_terreno.to_local(global_position))
-		in_trench = _terreno.get_cell_atlas_coords(cell) == Terreno.TRINCHEIRA
+	var under := Terreno.atlas_at(_terreno, global_position)
+	in_trench = under == Terreno.TRINCHEIRA
 	in_bush = false
 	for b in get_tree().get_nodes_in_group("bush"):
 		if b.global_position.distance_to(global_position) <= BUSH_RADIUS:
 			in_bush = true
 			break
+	swimming = Terreno.is_river(under)
+	if swimming:
+		in_bush = false
+		in_trench = false
 
 
 func _update_anim(moving: bool) -> void:

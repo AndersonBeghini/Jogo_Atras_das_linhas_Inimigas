@@ -17,6 +17,8 @@ const ITEM_CYCLE: Array[StringName] = [&"grenades", &"time_bombs", &"rockets", &
 const POSTURE_CYCLE := [Vision.Posture.WALK, Vision.Posture.RUN, Vision.Posture.CRAWL]
 const BUSH_RADIUS := 8.0
 ## Câmera (missões "fotografar"): alcance, abertura e o ruído do clarão.
+## Nadando no rio (Floresta): lento, sem armas, postura fixa em andar.
+const SWIM_SPEED := 35.0
 const PHOTO_RANGE := 96.0
 const PHOTO_MIN_DOT := 0.5
 const PHOTO_NOISE := 60.0
@@ -28,6 +30,8 @@ var inventory: Inventory
 var selected_item: StringName = &"grenades"
 var in_bush := false
 var in_trench := false
+## Dentro de um tile de rio fundo.
+var swimming := false
 var level: int = Difficulty.Level.VETERANO
 var controls_enabled := true
 ## Leva a câmera (só nas missões "fotografar"; fora da carga).
@@ -108,7 +112,8 @@ func _physics_process(delta: float) -> void:
 		elif move != Vector2.ZERO:
 			facing = move
 		_handle_actions()
-	var speed: float = SPEED[posture] * wounds.speed_factor() * (0.3 if slow_zones > 0 else 1.0)
+	var base: float = SWIM_SPEED if swimming else SPEED[posture]
+	var speed: float = base * wounds.speed_factor() * (0.3 if slow_zones > 0 else 1.0)
 	velocity = move * speed
 	move_and_slide()
 	_footsteps(delta, move != Vector2.ZERO)
@@ -122,6 +127,9 @@ func _modern() -> bool:
 
 
 func _handle_actions() -> void:
+	if swimming:
+		# nadando: só o movimento; nada de postura, tiro, item ou faca
+		return
 	if Input.is_action_just_pressed(&"posture_cycle"):
 		var i := POSTURE_CYCLE.find(posture)
 		posture = POSTURE_CYCLE[(i + 1) % POSTURE_CYCLE.size()]
@@ -154,7 +162,7 @@ func cycle_item(step: int) -> void:
 
 ## Dispara um tiro do fuzil. Rastejando não dá para atirar.
 func fire_once() -> bool:
-	if is_dead() or posture == Vision.Posture.CRAWL or _fire_cd > 0.0:
+	if is_dead() or swimming or posture == Vision.Posture.CRAWL or _fire_cd > 0.0:
 		return false
 	if not inventory.use(&"rifle_ammo"):
 		Sfx.play(self, "res://assets/sfx/clique.ogg", global_position, -8.0)
@@ -296,14 +304,19 @@ func _update_cover() -> void:
 	in_trench = false
 	if _terreno == null and is_inside_tree():
 		_terreno = get_tree().get_first_node_in_group("terreno")
-	if _terreno:
-		var cell := _terreno.local_to_map(_terreno.to_local(global_position))
-		in_trench = _terreno.get_cell_atlas_coords(cell) == Terreno.TRINCHEIRA
+	var under := Terreno.atlas_at(_terreno, global_position)
+	in_trench = under == Terreno.TRINCHEIRA
 	in_bush = false
 	for b in get_tree().get_nodes_in_group("bush"):
 		if b.global_position.distance_to(global_position) <= BUSH_RADIUS:
 			in_bush = true
 			break
+	# a bordo (sem colisão) não nada
+	swimming = Terreno.is_river(under) and collision_mask != 0
+	if swimming:
+		in_bush = false
+		in_trench = false
+		posture = Vision.Posture.WALK
 
 
 func _footsteps(delta: float, moving: bool) -> void:
@@ -315,7 +328,11 @@ func _footsteps(delta: float, moving: bool) -> void:
 		_step_cd = 0.5
 	else:
 		_step_cd = 0.25 if posture == Vision.Posture.RUN else 0.38
-		Sfx.play(self, "res://assets/sfx/passos.ogg", global_position, -18.0, 0.15)
+		if swimming:
+			_step_cd = 0.6
+			Sfx.play(self, "res://assets/sfx/bracada.wav", global_position, -16.0, 0.15)
+		else:
+			Sfx.play(self, "res://assets/sfx/passos.ogg", global_position, -18.0, 0.15)
 	# a bordo (fora do grupo "player") não deixa marcas
 	if is_in_group("player"):
 		var fp := FootprintLayer.find(get_tree())
