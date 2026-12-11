@@ -2,7 +2,7 @@
 
 Jogo de ação tática visto de cima. Você é um soldado sozinho, lançado de paraquedas atrás das linhas inimigas, com pouca munição e o relógio correndo. Cumpra o objetivo e chegue ao helicóptero antes que o tempo acabe.
 
-> Versão de teste: Campo de Treinamento, as 4 missões do **Deserto** e as 4 do **Ártico**:
+> Versão de teste: Campo de Treinamento e as 12 missões da campanha, 4 no **Deserto**, 4 no **Ártico** e 4 na **Floresta**:
 > 1. **Vento Seco**: destruir uma antena de radar.
 > 2. **Água Funda**: recuperar uma pasta de documentos num oásis.
 > 3. **Portão de Pedra**: resgatar dois prisioneiros nas ruínas.
@@ -14,7 +14,13 @@ Jogo de ação tática visto de cima. Você é um soldado sozinho, lançado de p
 > 3. **Agulha Verde**: resgatar um cientista num acampamento no pinheiral.
 > 4. **Véu Branco**: destruir três geradores, à noite, numa nevasca.
 >
-> As missões da Floresta vêm depois. Em cada cenário, cada missão abre quando a anterior é cumprida.
+> Floresta:
+> 1. **Correnteza**: explodir a ponte sobre o rio.
+> 2. **Copa Escura**: resgatar um piloto abatido num acampamento no meio da mata.
+> 3. **Sino Calado**: pegar documentos num vilarejo ocupado, cheio de civis.
+> 4. **Fogo no Rio**: destruir três tanques de combustível do outro lado do rio, à noite.
+>
+> Em cada cenário, cada missão abre quando a anterior é cumprida.
 
 ## Como jogar
 
@@ -74,6 +80,20 @@ Abra `build/windows/AtrasDasLinhasInimigas.exe`. Não precisa instalar nada nem 
   - Rastejando, a marca é mais fraca e some mais depressa.
   - Pinheiros escondem quem está colado no tronco, como um arbusto.
 - **Câmera** (missões de fotografar): já vem marcada no HUD. Fique perto da instalação, de frente para ela, e use o item. O clarão faz um pouco de barulho.
+- **Rio** (Floresta):
+  - Entre no rio para nadar. Nadando você fica lento, não atira, não usa itens e é fácil de ver. O HUD mostra "Nadando".
+  - Os prisioneiros nadam atrás de você. Os inimigos e os jipes não entram na água.
+  - O vau (água rasa) se atravessa andando. A ponte também.
+  - Na Correnteza, a ponte cai com um explosivo de tempo. Quem estava em cima cai na água, e o jipe que passava por ela passa a ir e voltar do lado onde ficou.
+- **Mata fechada** (Floresta):
+  - Debaixo das copas você é visto de muito mais perto. Os guardas dentro da mata também enxergam menos.
+  - As copas tapam a tela: só se vê o que está num círculo em volta do soldado. Um guarda na mata pode estar a poucos passos.
+  - Os troncos bloqueiam a passagem, a visão e os tiros.
+- **Civis** (Floresta):
+  - Um civil que te vê grita, mostra um "!" e corre até o guarda mais perto. Se chegar, o alarme dispara e o guarda vai procurar onde você estava. Dá tempo de sumir antes.
+  - Rastejar, arbustos, trincheira e mata funcionam contra os civis também.
+  - Tiros e explosões por perto fazem os civis correrem para casa.
+  - Cada civil atingido por você (tiro, faca ou explosão) tira um quarto dos pontos da missão. A tela de resultado mostra quantos foram.
 
 ### Carreira
 
