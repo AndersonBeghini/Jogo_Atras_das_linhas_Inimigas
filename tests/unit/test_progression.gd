@@ -24,3 +24,12 @@ func test_theater_medal():
 		{"hits_taken": 1, "alarm_raised": true, "mission_id": "deserto_2", "theater": "deserto"},
 		{"deserto_1": true, "deserto_2": true}, {"deserto": ["deserto_1", "deserto_2"]})
 	assert_eq(m, ["cenario_deserto"] as Array[String])
+
+
+func test_civilian_penalty():
+	var full := Progression.mission_points(1000, 1, 0.0, false)
+	assert_eq(Progression.mission_points(1000, 1, 0.0, false, 0), full)
+	assert_eq(Progression.mission_points(1000, 1, 0.0, false, 1), roundi(full * 0.75))
+	assert_eq(Progression.mission_points(1000, 1, 0.0, false, 4), 0)
+	assert_eq(Progression.mission_points(1000, 1, 0.0, false, 7), 0)
+	assert_eq(Progression.mission_points(1000, 1, 0.0, true, 1), roundi(full * 0.75) / 2)

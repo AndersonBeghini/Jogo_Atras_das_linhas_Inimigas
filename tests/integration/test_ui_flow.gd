@@ -145,3 +145,39 @@ func test_briefing_long_title_fits():
 	var t: Label = b.find_children("*", "Label", true, false).filter(
 		func(l): return l.text == "OPERAÇÃO PORTÃO DE PEDRA")[0]
 	assert_lte(t.get_minimum_size().x, 300.0)
+
+
+func _labels(n: Node) -> Array[String]:
+	var out: Array[String] = []
+	if n is Label:
+		out.append(n.text)
+	for c in n.get_children():
+		out.append_array(_labels(c))
+	return out
+
+
+func test_relatorio_com_civis():
+	var c := Game.create_career("Civis", Difficulty.Level.VETERANO)
+	Game.current = c
+	Game.choose_mission(MissionCatalog.get_def("deserto_1"))
+	Game.record_result(MissionOutcome.Result.SUCCESS, {"mission_id": "deserto_1", "theater": "deserto",
+		"hits_taken": 1, "alarm_raised": true, "time_left_ratio": 0.0, "civilians_hit": 2})
+	assert_eq(int(Game.last_report.get("civilians_hit", -1)), 2)
+	assert_gt(int(Game.last_report.get("civilian_penalty", 0)), 0)
+	var scene: Control = load("res://src/ui/result.tscn").instantiate()
+	add_child_autofree(scene)
+	await wait_process_frames(2)
+	assert_true(_labels(scene).any(func(t): return t.begins_with("Civis atingidos: 2")))
+
+
+func test_civis_em_missao_falha():
+	var c := Game.create_career("Faltou", Difficulty.Level.VETERANO)
+	Game.current = c
+	Game.choose_mission(MissionCatalog.get_def("deserto_1"))
+	Game.record_result(MissionOutcome.Result.KIA, {"mission_id": "deserto_1", "theater": "deserto", "civilians_hit": 2})
+	assert_eq(int(Game.last_report.get("points", -1)), 0)
+	assert_eq(int(Game.last_report.get("civilian_penalty", -1)), 0)
+	var scene: Control = load("res://src/ui/result.tscn").instantiate()
+	add_child_autofree(scene)
+	await wait_process_frames(2)
+	assert_false(_labels(scene).any(func(t): return t.contains("Civis")))

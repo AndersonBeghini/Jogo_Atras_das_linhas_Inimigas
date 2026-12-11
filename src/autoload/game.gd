@@ -80,10 +80,14 @@ func record_result(result: int, stats: Dictionary) -> void:
 	var rank_before := c.rank()
 	var pts := 0
 	var medals: Array[String] = []
+	var civilians := int(stats.get("civilians_hit", 0))
+	var penalty := 0
 	if result == MissionOutcome.Result.SUCCESS:
 		var repeat := c.completed.has(stats.get("mission_id", ""))
-		pts = Progression.mission_points(mission.base_points if mission else 0, c.level,
-			float(stats.get("time_left_ratio", 0.0)), repeat)
+		var base := mission.base_points if mission else 0
+		var ratio := float(stats.get("time_left_ratio", 0.0))
+		pts = Progression.mission_points(base, c.level, ratio, repeat, civilians)
+		penalty = Progression.mission_points(base, c.level, ratio, repeat) - pts
 		var after := c.completed.duplicate()
 		after[stats.get("mission_id", "")] = true
 		for m in Progression.medals_for(stats, after, MissionCatalog.theater_ids()):
@@ -95,6 +99,8 @@ func record_result(result: int, stats: Dictionary) -> void:
 		"result": result, "points": pts, "medals": medals,
 		"rank_before": rank_before, "rank_after": c.rank(),
 		"career_over": MissionOutcome.ends_career(result),
+		"civilians_hit": civilians if result == MissionOutcome.Result.SUCCESS else 0,
+		"civilian_penalty": penalty,
 	}
 
 

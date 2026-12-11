@@ -14,6 +14,8 @@ func _build() -> void:
 		Tema.C_OK if good else Tema.C_PERIGO))
 	if good:
 		v.add_child(Tema.label("+%d pontos" % int(rep.get("points", 0)), 16, Tema.C_DESTAQUE))
+		if int(rep.get("civilians_hit", 0)) > 0:
+			v.add_child(Tema.label(Textos.RESULT_CIVILIANS % [int(rep.civilians_hit), int(rep.get("civilian_penalty", 0))], 16, Tema.C_PERIGO))
 		for m in rep.get("medals", []):
 			v.add_child(Tema.label("Medalha: %s — %s" % [Progression.MEDAL_NAMES.get(m, m), Progression.MEDAL_DESCRIPTIONS.get(m, "")], 16))
 		if rep.get("rank_after", "") != rep.get("rank_before", ""):

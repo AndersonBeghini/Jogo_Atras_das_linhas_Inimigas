@@ -32,9 +32,16 @@ static func rank_for(points: int) -> String:
 	return result
 
 
-static func mission_points(base_points: int, level: int, time_left_ratio: float, is_repeat: bool) -> int:
+## Cada civil atingido pelo jogador tira esta fração dos pontos da missão.
+const CIVILIAN_PENALTY := 0.25
+
+
+static func mission_points(base_points: int, level: int, time_left_ratio: float, is_repeat: bool,
+		civilians_hit: int = 0) -> int:
 	var pts := roundi(base_points * Difficulty.points_multiplier(level)
 		+ base_points * 0.5 * clampf(time_left_ratio, 0.0, 1.0))
+	if civilians_hit > 0:
+		pts = roundi(pts * maxf(0.0, 1.0 - CIVILIAN_PENALTY * civilians_hit))
 	if is_repeat:
 		pts = pts / 2
 	return pts

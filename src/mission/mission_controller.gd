@@ -32,6 +32,8 @@ var snowfall := false
 var _snow: CPUParticles2D
 var clock: MissionClock
 var alarm_raised := false
+## Civis atingidos pelo jogador nesta missão (penalidade nos pontos).
+var civilians_hit := 0
 var objective_done := false
 var hud: Hud
 var pause_menu: PauseMenu
@@ -790,6 +792,7 @@ func _check_end() -> void:
 	var stats := {
 		"hits_taken": player.wounds.total_hits_taken, "alarm_raised": alarm_raised,
 		"time_left_ratio": clock.elapsed_ratio_left(), "mission_id": def.id, "theater": def.theater,
+		"civilians_hit": civilians_hit,
 	}
 	# grava já: fechar o jogo durante a pausa final não desfaz o resultado
 	var g := get_node_or_null(^"/root/Game")
