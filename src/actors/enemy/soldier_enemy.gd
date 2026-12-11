@@ -303,6 +303,21 @@ func _shoot(p: Node2D) -> void:
 	NoiseBus.emit_from(self, global_position, NoiseBus.GUNSHOT)
 
 
+## Avisado por um civil: alarme geral e vai investigar onde o soldado foi visto.
+func alert_to(pos: Vector2) -> void:
+	if state == State.DEAD:
+		return
+	if not _alarmed:
+		_alarmed = true
+		alarm_raised.emit()
+	if state == State.ATTACK:
+		return
+	_stop_tracking()
+	state = State.INVESTIGATE
+	_target = pos
+	_wait_t = 0.0
+
+
 ## Conecta ao barramento de ruído (se existir e ainda não conectado).
 func listen_to_noise() -> void:
 	var bus := get_tree().get_first_node_in_group("noise_bus")

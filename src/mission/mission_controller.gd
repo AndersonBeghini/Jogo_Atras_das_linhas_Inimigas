@@ -356,6 +356,50 @@ func route_segments() -> Array:
 	return out
 
 
+## Civil do vilarejo andando pela rota (px). A visão segue a noite da missão.
+func add_civilian(pos: Vector2, route: PackedVector2Array, sheet: String = "") -> Civilian:
+	var c := Civilian.new()
+	c.name = "Civil"
+	c.position = pos
+	c.route = route
+	if sheet != "":
+		c.sheet = sheet
+	if def:
+		c.vision_mult = def.vision_mult
+	c.hit.connect(func(by_player: bool) -> void:
+		if by_player:
+			civilians_hit += 1)
+	add_child(c, true)
+	return c
+
+
+## Casa do vilarejo (3 desenhos): o nó fica no meio da frente, no chão; a casa ocupa
+## 52×28 px atrás dele (bloqueia passagem e visão). `door_pos` é onde o civil se esconde.
+func add_house(pos: Vector2, variant: int) -> StaticBody2D:
+	var b := StaticBody2D.new()
+	b.name = "Casa"
+	b.position = pos
+	b.collision_layer = 1 | 4
+	b.collision_mask = 0
+	b.add_to_group("casa")
+	b.set_meta(&"door", pos + Vector2(0, 6))
+	var shape := CollisionShape2D.new()
+	var r := RectangleShape2D.new()
+	r.size = Vector2(52, 28)
+	shape.shape = r
+	shape.position = Vector2(0, -14)
+	b.add_child(shape)
+	var s := Sprite2D.new()
+	var at := AtlasTexture.new()
+	at.atlas = load("res://assets/sprites/objetos/casa.png")
+	at.region = Rect2(posmod(variant, 3) * 64, 0, 64, 64)
+	s.texture = at
+	s.offset = Vector2(0, -28)  # base (y 60 do quadro 64) no nó
+	b.add_child(s)
+	add_child(b, true)
+	return b
+
+
 ## Tenda de 40×16 px no chão, com o nó no meio da frente. Lona bloqueia passagem e visão;
 ## a frente tem uma abertura de 16 px.
 func add_tent(pos: Vector2) -> StaticBody2D:
@@ -723,6 +767,8 @@ func _setup_enemies() -> void:
 			n.alarm_raised.connect(_on_alarm)
 		if n is SoldierEnemy:
 			n.listen_to_noise()
+	for c in get_tree().get_nodes_in_group("civilian"):
+		c.vision_mult = def.vision_mult
 
 
 ## Sobrevoo: o jogador vai a bordo até saltar; cada tiro lança uma cápsula do plano.

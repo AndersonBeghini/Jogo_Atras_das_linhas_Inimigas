@@ -165,6 +165,8 @@ func _run_over() -> void:
 			b.apply_hit()
 		elif b is Prisoner and not b.dead:
 			b.take_damage(&"jeep")
+		elif b is Civilian:
+			b.take_damage(&"jeep")
 
 
 func take_damage(kind: StringName) -> void:

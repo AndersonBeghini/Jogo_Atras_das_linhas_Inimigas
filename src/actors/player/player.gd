@@ -268,6 +268,12 @@ func do_knife() -> void:
 		var off: Vector2 = e.global_position - global_position
 		if off.length() <= KNIFE_RANGE and (off.length() < 4.0 or facing.dot(off.normalized()) > 0.3):
 			e.die(true)
+	for c in get_tree().get_nodes_in_group("civilian"):
+		if c.state == Civilian.State.DOWN or c.sheltered:
+			continue
+		var off: Vector2 = c.global_position - global_position
+		if off.length() <= KNIFE_RANGE and (off.length() < 4.0 or facing.dot(off.normalized()) > 0.3):
+			c.take_damage(&"knife")
 			return
 
 

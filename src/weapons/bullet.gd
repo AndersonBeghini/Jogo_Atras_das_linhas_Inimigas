@@ -84,6 +84,9 @@ func _on_body(body: Node) -> bool:
 	if body is Prisoner:
 		# a bala do jogador não fere prisioneiro; a inimiga fere fora da trincheira
 		return false if from_player else body.apply_hit()
+	if body is Civilian:
+		body.take_damage(&"bullet" if from_player else &"enemy_bullet")
+		return true
 	if body.is_in_group("enemy"):
 		if not from_player:
 			return false
