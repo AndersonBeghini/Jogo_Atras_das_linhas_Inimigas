@@ -51,8 +51,17 @@ func take_damage(kind: StringName) -> void:
 				s.flip_h = c.x == x1
 				add_child(s)
 		level.terrain_rev += 1
-		for e in get_tree().get_nodes_in_group("enemy"):
-			if e is SoldierEnemy and e.state != SoldierEnemy.State.DEAD \
-					and Terreno.is_river(Terreno.atlas_at(t, e.global_position)):
-				e.global_position = level.dry_spot(e.global_position)
+		# Depois da explosão: quem estava ao lado da bomba morre antes de ir para a margem
+		# (a ponte pode vir antes dos guardas no grupo `damageable`).
+		_to_shore.call_deferred()
 	destroyed.emit()
+
+
+func _to_shore() -> void:
+	var t := level.terrain() if level else null
+	if t == null:
+		return
+	for e in get_tree().get_nodes_in_group("enemy"):
+		if e is SoldierEnemy and e.state != SoldierEnemy.State.DEAD \
+				and Terreno.is_river(Terreno.atlas_at(t, e.global_position)):
+			e.global_position = level.dry_spot(e.global_position)

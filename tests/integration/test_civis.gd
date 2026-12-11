@@ -202,3 +202,52 @@ func test_stats_levam_civis():
 	m.player.global_position = m.get_node("Extracao").global_position
 	await wait_seconds(1.6)
 	assert_eq(int(Game.last_report.get("civilians_hit", -1)), 1)
+
+
+func test_faca_mata_um_guarda_so():
+	var out := []
+	await _make(Vector2.LEFT, func(lvl: MissionController) -> void:
+		out.append(lvl.add_enemy(CIVIL + Vector2(-60, -5), Vector2.LEFT))
+		out.append(lvl.add_enemy(CIVIL + Vector2(-60, 5), Vector2.LEFT)))
+	m.player.global_position = CIVIL + Vector2(-66, 0)
+	m.player.facing = Vector2.RIGHT
+	m.player.do_knife()
+	var dead := out.filter(func(e): return e.state == SoldierEnemy.State.DEAD)
+	assert_eq(dead.size(), 1, "um golpe, um guarda")
+
+
+func test_faca_no_guarda_poupa_civil():
+	var out := []
+	await _make(Vector2.LEFT, func(lvl: MissionController) -> void:
+		out.append(lvl.add_enemy(CIVIL + Vector2(-4, 6), Vector2.LEFT)))
+	m.player.global_position = CIVIL + Vector2(-10, 0)
+	m.player.facing = Vector2.RIGHT
+	m.player.do_knife()
+	assert_eq(out[0].state, SoldierEnemy.State.DEAD)
+	assert_eq(m.civilians_hit, 0)
+
+
+## Casa entre o civil e a própria porta: ele empurra a parede dos fundos; tem de sumir mesmo assim.
+func test_civil_atras_da_casa_se_esconde():
+	await _make(Vector2.LEFT, func(lvl: MissionController) -> void:
+		lvl.add_house(CIVIL + Vector2(0, 40), 0))
+	m.player.global_position = CIVIL + Vector2(150, 0)
+	m.player.facing = Vector2.UP
+	m.player.fire_once()
+	await wait_physics_frames(3)
+	assert_eq(civ.state, Civilian.State.HIDE)
+	await wait_seconds(3.0)
+	assert_true(civ.sheltered, "não fica preso na parede")
+
+
+## Guarda do outro lado de uma casa: o civil não fica empurrando para sempre.
+func test_civil_bloqueado_correndo_desiste():
+	await _make(Vector2.RIGHT, func(lvl: MissionController) -> void:
+		lvl.add_house(CIVIL + Vector2(0, 40), 0)
+		lvl.add_enemy(CIVIL + Vector2(0, 46), Vector2.DOWN))
+	m.player.global_position = CIVIL + Vector2(100, 0)
+	assert_true(await _wait_state(Civilian.State.RUN, 1.5))
+	await wait_seconds(4.0)
+	assert_true(civ.sheltered or civ.state == Civilian.State.HIDE or m.alarm_raised,
+		"desistiu (escondeu) ou denunciou")
+	assert_ne(civ.state, Civilian.State.RUN, "não continua correndo contra a parede")

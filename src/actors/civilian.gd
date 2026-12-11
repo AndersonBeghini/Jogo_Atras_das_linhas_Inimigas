@@ -19,6 +19,9 @@ const REPORT_PX := 24.0
 const RETARGET_S := 0.5
 ## Sem casa por perto: foge do barulho por este tempo e então some.
 const FLEE_S := 3.0
+## Correndo ou indo para a porta sem avançar por este tempo (parede, tronco, rio): desiste.
+## Correndo, vai se esconder; indo para a porta, se esconde ali mesmo.
+const STUCK_S := 0.8
 
 var state: int = State.WANDER
 var route: PackedVector2Array = PackedVector2Array()
@@ -39,6 +42,7 @@ var _pause_t := 0.0
 var _hide_goal := Vector2.INF
 var _flee_from := Vector2.ZERO
 var _flee_t := 0.0
+var _stuck_t := 0.0
 var _anim: SoldierAnim
 var _mark: Label
 
@@ -123,8 +127,28 @@ func _physics_process(delta: float) -> void:
 				_move_to(global_position + (away.normalized() if away.length() > 0.1 else Vector2.DOWN) * 20.0, RUN_SPEED)
 				if _flee_t >= FLEE_S:
 					_vanish()
+	var before := global_position
 	move_and_slide()
+	_check_stuck(before, delta)
 	_update_anim()
+
+
+## Correndo ou indo para a porta, quem quase não sai do lugar conta como travado.
+func _check_stuck(before: Vector2, delta: float) -> void:
+	if state != State.RUN and state != State.HIDE:
+		_stuck_t = 0.0
+		return
+	if global_position.distance_to(before) < RUN_SPEED * delta * 0.25:
+		_stuck_t += delta
+	else:
+		_stuck_t = 0.0
+	if _stuck_t < STUCK_S:
+		return
+	_stuck_t = 0.0
+	if state == State.RUN:
+		_start_hide(global_position)
+	else:
+		_vanish()
 
 
 func _wander(delta: float) -> void:
@@ -181,6 +205,7 @@ func _nearest_guard() -> SoldierEnemy:
 ## Vai para a porta da casa mais próxima; sem casa, foge de `from`.
 func _start_hide(from: Vector2) -> void:
 	state = State.HIDE
+	_stuck_t = 0.0
 	_mark.visible = false
 	_guard = null
 	_flee_from = from

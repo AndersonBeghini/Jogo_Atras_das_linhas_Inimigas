@@ -131,3 +131,29 @@ func test_patrulha_inverte():
 	m.player.global_position = Vector2(80, 600)
 	bridge.take_damage(&"time_bomb")
 	await _keeps_moving(e, 6.0)
+
+
+func test_bomba_ao_lado_mata_guarda_na_ponte():
+	var out := []
+	await _make(func(lvl: MissionController) -> void:
+		out.append(lvl.add_enemy(MEIO, Vector2.UP)))
+	var e: SoldierEnemy = out[0]
+	m.player.global_position = Vector2(80, 600)
+	TimeBomb.plant(m, MEIO + Vector2(10, 0))
+	await wait_seconds(TimeBomb.FUSE_S + 0.5)
+	assert_true(bridge.is_destroyed)
+	assert_eq(e.state, SoldierEnemy.State.DEAD, "a bomba ao lado mata antes de ele ir para a margem")
+
+
+func test_jipe_e_civil_na_ponte_vao_para_margem():
+	var out := []
+	await _make(func(lvl: MissionController) -> void:
+		out.append(lvl.add_jeep(PackedVector2Array([Vector2(340, 304), Vector2(400, 304)])))
+		out.append(lvl.add_civilian(Vector2(390, 296), PackedVector2Array())))
+	var j: Jeep = out[0]
+	var c: Civilian = out[1]
+	m.player.global_position = Vector2(80, 600)
+	bridge.take_damage(&"time_bomb")
+	await wait_physics_frames(3)
+	assert_false(_in_river(j), "jipe")
+	assert_false(_in_river(c), "civil")
