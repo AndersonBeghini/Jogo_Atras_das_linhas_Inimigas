@@ -52,6 +52,23 @@ const CIENTISTA := {
 	"capacete": Color("a8865a"), "capacete_claro": Color("d2b48a"), "mochila": Color("4a6a8a"),
 	"boina": false, "arma": Color("d9a77c"),
 }
+## Civis do vilarejo (Floresta): roupa comum, cabeça descoberta, sem arma.
+const CIVIL_A := {
+	"uniforme": Color("b06a3a"), "uniforme_esc": Color("3e4a5e"), "mancha": Color("c07a48"),
+	"capacete": Color("4a3020"), "capacete_claro": Color("6a4a30"), "mochila": Color("3e4a5e"),
+	"boina": false, "arma": Color("d9a77c"),
+}
+const CIVIL_B := {
+	"uniforme": Color("6a7fa8"), "uniforme_esc": Color("5a4a6a"), "mancha": Color("8a9cc0"),
+	"capacete": Color("8a6a3a"), "capacete_claro": Color("b08a50"), "mochila": Color("5a4a6a"),
+	"boina": false, "arma": Color("d9a77c"),
+}
+## Piloto abatido (resgate na Floresta): macacão de voo cinza-azulado, sem arma.
+const PILOTO := {
+	"uniforme": Color("6e7c86"), "uniforme_esc": Color("4e5a62"), "mancha": Color("7e8c96"),
+	"capacete": Color("2e2a26"), "capacete_claro": Color("4a4540"), "mochila": Color("c8a040"),
+	"boina": false, "arma": Color("d9a77c"),
+}
 const INIMIGO := {
 	"uniforme": Color("8c7a4f"), "uniforme_esc": Color("6b5c3a"), "mancha": Color("a08c5c"),
 	"capacete": Color("a83a2a"), "capacete_claro": Color("c95a40"), "mochila": Color("5a4a30"),
@@ -67,6 +84,8 @@ var rng_aviao := RandomNumberGenerator.new()
 var rng_deserto := RandomNumberGenerator.new()
 ## Sequência própria da arte do Ártico: não mexe no que já foi aprovado.
 var rng_artico := RandomNumberGenerator.new()
+## Sequência própria da arte da Floresta: não mexe no que já foi aprovado.
+var rng_floresta := RandomNumberGenerator.new()
 
 
 func _init() -> void:
@@ -79,6 +98,9 @@ func _init() -> void:
 	gerar_objetos()
 	gerar_soldado("prisioneiro", PRISIONEIRO)
 	gerar_soldado("cientista", CIENTISTA)
+	gerar_soldado("civil_a", CIVIL_A)
+	gerar_soldado("civil_b", CIVIL_B)
+	gerar_soldado("piloto", PILOTO)
 	# Ícone, sons e músicas já aprovados: partem sempre do mesmo estado do sorteador,
 	# para que mudanças na arte acima não os alterem.
 	rng.state = -6810719499343826283
@@ -87,6 +109,7 @@ func _init() -> void:
 	gerar_musicas()
 	gerar_som_aviao()
 	gerar_som_obturador()
+	gerar_sons_floresta()
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		copiar_cc0(args[0])
@@ -242,6 +265,7 @@ func gerar_terreno() -> void:
 		rect(im, wx, wy, rng.randi_range(3, 5), 1, Color("8fd0cc"))
 	rng = principal
 	_terreno_artico(im)
+	_terreno_floresta(im)
 	salvar(im, "tiles/terreno.png")
 	_criar_tileset()
 	_gerar_relevo()
@@ -288,6 +312,9 @@ func _criar_tileset() -> void:
 	ts.add_physics_layer()
 	ts.set_physics_layer_collision_layer(1, 4)       # oclusão de visão (camada 3)
 	ts.set_physics_layer_collision_mask(1, 0)
+	ts.add_physics_layer()
+	ts.set_physics_layer_collision_layer(2, 32)      # água funda: só inimigos e jipes colidem
+	ts.set_physics_layer_collision_mask(2, 0)
 	var src := TileSetAtlasSource.new()
 	src.texture = tex
 	src.texture_region_size = Vector2i(16, 16)
@@ -296,7 +323,7 @@ func _criar_tileset() -> void:
 	for y in Terreno.ROWS:
 		for x in Terreno.COLS:
 			var c := Vector2i(x, y)
-			if (y == 1 and x > 6) or (y == 2 and x > 4):
+			if (y == 1 and x > 6) or (y == 2 and x > 4) or (y == 3 and x > 4):
 				continue
 			src.create_tile(c)
 			var td := src.get_tile_data(c, 0)
@@ -306,6 +333,9 @@ func _criar_tileset() -> void:
 			if c in Terreno.OPACOS:
 				td.add_collision_polygon(1)
 				td.set_collision_polygon_points(1, 0, quad)
+			if Terreno.is_river(c):
+				td.add_collision_polygon(2)
+				td.set_collision_polygon_points(2, 0, quad)
 	# A textura será trocada pela importada ao carregar o .tres: salvamos com caminho externo.
 	src.texture = load_png_resource("tiles/terreno.png")
 	ResourceSaver.save(ts, OUT + "tiles/terreno_tileset.tres")
@@ -783,7 +813,217 @@ func gerar_objetos() -> void:
 	_estacao()
 	_aviao_pista()
 	_gerador()
+	# Floresta: sequência própria
+	rng = rng_floresta
+	rng.seed = 9292
+	_tronco()
+	_copa()
+	_casa()
+	_ponte_partida()
+	_tanque_combustivel()
 	rng = principal
+
+
+# ================================================================ floresta
+const C_FOLHA := Color("2f4a24")
+const C_FOLHA_ESC := Color("22381a")
+const C_FOLHA_CLARA := Color("4a6e32")
+const C_RIO := Color("2a5a5e")
+
+
+## Linha 3 do atlas: chão de mata, rio, vau e ponte (sequência própria).
+func _terreno_floresta(im: Image) -> void:
+	var principal := rng
+	rng = rng_floresta
+	rng.seed = 9090
+	# chão de folhas secas sob as copas
+	var o := Terreno.MATA * 16
+	rect(im, o.x, o.y, 16, 16, Color("4e4a2c"))
+	speckle(im, o.x, o.y, 16, 16, [Color("6a5a32"), Color("3a3a22"), Color("5a6a34")], 40)
+	o = Terreno.MATA2 * 16
+	rect(im, o.x, o.y, 16, 16, Color("4a462a"))
+	speckle(im, o.x, o.y, 16, 16, [Color("6a5a32"), Color("3a3a22")], 30)
+	for k in 2:
+		var ry := o.y + rng.randi_range(3, 12)
+		for x in 16:
+			px(im, o.x + x, ry + int(sin(x * 0.6 + k) * 1.5), Color("5e4630"))
+	# rio fundo: verde-azulado escuro com reflexos
+	o = Terreno.RIO * 16
+	rect(im, o.x, o.y, 16, 16, C_RIO)
+	speckle(im, o.x, o.y, 16, 16, [Color("24505a"), Color("306a6c")], 20)
+	for i in 3:
+		rect(im, o.x + rng.randi_range(1, 10), o.y + rng.randi_range(2, 14), rng.randi_range(3, 5), 1, Color("5a9a98"))
+	# vau: água rasa clara com pedras
+	o = Terreno.VAU * 16
+	rect(im, o.x, o.y, 16, 16, Color("5f9a98"))
+	speckle(im, o.x, o.y, 16, 16, [Color("6eaaa6"), Color("528a88")], 18)
+	for i in 4:
+		var sx := o.x + rng.randi_range(1, 13)
+		var sy := o.y + rng.randi_range(1, 13)
+		rect(im, sx, sy, 2, 2, Color("8a8a80"))
+		px(im, sx, sy, Color("aaa89c"))
+	# ponte: tábuas no sentido norte-sul (atravessada de leste a oeste)
+	o = Terreno.PONTE * 16
+	rect(im, o.x, o.y, 16, 16, Color("8a6440"))
+	for x in range(0, 16, 4):
+		rect(im, o.x + x, o.y, 1, 16, Color("5a4028"))
+		rect(im, o.x + x + 1, o.y, 1, 16, Color("a07a50"))
+	for i in 3:
+		px(im, o.x + rng.randi_range(0, 15), o.y + rng.randi_range(0, 15), Color("4a3420"))
+	rng = principal
+
+
+## Tronco 16×24 da árvore de copa; pé em (8, 22). A copa vem de copa.png, desenhada por cima.
+func _tronco() -> void:
+	var im := img(16, 24)
+	ellipse(im, 9, 22, 6, 2, C_SOMBRA)
+	rect(im, 6, 2, 5, 21, Color("5a4028"))
+	rect(im, 6, 2, 1, 21, Color("3e2c1a"))
+	rect(im, 9, 2, 1, 21, Color("7a5a3a"))
+	for i in 4:
+		px(im, 7 + rng.randi_range(0, 2), 4 + rng.randi_range(0, 16), Color("3e2c1a"))
+	rect(im, 4, 21, 2, 2, Color("5a4028"))
+	rect(im, 11, 21, 2, 2, Color("5a4028"))
+	outline(im, 0, 0, 16, 24)
+	salvar(im, "sprites/objetos/tronco.png")
+
+
+## Copa da mata: 4 quadros 64×64 opacos que se repetem sem emenda (folhagem contínua vista de cima).
+func _copa() -> void:
+	var im := img(256, 64)
+	for fr in 4:
+		var o := fr * 64
+		clip = Rect2i(o, 0, 64, 64)
+		rect(im, o, 0, 64, 64, C_FOLHA)
+		# tufos que dão a volta nas bordas (o quadro se repete sem emenda)
+		for i in 26:
+			var cx := rng.randf_range(0, 64)
+			var cy := rng.randf_range(0, 64)
+			var r := rng.randf_range(5, 10)
+			for dx in [-64, 0, 64]:
+				for dy in [-64, 0, 64]:
+					ellipse(im, o + cx + dx + 1, cy + dy + 2, r, r * 0.85, C_FOLHA_ESC)
+					ellipse(im, o + cx + dx, cy + dy, r * 0.9, r * 0.75, C_FOLHA)
+					ellipse(im, o + cx + dx - r * 0.3, cy + dy - r * 0.3, r * 0.45, r * 0.35, C_FOLHA_CLARA)
+		speckle(im, o, 0, 64, 64, [C_FOLHA_CLARA, C_FOLHA_ESC, Color("5a7a3a")], 160)
+	clip = Rect2i()
+	salvar(im, "sprites/objetos/copa.png")
+
+
+## Casas do vilarejo: 3 quadros 64×64 em 3/4 (telhado em duas águas, parede da frente com porta); base em y 60.
+func _casa() -> void:
+	var im := img(192, 64)
+	var paredes := [Color("c8b89a"), Color("b8a080"), Color("d0c0a8")]
+	var telhados := [Color("9a3a28"), Color("6a4a30"), Color("7a5a48")]
+	for fr in 3:
+		var o := fr * 64
+		var par: Color = paredes[fr]
+		var tel: Color = telhados[fr]
+		ellipse(im, o + 34, 60, 28, 4, C_SOMBRA)
+		# parede da frente
+		rect(im, o + 6, 32, 52, 28, par)
+		rect(im, o + 6, 58, 52, 2, par.darkened(0.3))
+		speckle(im, o + 6, 32, 52, 26, [par.darkened(0.12), par.lightened(0.1)], 30)
+		# porta e janelas
+		rect(im, o + 27, 42, 10, 18, Color("4a3020"))
+		rect(im, o + 27, 42, 10, 1, Color("2a1a10"))
+		px(im, o + 35, 51, Color("c8a040"))
+		for wx in [12, 44]:
+			rect(im, o + wx, 40, 8, 8, Color("3a4a5a"))
+			rect(im, o + wx + 3, 40, 2, 8, par.darkened(0.3))
+			rect(im, o + wx, 43, 8, 2, par.darkened(0.3))
+		# telhado em duas águas visto de cima: metade de trás clara, da frente escura
+		rect(im, o + 2, 4, 60, 14, tel.lightened(0.15))
+		rect(im, o + 2, 18, 60, 14, tel)
+		rect(im, o + 2, 17, 60, 1, tel.lightened(0.35))
+		for y in range(6, 32, 3):
+			rect(im, o + 2, y, 60, 1, tel.darkened(0.15))
+		rect(im, o + 2, 31, 60, 1, tel.darkened(0.4))
+		# chaminé
+		rect(im, o + 44 - fr * 10, 2, 6, 10, Color("8a7a6a"))
+		rect(im, o + 44 - fr * 10, 2, 6, 1, Color("5a4a3a"))
+		outline(im, o, 0, 64, 64)
+	salvar(im, "sprites/objetos/casa.png")
+
+
+## Cabeceira da ponte partida 16×16: tábuas quebradas sobre a água (fundo transparente).
+func _ponte_partida() -> void:
+	var im := img(16, 16)
+	for x in range(1, 15, 4):
+		var comp := rng.randi_range(5, 12)
+		rect(im, x, 0, 3, comp, Color("8a6440"))
+		rect(im, x, 0, 1, comp, Color("5a4028"))
+		px(im, x + 1, comp, Color("3a2a1a"))
+		px(im, x + 2, comp - 1, Color("3a2a1a"))
+	speckle(im, 0, 0, 16, 10, [Color("2a2420")], 10)
+	outline(im, 0, 0, 16, 16)
+	salvar(im, "sprites/objetos/ponte_partida.png")
+
+
+## Tanque de combustível do depósito: 2 quadros 32×40 (intacto, destruído), moldura do radar.
+## Cilindro deitado verde-oliva, com escada e faixa de perigo.
+func _tanque_combustivel() -> void:
+	var im := img(64, 40)
+	for fr in 2:
+		var o := fr * 32
+		ellipse(im, o + 18, 36, 15, 4, C_SOMBRA)
+		if fr == 0:
+			for y in range(14, 34):
+				var t := absf(y - 22.0) / 12.0
+				rect(im, o + 3, y, 26, 1, Color("6a7a4a").lerp(Color("3e4a2a"), t))
+			ellipse(im, o + 4, 24, 3, 10, Color("7a8a5a"))
+			rect(im, o + 3, 14, 26, 1, Color("8a9a6a"))
+			for x in range(8, 26, 6):
+				rect(im, o + x, 22, 3, 3, Color("d9b030"))
+				rect(im, o + x + 3, 22, 3, 3, Color("2a2a2a"))
+			rect(im, o + 22, 8, 2, 7, Color("4a4e54"))
+			rect(im, o + 21, 8, 4, 1, Color("2a2a2a"))
+			for y in range(16, 33, 3):
+				rect(im, o + 26, y, 3, 1, Color("3a3e44"))
+			rect(im, o + 5, 33, 3, 3, Color("4a4e54"))
+			rect(im, o + 24, 33, 3, 3, Color("4a4e54"))
+		else:
+			ellipse(im, o + 16, 30, 14, 6, Color("2a2420"))
+			rect(im, o + 4, 22, 10, 8, Color("3e4a2a"))
+			rect(im, o + 18, 24, 9, 6, Color("2e3a20"))
+			for i in 8:
+				rect(im, o + 4 + rng.randi_range(0, 22), 18 + rng.randi_range(0, 14), rng.randi_range(2, 5), 2, Color("5a5048"))
+			speckle(im, o + 3, 14, 26, 22, [Color("1e1a16"), Color("8a3a20"), Color("c06020")], 50)
+		outline(im, o, 0, 32, 40)
+	salvar(im, "sprites/objetos/tanque_combustivel.png")
+
+
+## Sons da Floresta: braçada na água e grito do civil (sequência própria).
+func gerar_sons_floresta() -> void:
+	var antigo := rng
+	rng = rng_floresta
+	rng.seed = 9393
+	# braçada: chiado de água que sobe e desce
+	var n := int(SR * 0.35)
+	var a := PackedFloat32Array()
+	a.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / SR
+		lp = lerpf(lp, _ruido(), 0.25)
+		var env := sin(PI * t / 0.35)
+		a[i] = lp * env * env * 0.6 + sin(TAU * 180.0 * t) * exp(-t * 20.0) * 0.15
+	_wav(a, "sfx/bracada.wav", false)
+	# grito: vogal aguda com vibrato, curta
+	n = int(SR * 0.5)
+	a = PackedFloat32Array()
+	a.resize(n)
+	var fase := 0.0
+	for i in n:
+		var t := float(i) / SR
+		var freq := 620.0 + 140.0 * (1.0 - t / 0.5) + 18.0 * sin(TAU * 7.0 * t)
+		fase += TAU * freq / SR
+		var env := minf(t / 0.03, 1.0) * exp(-maxf(t - 0.3, 0.0) * 12.0)
+		var voz := sin(fase) * 0.6 + sin(fase * 2.0) * 0.25 + sin(fase * 3.0) * 0.12
+		a[i] = (voz + _ruido() * 0.05) * env * 0.5
+	_wav(a, "sfx/grito.wav", false)
+	rng = antigo
+
 
 
 func _radar() -> void:

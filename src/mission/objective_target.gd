@@ -9,6 +9,7 @@ const TEXTURES := {
 	&"tanque": preload("res://assets/sprites/objetos/tanque.png"),
 	&"aviao_pista": preload("res://assets/sprites/objetos/aviao_pista.png"),
 	&"gerador": preload("res://assets/sprites/objetos/gerador.png"),
+	&"tanque_combustivel": preload("res://assets/sprites/objetos/tanque_combustivel.png"),
 }
 
 ## Moldura de cada desenho (2 quadros lado a lado), área de colisão, alcance da explosão

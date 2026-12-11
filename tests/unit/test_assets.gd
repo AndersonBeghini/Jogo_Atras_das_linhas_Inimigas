@@ -3,6 +3,8 @@ extends GutTest
 ## md5 (hex dos pixels) das linhas aprovadas antes do Ártico: não podem mudar.
 const HASH_TERRENO_ANTIGO := "29852077b294cf1a37c01f203ef656da"
 const HASH_RELEVO_ANTIGO := "7e34fdda2642a5c139e3a38e4160a2ba"
+## md5 das 3 linhas do terreno aprovadas antes da Floresta (deserto, grama, Ártico).
+const HASH_TERRENO_3_LINHAS := "1dccb206ccebc5f99bac5fae03078f50"
 
 const REQUIRED := [
 	"res://assets/tiles/terreno_tileset.tres",
@@ -39,6 +41,16 @@ const REQUIRED := [
 	"res://assets/sprites/objetos/aviao_pista.png",
 	"res://assets/sprites/objetos/gerador.png",
 	"res://assets/sfx/obturador.wav",
+	"res://assets/sprites/objetos/tronco.png",
+	"res://assets/sprites/objetos/copa.png",
+	"res://assets/sprites/objetos/casa.png",
+	"res://assets/sprites/objetos/ponte_partida.png",
+	"res://assets/sprites/objetos/tanque_combustivel.png",
+	"res://assets/sprites/soldados/civil_a.png",
+	"res://assets/sprites/soldados/civil_b.png",
+	"res://assets/sprites/soldados/piloto.png",
+	"res://assets/sfx/bracada.wav",
+	"res://assets/sfx/grito.wav",
 	"res://assets/sprites/particulas/fumaca.png",
 	"res://assets/sprites/particulas/fogo.png",
 	"res://assets/sprites/particulas/faisca.png",
@@ -110,10 +122,8 @@ func _img(path: String) -> Image:
 
 func test_linhas_antigas_do_terreno_intactas():
 	var im := _img("res://assets/tiles/terreno.png")
-	if im.get_height() != 16 * Terreno.ROWS:
-		pending("linha 3 (floresta) entra no terreno.png na Tarefa 3")
-		return
 	assert_eq(im.get_height(), 16 * Terreno.ROWS)
+	assert_eq(im.get_region(Rect2i(0, 0, 128, 48)).get_data().hex_encode().md5_text(), HASH_TERRENO_3_LINHAS)
 	assert_eq(im.get_region(Rect2i(0, 0, 128, 32)).get_data().hex_encode().md5_text(), HASH_TERRENO_ANTIGO)
 
 
@@ -144,3 +154,29 @@ func test_alvos_do_artico_tem_dois_quadros():
 func test_cientista_tem_folha_de_soldado():
 	var im := _img("res://assets/sprites/soldados/cientista.png")
 	assert_eq(im.get_size(), Vector2i(16 * 5 * 4, 24 * 6))
+
+
+func test_rio_solido_so_na_camada_agua():
+	var ts: TileSet = load("res://assets/tiles/terreno_tileset.tres")
+	assert_eq(ts.get_physics_layer_collision_layer(2), 32)
+	var src := ts.get_source(0) as TileSetAtlasSource
+	for t in [Terreno.MATA, Terreno.MATA2, Terreno.RIO, Terreno.VAU, Terreno.PONTE]:
+		assert_true(src.has_tile(t), str(t))
+	assert_eq(src.get_tile_data(Terreno.RIO, 0).get_collision_polygons_count(2), 1)
+	assert_eq(src.get_tile_data(Terreno.RIO, 0).get_collision_polygons_count(0), 0)
+	assert_eq(src.get_tile_data(Terreno.VAU, 0).get_collision_polygons_count(2), 0)
+	assert_eq(src.get_tile_data(Terreno.AGUA, 0).get_collision_polygons_count(2), 0)
+
+
+func test_arte_da_floresta_tamanhos():
+	assert_eq(_img("res://assets/sprites/objetos/tanque_combustivel.png").get_size(), Vector2i(64, 40))
+	assert_eq(_img("res://assets/sprites/objetos/casa.png").get_size(), Vector2i(192, 64))
+	assert_eq(_img("res://assets/sprites/objetos/copa.png").get_size(), Vector2i(256, 64))
+	assert_eq(_img("res://assets/sprites/objetos/tronco.png").get_size(), Vector2i(16, 24))
+	assert_eq(_img("res://assets/sprites/objetos/ponte_partida.png").get_size(), Vector2i(16, 16))
+	for n in ["civil_a", "civil_b", "piloto"]:
+		assert_eq(_img("res://assets/sprites/soldados/%s.png" % n).get_size(), Vector2i(16 * 5 * 4, 24 * 6))
+
+
+func test_tanque_combustivel_e_alvo():
+	assert_true(ObjectiveTarget.TEXTURES.has(&"tanque_combustivel"))
