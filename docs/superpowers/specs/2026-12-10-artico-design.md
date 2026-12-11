@@ -179,4 +179,12 @@ só com o nó raiz.
 
 ## Retorno do usuário
 
-(A preencher depois do teste das quatro missões.)
+2026-12-10: o usuário jogou as fases do Ártico e aprovou o cenário. Ajustes pedidos
+durante o teste, já feitos:
+
+- Os aviões da `artico_2` estavam pequenos: passaram a 160×128 (o dobro do primeiro
+  ajuste, de 80×64), desenhados de um modelo de voxels.
+- O jipe (todas as fases com jipe) estava feio: foi redesenhado em voxels, 48×48, em
+  escala com o soldado. O usuário aprovou o novo desenho.
+
+Próximo cenário: Floresta.
