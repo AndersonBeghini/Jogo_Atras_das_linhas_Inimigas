@@ -20,7 +20,7 @@ func test_slots_show_coming_soon():
 	for d in s:
 		assert_not_null(d)
 	assert_eq(MissionCatalog.slots_for("artico").filter(func(x): return x != null).size(), 4)
-	assert_eq(MissionCatalog.slots_for("floresta").filter(func(x): return x != null).size(), 1)
+	assert_eq(MissionCatalog.slots_for("floresta").filter(func(x): return x != null).size(), 2)
 
 func test_desert_1_values():
 	var d := MissionCatalog.get_def("deserto_1")

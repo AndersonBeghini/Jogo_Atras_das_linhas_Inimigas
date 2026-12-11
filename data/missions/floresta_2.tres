@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/mission_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "floresta_2"
+theater = "floresta"
+index = 2
+title = "Operação Copa Escura"
+briefing = "Um dos nossos pilotos foi abatido sobre a floresta e está preso num acampamento numa clareira, no meio da mata fechada.
+
+Chegue à cela, liberte o piloto e leve-o até o helicóptero, no nordeste. Ele segue você e imita a sua postura.
+
+Debaixo das copas da mata, você é visto de muito mais perto. Os guardas também: lá dentro, você só enxerga o que está bem perto. Ande devagar e espere ver antes de ser visto. As trilhas de terra são mais rápidas, mas são vigiadas. Um riacho corta a mata a oeste; a trilha passa por um vau."
+time_limit_s = 660.0
+base_points = 1450
+objective_type = 3
+scene_path = "res://levels/floresta_2.tscn"
