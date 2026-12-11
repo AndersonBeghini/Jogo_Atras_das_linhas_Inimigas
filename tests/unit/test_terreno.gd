@@ -34,7 +34,7 @@ func test_ruins_have_relief():
 
 
 func test_snow_tiles():
-	assert_eq(Terreno.ROWS, 3)
+	assert_gte(Terreno.ROWS, 3)
 	assert_true(Terreno.marks_footprints(Terreno.NEVE))
 	assert_true(Terreno.marks_footprints(Terreno.NEVE2))
 	for t in [Terreno.NEVE_PISADA, Terreno.GELO, Terreno.ROCHA_NEVE, Terreno.ESTRADA, Terreno.TRINCHEIRA, Terreno.AREIA, Terreno.CONCRETO]:
@@ -51,3 +51,20 @@ func test_objective_enum_values():
 	assert_eq(MissionDef.Objective.RESCUE, 3)
 	assert_eq(MissionDef.Objective.PHOTO, 4)
 	assert_eq(MissionDef.new().footprint_life_s, 40.0)
+
+
+func test_forest_tiles():
+	assert_eq(Terreno.ROWS, 4)
+	for t in [Terreno.MATA, Terreno.MATA2, Terreno.RIO, Terreno.VAU, Terreno.PONTE]:
+		assert_false(t in Terreno.SOLIDOS)
+		assert_false(t in Terreno.OPACOS)
+		assert_false(Terreno.marks_footprints(t))
+	assert_true(Terreno.is_canopy(Terreno.MATA) and Terreno.is_canopy(Terreno.MATA2))
+	assert_false(Terreno.is_canopy(Terreno.GRAMA))
+	assert_true(Terreno.is_river(Terreno.RIO))
+	assert_false(Terreno.is_river(Terreno.VAU) or Terreno.is_river(Terreno.AGUA))
+	assert_true(Terreno.AGUA in Terreno.SOLIDOS)
+
+
+func test_atlas_at_sem_terreno():
+	assert_eq(Terreno.atlas_at(null, Vector2.ZERO), Vector2i(-1, -1))

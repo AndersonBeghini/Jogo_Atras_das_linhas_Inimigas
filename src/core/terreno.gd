@@ -24,9 +24,19 @@ const NEVE_PISADA := Vector2i(2, 2)
 ## Lago congelado: andável, não marca pegadas.
 const GELO := Vector2i(3, 2)
 const ROCHA_NEVE := Vector2i(4, 2)
+# Floresta
+## Chão de folhas sob as copas: quem está em cima é visto de mais perto.
+const MATA := Vector2i(0, 3)
+const MATA2 := Vector2i(1, 3)
+## Rio fundo: o soldado e os prisioneiros nadam; inimigos e jipes não entram
+## (colisão só na camada física da água, bit 32).
+const RIO := Vector2i(2, 3)
+## Água rasa: andável por todos.
+const VAU := Vector2i(3, 3)
+const PONTE := Vector2i(4, 3)
 
 const COLS := 8
-const ROWS := 3
+const ROWS := 4
 
 ## Bloqueiam movimento e tiros (a água também: não se atravessa nadando).
 const SOLIDOS := [ROCHA, CONCRETO, SACOS, RUINA, AGUA, ROCHA_NEVE]
@@ -34,6 +44,8 @@ const SOLIDOS := [ROCHA, CONCRETO, SACOS, RUINA, AGUA, ROCHA_NEVE]
 const OPACOS := [ROCHA, CONCRETO, RUINA, ROCHA_NEVE]
 ## Tiles onde o soldado e os prisioneiros deixam pegadas.
 const MARCAM_PEGADAS := [NEVE, NEVE2]
+## Tiles de mata fechada (copa por cima).
+const CANOPY := [MATA, MATA2]
 
 # ------------------------------------------------------------ relevo 3/4
 ## Materiais com altura (camada "Relevo"); a linha no atlas do relevo é o índice aqui.
@@ -46,6 +58,21 @@ const RELEVO_TILE := Vector2i(24, 48)
 
 static func marks_footprints(atlas: Vector2i) -> bool:
 	return atlas in MARCAM_PEGADAS
+
+
+static func is_canopy(atlas: Vector2i) -> bool:
+	return atlas in CANOPY
+
+
+static func is_river(atlas: Vector2i) -> bool:
+	return atlas == RIO
+
+
+## Tile do terreno sob um ponto do mundo; sem terreno, (-1, -1).
+static func atlas_at(t: TileMapLayer, global_pos: Vector2) -> Vector2i:
+	if t == null:
+		return Vector2i(-1, -1)
+	return t.get_cell_atlas_coords(t.local_to_map(t.to_local(global_pos)))
 
 
 ## Bits dos vizinhos do mesmo material: 1 norte, 2 sul, 4 oeste, 8 leste.
