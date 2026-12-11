@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/mission_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "floresta_3"
+theater = "floresta"
+index = 3
+title = "Operação Sino Calado"
+briefing = "O inimigo ocupou um vilarejo e montou o comando da região numa das casas. Os planos de defesa estão numa pasta, na porta de uma casa da fileira norte, de frente para a praça.
+
+Pegue a pasta e leve-a ao helicóptero, no nordeste. Basta passar por cima dela.
+
+O vilarejo ainda tem moradores. Se um civil vê você, ele grita e corre até o guarda mais perto. Se chegar, o alarme dispara e o guarda vai procurar onde você estava. Dá tempo de sumir antes. Rastejar e ficar nos arbustos também funcionam com os civis.
+
+Não atire nos civis. Cada civil atingido por você tira um quarto dos pontos da missão. Tiros e explosões fazem os civis correrem para casa."
+time_limit_s = 660.0
+base_points = 1600
+objective_type = 2
+scene_path = "res://levels/floresta_3.tscn"
