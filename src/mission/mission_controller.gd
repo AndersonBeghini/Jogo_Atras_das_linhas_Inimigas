@@ -295,15 +295,20 @@ func add_trunk(pos: Vector2) -> StaticBody2D:
 	return b
 
 
-## Mata fechada no retângulo (tiles): chão de folhas e troncos espalhados, longe de
-## pontos-chave (40 px), de rotas (24 px) e uns dos outros (40 px). Chamar depois de pôr
-## inimigos, rotas e objetivos.
+## Chão comum que a mata cobre (rio, vau, ponte, estradas e sólidos ficam como estão).
+const FOREST_GROUND := [Terreno.GRAMA, Terreno.GRAMA2, Terreno.AREIA, Terreno.AREIA2, Terreno.AREIA_ESCURA]
+
+
+## Mata fechada no retângulo (tiles): chão de folhas sobre o chão comum e troncos espalhados
+## na mata, longe de pontos-chave (40 px), de rotas (24 px) e uns dos outros (40 px).
+## Chamar depois de pôr rio, estradas, inimigos, rotas e objetivos.
 func forest(r: Rect2i, rng: RandomNumberGenerator, density: float = 0.06) -> void:
 	var t := terrain()
 	for y in range(r.position.y, r.end.y):
 		for x in range(r.position.x, r.end.x):
 			var n := sin(x * 0.31) * cos(y * 0.27) + rng.randf() * 0.4
-			t.set_cell(Vector2i(x, y), 0, Terreno.MATA2 if n > 0.75 else Terreno.MATA)
+			if t.get_cell_atlas_coords(Vector2i(x, y)) in FOREST_GROUND:
+				t.set_cell(Vector2i(x, y), 0, Terreno.MATA2 if n > 0.75 else Terreno.MATA)
 	var keep := keep_points()
 	var segs := route_segments()
 	var want := int(r.get_area() * density)
@@ -312,7 +317,7 @@ func forest(r: Rect2i, rng: RandomNumberGenerator, density: float = 0.06) -> voi
 		if placed.size() >= want:
 			break
 		var p := Vector2(rng.randf_range(r.position.x, r.end.x) * 16.0, rng.randf_range(r.position.y, r.end.y) * 16.0)
-		if t.get_cell_atlas_coords(t.local_to_map(p)) in Terreno.SOLIDOS:
+		if not Terreno.is_canopy(t.get_cell_atlas_coords(t.local_to_map(p))):
 			continue
 		if keep.any(func(k: Vector2) -> bool: return k.distance_to(p) < 40.0):
 			continue

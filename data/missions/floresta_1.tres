@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/mission_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "floresta_1"
+theater = "floresta"
+index = 1
+title = "Operação Correnteza"
+briefing = "Na floresta temperada, o inimigo leva tropas e combustível para a frente por uma única estrada. Ela atravessa o rio por uma ponte de madeira. Sem a ponte, a coluna para.
+
+Plante um explosivo de tempo na ponte e afaste-se. Granadas e foguetes não bastam.
+
+A ponte tem um ninho de metralhadora em cada cabeceira, e um jipe passa por ela o tempo todo. Você pode nadar: entre no rio e atravesse em qualquer trecho. Nadando você fica lento, não atira e é fácil de ver. Ao sul há um vau raso, que se atravessa andando, mas uma torre vigia o lugar.
+
+O helicóptero espera do outro lado do rio, no nordeste."
+time_limit_s = 600.0
+base_points = 1300
+objective_type = 1
+bombs_needed = 1
+scene_path = "res://levels/floresta_1.tscn"

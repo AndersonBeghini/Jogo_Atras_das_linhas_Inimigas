@@ -126,3 +126,18 @@ func test_forest_desvia():
 		var on_route := Geometry2D.get_closest_point_to_segment(t.position, Vector2(560, 300), Vector2(560, 500))
 		assert_gte(t.position.distance_to(on_route), 24.0)
 	assert_true(Terreno.is_canopy(m.terrain().get_cell_atlas_coords(Vector2i(40, 20))))
+
+
+func test_forest_preserva_rio_e_estrada():
+	await _make(func(lvl: MissionController) -> void:
+		lvl.paint_rect(Rect2i(36, 10, 3, 25), Terreno.RIO)
+		lvl.paint_rect(Rect2i(30, 20, 25, 2), Terreno.TERRA)
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 9
+		lvl.forest(Rect2i(30, 10, 25, 25), rng, 0.2))
+	var t := m.terrain()
+	assert_eq(t.get_cell_atlas_coords(Vector2i(37, 12)), Terreno.RIO)
+	assert_eq(t.get_cell_atlas_coords(Vector2i(45, 20)), Terreno.TERRA)
+	assert_true(Terreno.is_canopy(t.get_cell_atlas_coords(Vector2i(45, 30))))
+	for tr in m.find_children("Tronco*", "StaticBody2D", false, false):
+		assert_true(Terreno.is_canopy(Terreno.atlas_at(t, tr.position)), "tronco fora da mata em %s" % tr.position)

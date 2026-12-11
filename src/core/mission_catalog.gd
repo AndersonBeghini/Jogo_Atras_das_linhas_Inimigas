@@ -16,6 +16,7 @@ const _PATHS := [
 	"res://data/missions/artico_2.tres",
 	"res://data/missions/artico_3.tres",
 	"res://data/missions/artico_4.tres",
+	"res://data/missions/floresta_1.tres",
 ]
 
 static var _cache: Array[MissionDef] = []
