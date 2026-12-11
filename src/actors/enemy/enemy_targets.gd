@@ -23,3 +23,14 @@ static func nearest_visible(tree: SceneTree, from: Vector2, can_see: Callable) -
 			best = t
 			best_d = d
 	return best
+
+
+## O alvo está sob a copa da mata? (duck typing: jogador e prisioneiro têm `in_canopy`).
+static func in_canopy(p: Node) -> bool:
+	return bool(p.get("in_canopy")) if p.get("in_canopy") != null else false
+
+
+## Multiplicador da visão de quem está dentro da mata (o mato atrapalha a vista dele).
+static func observer_mult(n: Node2D) -> float:
+	var t := n.get_tree().get_first_node_in_group("terreno") as TileMapLayer if n.is_inside_tree() else null
+	return Vision.OBSERVER_CANOPY_MULT if Terreno.is_canopy(Terreno.atlas_at(t, n.global_position)) else 1.0

@@ -84,8 +84,8 @@ func loop_px(corners: Array, start: int = 0) -> PackedVector2Array:
 ## Até `n` pinheiros sorteados em `area` (tiles), só na neve e longe de rotas,
 ## inimigos, objetivos, inserção e extração.
 func pine_grove(rng: RandomNumberGenerator, area: Rect2i, n: int) -> void:
-	var keep := _pine_keep_points()
-	var segs := _pine_route_segments()
+	var keep := keep_points()
+	var segs := route_segments()
 	var t := terrain()
 	var placed := 0
 	for attempt in n * 4:
@@ -107,34 +107,3 @@ func pine_grove(rng: RandomNumberGenerator, area: Rect2i, n: int) -> void:
 			continue
 		if add_pine(p) != null:
 			placed += 1
-
-
-func _pine_keep_points() -> Array:
-	var out: Array = []
-	for n in ["Insercao", "Extracao"]:
-		var m := get_node_or_null(NodePath(n))
-		if m:
-			out.append(m.position)
-	for n in find_children("*", "", true, false):
-		if n is ObjectiveTarget or n is PhotoTarget or n is CollectItem or n is PrisonCell or n is Prisoner \
-				or n is SoldierEnemy or n is TurretBase:
-			out.append(n.position)
-			if n is PrisonCell:
-				out.append(n.position + Vector2(0, 16))
-	return out
-
-
-func _pine_route_segments() -> Array:
-	var out: Array = []
-	for n in find_children("*", "", true, false):
-		var r: Array = []
-		if n is SoldierEnemy and n.mode == "patrol":
-			r = Array(n.patrol_points)
-		elif n is Jeep:
-			r = Array(n.route)
-		if r.size() < 2:
-			continue
-		r.append(r[0])
-		for i in r.size() - 1:
-			out.append([r[i], r[i + 1]])
-	return out

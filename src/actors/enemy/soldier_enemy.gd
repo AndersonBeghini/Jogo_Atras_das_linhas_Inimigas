@@ -114,7 +114,7 @@ func _ready() -> void:
 
 
 func vision_range() -> float:
-	var r := Difficulty.vision_range(BASE_VISION, level, vision_mult)
+	var r := Difficulty.vision_range(BASE_VISION, level, vision_mult) * EnemyTargets.observer_mult(self)
 	return r * TOWER_VISION_MULT if mode == "tower" else r
 
 
@@ -226,7 +226,8 @@ func _can_see(p: Node2D) -> bool:
 	var post: int = p.posture
 	var bush: bool = p.in_bush
 	var trench: bool = p.in_trench
-	if not Vision.can_see(global_position, facing, p.global_position, vision_range(), post, bush, trench):
+	if not Vision.can_see(global_position, facing, p.global_position, vision_range(), post, bush, trench,
+			EnemyTargets.in_canopy(p)):
 		return false
 	var space := get_world_2d().direct_space_state
 	var q := PhysicsRayQueryParameters2D.create(global_position, p.global_position, 4)

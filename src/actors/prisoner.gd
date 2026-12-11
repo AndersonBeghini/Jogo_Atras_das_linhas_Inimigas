@@ -22,6 +22,8 @@ var posture: int = Vision.Posture.WALK
 var facing := Vector2.DOWN
 var in_bush := false
 var in_trench := false
+## Sobre o chão da mata fechada (a copa esconde).
+var in_canopy := false
 ## Dentro de um tile de rio fundo: nada atrás do jogador.
 var swimming := false
 var hit_extent := 4.0
@@ -141,6 +143,7 @@ func _update_cover() -> void:
 		_terreno = get_tree().get_first_node_in_group("terreno")
 	var under := Terreno.atlas_at(_terreno, global_position)
 	in_trench = under == Terreno.TRINCHEIRA
+	in_canopy = Terreno.is_canopy(under)
 	in_bush = false
 	for b in get_tree().get_nodes_in_group("bush"):
 		if b.global_position.distance_to(global_position) <= BUSH_RADIUS:

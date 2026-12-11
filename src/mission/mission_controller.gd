@@ -272,6 +272,90 @@ func add_pine(pos: Vector2) -> StaticBody2D:
 	return b
 
 
+## Tronco de árvore da mata: bloqueia passagem, tiros e visão. Não cobre como arbusto
+## (a cobertura da mata é a copa).
+func add_trunk(pos: Vector2) -> StaticBody2D:
+	var b := StaticBody2D.new()
+	b.name = "Tronco"
+	b.position = pos
+	b.collision_layer = 1 | 4
+	b.collision_mask = 0
+	var shape := CollisionShape2D.new()
+	var c := CircleShape2D.new()
+	c.radius = 5.0
+	shape.shape = c
+	b.add_child(shape)
+	var s := Sprite2D.new()
+	s.texture = load("res://assets/sprites/objetos/tronco.png")
+	s.offset = Vector2(0, -10)  # pé (8, 22) do quadro 16×24 no nó
+	b.add_child(s)
+	add_child(b, true)
+	return b
+
+
+## Mata fechada no retângulo (tiles): chão de folhas e troncos espalhados, longe de
+## pontos-chave (40 px), de rotas (24 px) e uns dos outros (40 px). Chamar depois de pôr
+## inimigos, rotas e objetivos.
+func forest(r: Rect2i, rng: RandomNumberGenerator, density: float = 0.06) -> void:
+	var t := terrain()
+	for y in range(r.position.y, r.end.y):
+		for x in range(r.position.x, r.end.x):
+			var n := sin(x * 0.31) * cos(y * 0.27) + rng.randf() * 0.4
+			t.set_cell(Vector2i(x, y), 0, Terreno.MATA2 if n > 0.75 else Terreno.MATA)
+	var keep := keep_points()
+	var segs := route_segments()
+	var want := int(r.get_area() * density)
+	var placed: Array[Vector2] = []
+	for attempt in want * 4:
+		if placed.size() >= want:
+			break
+		var p := Vector2(rng.randf_range(r.position.x, r.end.x) * 16.0, rng.randf_range(r.position.y, r.end.y) * 16.0)
+		if t.get_cell_atlas_coords(t.local_to_map(p)) in Terreno.SOLIDOS:
+			continue
+		if keep.any(func(k: Vector2) -> bool: return k.distance_to(p) < 40.0):
+			continue
+		if segs.any(func(sg: Array) -> bool: return p.distance_to(Geometry2D.get_closest_point_to_segment(p, sg[0], sg[1])) < 24.0):
+			continue
+		if placed.any(func(q: Vector2) -> bool: return q.distance_to(p) < 40.0):
+			continue
+		add_trunk(p)
+		placed.append(p)
+
+
+## Pontos que vegetação (pinheiro, tronco) não pode tapar: inserção, extração, alvos,
+## celas, prisioneiros, inimigos e torres.
+func keep_points() -> Array:
+	var out: Array = []
+	for n in ["Insercao", "Extracao"]:
+		var m := get_node_or_null(NodePath(n))
+		if m:
+			out.append(m.position)
+	for n in find_children("*", "", true, false):
+		if n is ObjectiveTarget or n is PhotoTarget or n is CollectItem or n is PrisonCell or n is Prisoner \
+				or n is SoldierEnemy or n is TurretBase or n is BridgeTarget:
+			out.append(n.position)
+			if n is PrisonCell:
+				out.append(n.position + Vector2(0, 16))
+	return out
+
+
+## Trechos das rotas de patrulha e de jipe (fechadas), como pares [a, b].
+func route_segments() -> Array:
+	var out: Array = []
+	for n in find_children("*", "", true, false):
+		var r: Array = []
+		if n is SoldierEnemy and n.mode == "patrol":
+			r = Array(n.patrol_points)
+		elif n is Jeep:
+			r = Array(n.route)
+		if r.size() < 2:
+			continue
+		r.append(r[0])
+		for i in r.size() - 1:
+			out.append([r[i], r[i + 1]])
+	return out
+
+
 ## Tenda de 40×16 px no chão, com o nó no meio da frente. Lona bloqueia passagem e visão;
 ## a frente tem uma abertura de 16 px.
 func add_tent(pos: Vector2) -> StaticBody2D:
@@ -500,6 +584,7 @@ func _ready() -> void:
 	_build_level()
 	footprints.trail.life_s = def.footprint_life_s
 	_build_relief()
+	_add_canopy()
 	var g := get_node_or_null(^"/root/Game")
 	if g and g.current:
 		_level = g.current.level
@@ -536,6 +621,18 @@ func _ready() -> void:
 		clock.running = true
 	else:
 		_start_fly_over(g.pod_plan if g else [])
+
+
+## Mata fechada: a camada de copas só existe se a fase tiver alguma célula de mata.
+func _add_canopy() -> void:
+	var t := terrain()
+	if t == null:
+		return
+	var c := CanopyLayer.new()
+	if c.setup(t):
+		add_child(c)
+	else:
+		c.free()
 
 
 func _spawn_player(g: Node) -> void:

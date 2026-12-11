@@ -112,7 +112,8 @@ func _can_see(p: Node2D) -> bool:
 	var post: int = p.posture
 	var bush: bool = p.in_bush
 	var trench: bool = p.in_trench
-	var eff := Vision.effective_range(Difficulty.vision_range(_range(), level, vision_mult), post, bush, trench)
+	var eff := Vision.effective_range(Difficulty.vision_range(_range(), level, vision_mult) * EnemyTargets.observer_mult(self),
+		post, bush, trench, EnemyTargets.in_canopy(p))
 	if off.length() > eff or absf(rad_to_deg(facing.angle_to(off))) > _fov_deg() / 2.0:
 		return false
 	var q := PhysicsRayQueryParameters2D.create(global_position + off.normalized() * (hit_extent + 2.0), p.global_position, 4)
