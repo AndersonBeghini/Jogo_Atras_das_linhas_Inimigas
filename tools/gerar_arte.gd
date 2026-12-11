@@ -1197,65 +1197,112 @@ func _estacao() -> void:
 	salvar(im, "sprites/objetos/estacao.png")
 
 
-## Avião estacionado 2 quadros 80×64 (intacto, destruído), em escala com o soldado (24 px):
-## ~76 px de envergadura, nariz para o sul, chão em y 60. Sorteador próprio; no fim consome
-## da sequência do Ártico os mesmos 120 sorteios do desenho antigo, para o gerador não mudar.
+## Avião de transporte 2 quadros 160×128 (intacto, destruído), renderizado de um modelo de
+## voxels como o jipe, com o nariz para o sul. O chão sob o centro fica em (80, 80) do quadro.
 func _aviao_pista() -> void:
 	var principal := rng
 	rng = RandomNumberGenerator.new()
 	rng.seed = 8686
-	var im := img(160, 64)
-	var corpo := Color("8e979f")
-	var claro := Color("b4bcc4")
-	var escuro := Color("6a737b")
+	var im := img(320, 128)
 	for fr in 2:
-		var o := fr * 80
-		ellipse(im, o + 44, 58, 34, 5, C_SOMBRA)
-		if fr == 0:
-			# asas (leste-oeste), afinando nas pontas
-			for x in range(2, 78):
-				var t := absf(x - 40.0) / 38.0
-				var h := int(round(lerpf(9.0, 4.0, t)))
-				rect(im, o + x, 26, 1, h, corpo)
-				px(im, o + x, 26, claro)
-				px(im, o + x, 26 + h - 1, escuro)
-			# fuselagem (norte-sul), mais larga no meio
-			for y in range(4, 58):
-				var w := 4 if y < 14 or y > 50 else 5
-				rect(im, o + 40 - w, y, w * 2, 1, corpo)
-				px(im, o + 40 - w, y, claro)
-				px(im, o + 39 + w, y, escuro)
-			# estabilizador da cauda
-			rect(im, o + 26, 6, 28, 4, corpo)
-			rect(im, o + 26, 6, 28, 1, claro)
-			rect(im, o + 39, 2, 2, 8, escuro)
-			# cabine envidraçada e nariz
-			rect(im, o + 37, 40, 6, 8, Color("3a5068"))
-			rect(im, o + 38, 41, 2, 3, Color("7fa6c4"))
-			rect(im, o + 38, 56, 4, 2, Color("3a3e42"))
-			# motores sob as asas e faixas de identificação (sem insígnia real)
-			for mx in [18, 62]:
-				rect(im, o + mx - 2, 30, 5, 9, escuro)
-				rect(im, o + mx - 1, 38, 3, 2, Color("2a2a2a"))
-			rect(im, o + 6, 27, 4, 6, Color("c0392b"))
-			rect(im, o + 70, 27, 4, 6, Color("c0392b"))
-			# trem de pouso
-			rect(im, o + 39, 58, 2, 2, Color("2a2a2a"))
-			rect(im, o + 30, 36, 2, 3, Color("2a2a2a"))
-			rect(im, o + 48, 36, 2, 3, Color("2a2a2a"))
-		else:
-			ellipse(im, o + 40, 44, 34, 13, Color("2a2420"))
-			# pedaços: asa quebrada, cauda caída, fuselagem partida
-			rect(im, o + 8, 30, 24, 5, Color("5a5550"))
-			rect(im, o + 46, 26, 22, 4, Color("4a4540"))
-			rect(im, o + 36, 14, 8, 30, Color("4a4038"))
-			rect(im, o + 30, 10, 14, 3, Color("3e3a36"))
-			speckle(im, o + 6, 18, 68, 40, [Color("1e1a16"), Color("8a3a20"), Color("d06a20")], 90)
-		outline(im, o, 0, 80, 64)
+		var o := fr * 160
+		var morto := fr == 1
+		ellipse(im, o + 82, 84, 70, 14, C_SOMBRA)
+		if morto:
+			ellipse(im, o + 80, 82, 72, 30, Color(0.1, 0.08, 0.06, 0.25))
+		_render_voxels(im, o + 80, 80, _aviao_modelo(morto), PI / 2.0, true)
+		if morto:
+			for i in 220:
+				var x := o + rng.randi_range(4, 155)
+				var y := rng.randi_range(4, 123)
+				if im.get_pixel(x, y).a > 0.9:
+					px(im, x, y, [Color("1e1a16"), Color("8a3a20"), Color("d06a20")][rng.randi() % 3])
+		outline(im, o, 0, 160, 128)
 	salvar(im, "sprites/objetos/aviao_pista.png")
 	rng = principal
 	for i in 120:
 		rng.randi()
+
+
+## Modelo: x para o nariz (-54..54), y para a asa direita, z para cima. Asa alta, dois motores.
+func _aviao_modelo(morto: bool) -> Dictionary:
+	var m := {}
+	var corpo := Color("4a4642") if morto else Color("9aa3ab")
+	var esc := Color("2e2a26") if morto else Color("6a737b")
+	var vidro := Color("3a5068")
+	var pneu := Color("1e1c1a")
+	# fuselagem: cilindro que afina no nariz e sobe e afina na cauda
+	for x in range(-54, 55):
+		if morto and x >= -12 and x <= -6:
+			continue  # partida ao meio
+		var r := 7.0
+		var zc := 10.0
+		if x > 38:
+			r = lerpf(7.0, 3.0, (x - 38) / 16.0)
+			zc = lerpf(10.0, 8.0, (x - 38) / 16.0)
+		elif x < -30:
+			var t := (-30 - x) / 24.0
+			r = lerpf(7.0, 3.0, t)
+			zc = lerpf(10.0, 14.0, t)
+		for y in range(-8, 9):
+			for z in range(0, 20):
+				if pow(y, 2) + pow((z - zc) * 1.1, 2) <= r * r:
+					m[Vector3i(x, y, z)] = corpo
+	# janelas laterais e cabine
+	for x in range(-28, 32, 5):
+		for y in [-7, 7]:
+			m[Vector3i(x, y, 11)] = esc
+	if not morto:
+		for x in range(42, 48):
+			for y in range(-4, 5):
+				for z in range(12, 17):
+					if m.has(Vector3i(x, y, z)) and not m.has(Vector3i(x, y, z + 1)):
+						m[Vector3i(x, y, z)] = Color("7fa6c4") if y == -2 or y == -1 else vidro
+	# asas altas, afinando nas pontas, com faixas vermelhas
+	var envergadura := 50 if morto else 75
+	for y in range(-75, envergadura + 1):
+		var t := absf(y) / 75.0
+		var frente := int(round(lerpf(12.0, 6.0, t)))
+		var tras := int(round(lerpf(-6.0, -2.0, t)))
+		for x in range(tras, frente + 1):
+			for z in [14, 15]:
+				var c := corpo
+				if x == tras or (x == 0 and absi(y) > 10):
+					c = corpo.darkened(0.12)
+				if absf(y) >= 66 and z == 15:
+					c = Color("6a2a20") if morto else Color("c0392b")
+				m[Vector3i(x, y, z)] = c
+	# motores sob as asas e hélices
+	for ey in [-30, 30]:
+		if morto and ey > 0:
+			continue
+		for x in range(-4, 19):
+			for y in range(ey - 4, ey + 5):
+				for z in range(7, 16):
+					var rr := 4.0 if x < 15 else 3.0
+					if pow(y - ey, 2) + pow(z - 11.5, 2) <= rr * rr:
+						m[Vector3i(x, y, z)] = esc if morto or x >= 15 else corpo.darkened(0.2)
+		if not morto:
+			for y in range(ey - 9, ey + 10):
+				for z in range(3, 21):
+					if pow(y - ey, 2) + pow(z - 11.5, 2) <= 81 and (absi(y - ey) <= 1 or absi(z - 11) <= 1):
+						m[Vector3i(19, y, z)] = Color("3a3e42")
+	# estabilizadores da cauda
+	if morto:
+		_caixa(m, -50, -40, -30, -14, 0, 1, esc)  # deriva caída no chão
+	else:
+		for y in range(-24, 25):
+			var lim := int(round(lerpf(-44.0, -50.0, absf(y) / 24.0)))
+			for x in range(-54, lim + 1):
+				m[Vector3i(x, y, 15)] = corpo
+		for z in range(16, 32):
+			var frente := int(round(lerpf(-40.0, -50.0, (z - 16) / 15.0)))
+			for x in range(-54, frente + 1):
+				m[Vector3i(x, 0, z)] = corpo
+	# trem de pouso
+	for g in [[36, 0], [-4, -6], [-4, 6]]:
+		_caixa(m, g[0] - 1, g[0] + 1, g[1], g[1], 0, 3, pneu)
+	return m
 
 
 ## Gerador 2 quadros 32×40 (intacto, destruído): caixa com faixas de alerta e escapamento.
@@ -1526,7 +1573,8 @@ func _jipe_modelo(morto: bool) -> Dictionary:
 
 ## Desenha o modelo girado pelo ângulo de tela `a` (0 = leste, sentido horário),
 ## com o pintor do fundo para a frente e luz vinda de cima e da esquerda.
-func _render_voxels(im: Image, cx: int, cy: int, m: Dictionary, a: float) -> void:
+## Com `finos`, peças de 1 voxel de espessura (cauda do avião) aparecem com a luz de cima.
+func _render_voxels(im: Image, cx: int, cy: int, m: Dictionary, a: float, finos := false) -> void:
 	var c := cos(a)
 	var s := sin(a)
 	var luz := Vector3(-0.45, 0.25, 0.85).normalized()
@@ -1535,11 +1583,15 @@ func _render_voxels(im: Image, cx: int, cy: int, m: Dictionary, a: float) -> voi
 	var lista := []
 	for p: Vector3i in m:
 		var n := Vector3.ZERO
+		var exposto := false
 		for d: Vector3i in vizinhos:
 			if not m.has(p + d):
 				n += Vector3(d)
+				exposto = true
 		if n == Vector3.ZERO:
-			continue
+			if not (finos and exposto):
+				continue
+			n = Vector3.UP if not m.has(p + Vector3i(0, 0, 1)) else Vector3(0, 1, 0)
 		n = n.normalized()
 		var nw := Vector3(n.x * c - n.y * s, n.x * s + n.y * c, n.z)
 		var b := 0.6 + 0.45 * maxf(0.0, nw.dot(luz))

@@ -101,8 +101,8 @@ func test_aviao_em_escala():
 		out.append(lvl.add_objective("G", Vector2(400, 300), &"gerador")))
 	var aviao: ObjectiveTarget = out[0]
 	var spr: Sprite2D = aviao.find_children("*", "Sprite2D", false, false)[0]
-	assert_eq((spr.texture as AtlasTexture).region.size, Vector2(80, 64))
-	assert_gte(aviao.hit_extent, 28.0, "explosivo encostado na asa também conta")
+	assert_eq((spr.texture as AtlasTexture).region.size, Vector2(160, 128))
+	assert_gte(aviao.hit_extent, 56.0, "explosivo encostado na asa também conta")
 	# o gerador continua na moldura antiga
 	var g: ObjectiveTarget = out[1]
 	var gs: Sprite2D = g.find_children("*", "Sprite2D", false, false)[0]

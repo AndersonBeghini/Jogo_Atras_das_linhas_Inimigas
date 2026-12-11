@@ -135,7 +135,7 @@ func test_tileset_tem_tiles_de_neve():
 func test_alvos_do_artico_tem_dois_quadros():
 	assert_eq(_img("res://assets/sprites/objetos/gerador.png").get_size(), Vector2i(64, 40))
 	# avião em escala com o soldado (24 px de altura): ~76 px de envergadura
-	assert_eq(_img("res://assets/sprites/objetos/aviao_pista.png").get_size(), Vector2i(160, 64))
+	assert_eq(_img("res://assets/sprites/objetos/aviao_pista.png").get_size(), Vector2i(320, 128))
 
 
 func test_cientista_tem_folha_de_soldado():

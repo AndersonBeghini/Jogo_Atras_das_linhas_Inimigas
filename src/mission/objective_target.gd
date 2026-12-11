@@ -11,9 +11,10 @@ const TEXTURES := {
 	&"gerador": preload("res://assets/sprites/objetos/gerador.png"),
 }
 
-## Moldura de cada desenho (2 quadros lado a lado), área de colisão e alcance da explosão.
-## Os que não estão aqui usam 32×40, 24×24 e 14.
-const FRAMES := {&"aviao_pista": [Vector2(80, 64), Vector2(56, 20), 30.0]}
+## Moldura de cada desenho (2 quadros lado a lado), área de colisão, alcance da explosão
+## e offset do sprite (o chão sob o centro do desenho fica no nó).
+## Os que não estão aqui usam 32×40, 24×24, 14 e a base do desenho na borda de baixo da colisão.
+const FRAMES := {&"aviao_pista": [Vector2(160, 128), Vector2(112, 28), 60.0, Vector2(0, -16)]}
 
 ## Desenho: &"radar", &"tanque", &"aviao_pista" ou &"gerador" (mesma moldura 2×32×40). Definir antes de entrar na árvore.
 var art: StringName = &"radar"
@@ -46,10 +47,11 @@ func _ready() -> void:
 	_broken.region = Rect2(Vector2(frame.x, 0), frame)
 	_sprite = Sprite2D.new()
 	_sprite.texture = intact
-	# base do desenho (4 px acima da borda do quadro no avião; a borda nos outros)
-	# na borda de baixo da área de colisão
-	var base := frame.y - (4.0 if art == &"aviao_pista" else 0.0)
-	_sprite.offset = Vector2(0, col.y / 2.0 - (base - frame.y / 2.0))
+	if cfg.size() > 3:
+		_sprite.offset = cfg[3]
+	else:
+		# base do desenho na borda de baixo da área de colisão
+		_sprite.offset = Vector2(0, col.y / 2.0 - frame.y / 2.0)
 	add_child(_sprite)
 
 
