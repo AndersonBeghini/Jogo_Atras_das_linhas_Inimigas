@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="MissionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/core/mission_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "floresta_4"
+theater = "floresta"
+index = 4
+title = "Operação Fogo no Rio"
+briefing = "Última missão na floresta. Do outro lado do rio fica o depósito que abastece toda a frente inimiga: três tanques de combustível, protegidos por bunker, ninhos, torres e um jipe.
+
+Destrua os três tanques com explosivos de tempo e saia antes que a resposta chegue. O helicóptero espera no sudeste, do mesmo lado do depósito.
+
+É noite: você vê menos, e eles também. Do lado de cá há um vilarejo com moradores na estrada e a mata fechada ao sul. Não atinja os civis. Para cruzar o rio há a ponte vigiada, um vau ao sul ou o nado."
+time_limit_s = 780.0
+base_points = 1800
+objective_type = 1
+bombs_needed = 3
+vision_mult = 0.7
+scene_path = "res://levels/floresta_4.tscn"
