@@ -1407,72 +1407,152 @@ func _tanque() -> void:
 	salvar(im, "sprites/objetos/tanque.png")
 
 
-## Jipe 32×32: linha 0 intacto, linha 1 carcaça; colunas S, SE, L, NE, N
-## (as outras direções espelham). Nó em (16, 24) do quadro.
+## Jipe 48×48 renderizado de um modelo de voxels (1 voxel ≈ 1 px) em perspectiva 3/4,
+## para as 5 direções ficarem coerentes. Linha 0 intacto, linha 1 carcaça;
+## colunas S, SE, L, NE, N (as outras espelham). O chão sob o centro fica em (24, 30) do quadro.
+const JIPE_K := 0.72
+
+
 func _jipe() -> void:
-	var dirs := ["S", "SE", "L", "NE", "N"]
-	var im := img(32 * dirs.size(), 64)
+	var angulos := [90.0, 45.0, 0.0, -45.0, -90.0]
+	var im := img(48 * angulos.size(), 96)
 	for fr in 2:
-		for di in dirs.size():
-			_desenhar_jipe(im, di * 32, fr * 32, dirs[di], fr == 1)
-			outline(im, di * 32, fr * 32, 32, 32)
+		var modelo := _jipe_modelo(fr == 1)
+		for di in angulos.size():
+			var ox := di * 48
+			var oy := fr * 48
+			var a := deg_to_rad(angulos[di])
+			var rx := absf(cos(a)) * 19.0 + absf(sin(a)) * 9.5
+			var ry := (absf(sin(a)) * 19.0 + absf(cos(a)) * 9.5) * JIPE_K
+			ellipse(im, ox + 25, oy + 32, rx + 1.0, ry + 1.0, C_SOMBRA)
+			if fr == 1:
+				ellipse(im, ox + 24, oy + 31, rx + 1.5, ry + 1.5, Color(0.1, 0.08, 0.06, 0.3))
+			_render_voxels(im, ox + 24, oy + 30, modelo, a)
+			if fr == 1:
+				# fuligem e brasas só sobre a lataria
+				for i in 40:
+					var x := ox + rng.randi_range(4, 43)
+					var y := oy + rng.randi_range(4, 43)
+					if im.get_pixel(x, y).a > 0.9:
+						px(im, x, y, [Color("1e1a16"), Color("8a3a20"), Color("d06a20")][rng.randi() % 3])
+			outline(im, ox, oy, 48, 48)
 	salvar(im, "sprites/objetos/jipe.png")
 
 
-func _desenhar_jipe(im: Image, ox: int, oy: int, dir: String, morto: bool) -> void:
-	var casco := Color("2a2420") if morto else Color("8c7a4f")
-	var claro := Color("3a3430") if morto else Color("a8955f")
-	var esc := Color("1e1a16") if morto else Color("5e5034")
-	var roda := Color("1e1a16")
-	ellipse(im, ox + 17, oy + 27, 13, 3, C_SOMBRA)
-	match dir:
-		"S", "N":
-			rect(im, ox + 8, oy + 8, 16, 11, claro)
-			rect(im, ox + 8, oy + 19, 16, 6, casco)
-			rect(im, ox + 8, oy + 24, 16, 1, esc)
-			for x in [ox + 6, ox + 24]:
-				rect(im, x, oy + 20, 2, 6, roda)
-			if dir == "S":
-				rect(im, ox + 9, oy + 9, 14, 2, Color("8fb0c0") if not morto else esc)
-				rect(im, ox + 11, oy + 21, 10, 2, esc)
-				px(im, ox + 9, oy + 21, Color("ffe680") if not morto else esc)
-				px(im, ox + 22, oy + 21, Color("ffe680") if not morto else esc)
-			else:
-				ellipse(im, ox + 16, oy + 21, 3, 2.5, roda)
-		_:
-			var x0 := ox + 3
-			var x1 := ox + 29
-			if dir != "L":
-				x0 = ox + 5
-				x1 = ox + 27
-			rect(im, x0, oy + 12, x1 - x0, 6, claro)
-			rect(im, x0, oy + 18, x1 - x0, 6, casco)
-			rect(im, x0, oy + 23, x1 - x0, 1, esc)
-			rect(im, x1 - 8, oy + 14, 8, 4, casco)
-			rect(im, x1 - 10, oy + 9, 2, 6, Color("8fb0c0") if not morto else esc)
-			if dir == "SE":
-				rect(im, x1 - 2, oy + 18, 3, 6, esc)
-				rect(im, x0 + 1, oy + 24, x1 - x0 - 2, 1, roda)
-			elif dir == "NE":
-				rect(im, x0 - 1, oy + 15, 3, 6, esc)
-			for wx in [x0 + 5, x1 - 5]:
-				ellipse(im, wx, oy + 24, 3, 3, roda)
-				px(im, wx, oy + 24, Color("6c7076"))
+func _caixa(m: Dictionary, x0: int, x1: int, y0: int, y1: int, z0: int, z1: int, c: Color) -> void:
+	for x in range(x0, x1 + 1):
+		for y in range(y0, y1 + 1):
+			for z in range(z0, z1 + 1):
+				m[Vector3i(x, y, z)] = c
+
+
+## Modelo: x para a frente (-19..18), y para a direita do veículo, z para cima.
+func _jipe_modelo(morto: bool) -> Dictionary:
+	var m := {}
+	var casco := Color("3e3832") if morto else Color("7d6c45")
+	var claro := Color("4a423a") if morto else Color("a08d5c")
+	var esc := Color("2a2420") if morto else Color("54482e")
+	var pneu := Color("1e1c1a")
+	var aro := Color("3a3a3a") if morto else Color("7c8086")
+	var banco := Color("2a2420") if morto else Color("4a3c26")
+	# rodas: 4, com aro só na face de fora
+	for cx in [-11, 11]:
+		for lado in [-1, 1]:
+			for x in range(cx - 4, cx + 5):
+				for z in range(0, 8):
+					var d2 := pow(x - cx, 2) + pow(z - 3.5, 2)
+					if d2 > 14.0:
+						continue
+					for y in range(7, 10):
+						var fora := y == 9
+						m[Vector3i(x, y * lado, z)] = aro if fora and d2 <= 3.0 else pneu
+	# chassi e caçamba
+	_caixa(m, -17, 16, -6, 6, 3, 7, casco)
+	# para-lamas sobre as rodas
+	for cx in [-11, 11]:
+		_caixa(m, cx - 5, cx + 5, -9, -7, 8, 8, claro)
+		_caixa(m, cx - 5, cx + 5, 7, 9, 8, 8, claro)
+	# capô com vinco no meio
+	_caixa(m, 6, 16, -6, 6, 8, 9, claro)
+	_caixa(m, 7, 15, 0, 0, 9, 9, casco)
+	# grade, faróis e para-choque
+	_caixa(m, 17, 17, -5, 5, 3, 8, esc)
+	for y in range(-4, 5, 2):
+		_caixa(m, 17, 17, y, y, 4, 7, pneu)
+	for y in [-5, 5]:
+		_caixa(m, 17, 17, y, y, 6, 7, esc if morto else Color("ffe680"))
+	_caixa(m, 18, 18, -7, 7, 3, 4, Color("3a3632"))
+	# cabine aberta: piso, laterais, bancos
+	_caixa(m, -10, 5, -5, 5, 7, 7, esc)
+	_caixa(m, -10, 5, -6, -6, 8, 9, casco)
+	_caixa(m, -10, 5, 6, 6, 8, 9, casco)
+	for ys in [[-5, -2], [2, 5]]:
+		_caixa(m, 0, 2, ys[0], ys[1], 8, 8, banco)
+		_caixa(m, -1, -1, ys[0], ys[1], 8, 11, banco)
+	# caçamba traseira e estepe
+	_caixa(m, -17, -11, -6, 6, 8, 9, claro)
+	for x in [-19, -18]:
+		for y in range(-4, 5):
+			for z in range(3, 12):
+				var d2 := pow(y, 2) + pow(z - 7, 2)
+				if d2 <= 12.0:
+					m[Vector3i(x, y, z)] = aro if x == -19 and d2 <= 2.5 else pneu
+	# para-brisa: moldura e vidro (a carcaça perde o vidro)
+	for y in range(-6, 7):
+		for z in range(10, 15):
+			var borda := absi(y) == 6 or z == 14 or z == 10
+			if borda:
+				if not morto or y == -6 or z == 10:
+					m[Vector3i(6, y, z)] = esc
+			elif not morto:
+				m[Vector3i(6, y, z)] = Color("8fb0c0") if (y + z) % 5 != 0 else Color("c4dbe4")
 	if morto:
-		speckle(im, ox + 6, oy + 8, 20, 16, [Color("8a3a20"), Color("4a4038")], 18)
-		return
-	# atirador (capacete vermelho) e metralhadora no alto
-	var cap: Color = INIMIGO.capacete
-	match dir:
-		"S":
-			ellipse(im, ox + 16, oy + 7, 3, 2.6, cap)
-			rect(im, ox + 15, oy + 9, 2, 8, C_ARMA)
-		"N":
-			rect(im, ox + 15, oy + 1, 2, 7, C_ARMA)
-			ellipse(im, ox + 16, oy + 8, 3, 2.6, cap)
-		_:
-			ellipse(im, ox + 13, oy + 7, 3, 2.6, cap)
-			rect(im, ox + 15, oy + 9, 10, 2, C_ARMA)
+		return m
+	# metralhadora no pedestal e atirador em pé
+	var metal := Color("4a4e54")
+	_caixa(m, -4, -4, 0, 0, 8, 13, metal)
+	_caixa(m, -7, -3, -1, 1, 13, 15, metal)
+	_caixa(m, -2, 9, 0, 0, 14, 15, metal)
+	_caixa(m, -2, 1, -2, -2, 13, 14, Color("6b5433"))
+	_caixa(m, -11, -8, -3, 3, 8, 15, INIMIGO.uniforme)
+	_caixa(m, -8, -8, -3, 3, 8, 15, INIMIGO.uniforme_esc)
+	_caixa(m, -7, -6, -3, -3, 14, 14, INIMIGO.uniforme)
+	_caixa(m, -7, -6, 3, 3, 14, 14, INIMIGO.uniforme)
+	_caixa(m, -11, -8, -2, 2, 16, 18, C_PELE)
+	_caixa(m, -11, -8, -2, 2, 19, 19, INIMIGO.capacete)
+	_caixa(m, -12, -12, -2, 2, 17, 19, INIMIGO.capacete)
+	return m
+
+
+## Desenha o modelo girado pelo ângulo de tela `a` (0 = leste, sentido horário),
+## com o pintor do fundo para a frente e luz vinda de cima e da esquerda.
+func _render_voxels(im: Image, cx: int, cy: int, m: Dictionary, a: float) -> void:
+	var c := cos(a)
+	var s := sin(a)
+	var luz := Vector3(-0.45, 0.25, 0.85).normalized()
+	var vizinhos := [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 1, 0),
+			Vector3i(0, -1, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]
+	var lista := []
+	for p: Vector3i in m:
+		var n := Vector3.ZERO
+		for d: Vector3i in vizinhos:
+			if not m.has(p + d):
+				n += Vector3(d)
+		if n == Vector3.ZERO:
+			continue
+		n = n.normalized()
+		var nw := Vector3(n.x * c - n.y * s, n.x * s + n.y * c, n.z)
+		var b := 0.6 + 0.45 * maxf(0.0, nw.dot(luz))
+		var cor: Color = (m[p] as Color) * b
+		cor.a = 1.0
+		var x := p.x + 0.5
+		var y := p.y + 0.5
+		var rx := x * c - y * s
+		var ry := x * s + y * c
+		lista.append([ry + p.z / JIPE_K, cx + rx, cy + ry * JIPE_K - p.z, cor])
+	lista.sort_custom(func(u, v): return u[0] < v[0])
+	for e in lista:
+		rect(im, floori(e[1] - 0.5), floori(e[2] - 0.5), 2, 2, e[3])
 
 
 # ================================================================ ícone

@@ -112,3 +112,12 @@ func test_wreck_blocks_player_not_other_jeep():
 	m.player.global_position = Vector2(80, 560)
 	await wait_seconds(4.5)  # 2 s parado depois de perder o jogador de vista, depois roda
 	assert_gt(other.global_position.x, 330.0)
+
+
+## O jipe tem escala de veículo perto do soldado (16×24): quadros de 48×48.
+func test_jipe_em_escala():
+	_make(PackedVector2Array([Vector2(300, 300), Vector2(300, 302)]), Vector2(80, 560))
+	assert_eq((load("res://assets/sprites/objetos/jipe.png") as Texture2D).get_size(), Vector2(240, 96))
+	var spr: Sprite2D = jeep.find_children("*", "Sprite2D", false, false)[0]
+	assert_eq((spr.texture as AtlasTexture).region.size, Vector2(48, 48))
+	assert_gte(jeep.hit_extent, 15.0)

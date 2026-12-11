@@ -64,6 +64,7 @@ ferramentas/godot/Godot_v4.7.2-stable_win64.exe --path . -e   # editor
 
 **Assets** são gerados por `tools/gerar_arte.gd`: tiles, folhas de soldados, objetos, ícone, sons WAV e músicas com loop. Os sons e a fonte vêm de pacotes Kenney CC0. Para mudar a arte, mude o gerador e rode `dev/gerar_arte.ps1`, em vez de editar os PNGs à mão.
 - Cada leva nova de desenhos usa a própria `RandomNumberGenerator` com semente fixa (`rng_relevo`, `rng_aviao`, `rng_deserto`, `rng_artico`), para que os PNGs já aprovados não mudem nenhum byte. Depois de gerar, confira com `git status assets/`.
+- O jipe (`jipe.png`, quadros 48×48, chão sob o centro em (24, 30), sprite com offset −6) é renderizado de um modelo de voxels (`_jipe_modelo` + `_render_voxels`, perspectiva 3/4 com `JIPE_K`), para as 5 direções ficarem coerentes. Para mudar o desenho, mude o modelo, não os pixels.
 - `terreno.png` e `relevo.png` crescem por linhas novas (o Ártico é a linha 2 do terreno e a linha de `ROCHA_NEVE` no relevo). `test_assets.gd` guarda o md5 das linhas antigas: elas não podem mudar.
 
 ## Testes

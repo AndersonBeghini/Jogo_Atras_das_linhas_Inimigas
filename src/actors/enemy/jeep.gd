@@ -9,7 +9,7 @@ signal alarm_raised
 signal destroyed_signal
 
 const TEX := preload("res://assets/sprites/objetos/jipe.png")
-const FRAME := Vector2i(32, 32)
+const FRAME := Vector2i(48, 48)
 const SPEED := 110.0
 const VISION := 220.0
 const FOV_DEG := 100.0
@@ -29,7 +29,7 @@ var vision_mult := 1.0
 var route: PackedVector2Array = PackedVector2Array()
 var destroyed := false
 var facing := Vector2.RIGHT
-var hit_extent := 12.0
+var hit_extent := 16.0
 
 var _i := 0
 var _sprite: Sprite2D
@@ -51,7 +51,7 @@ func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	var shape := CollisionShape2D.new()
 	var r := RectangleShape2D.new()
-	r.size = Vector2(22, 12)
+	r.size = Vector2(28, 14)
 	shape.shape = r
 	add_child(shape)
 	for row in 2:
@@ -61,14 +61,14 @@ func _ready() -> void:
 			at.region = Rect2(Vector2(col * FRAME.x, row * FRAME.y), FRAME)
 			_frames.append(at)
 	_sprite = Sprite2D.new()
-	_sprite.offset = Vector2(0, -8)  # nó em (16, 24) do quadro
+	_sprite.offset = Vector2(0, -6)  # nó em (24, 30) do quadro
 	add_child(_sprite)
 	_crush = Area2D.new()
 	_crush.collision_layer = 0
 	_crush.collision_mask = 2
 	var cs := CollisionShape2D.new()
 	var cr := RectangleShape2D.new()
-	cr.size = Vector2(26, 16)
+	cr.size = Vector2(34, 20)
 	cs.shape = cr
 	_crush.add_child(cs)
 	add_child(_crush)
