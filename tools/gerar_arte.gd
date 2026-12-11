@@ -1197,32 +1197,65 @@ func _estacao() -> void:
 	salvar(im, "sprites/objetos/estacao.png")
 
 
-## Avião estacionado 2 quadros 32×40 (intacto, destruído), mesma moldura do radar.
+## Avião estacionado 2 quadros 80×64 (intacto, destruído), em escala com o soldado (24 px):
+## ~76 px de envergadura, nariz para o sul, chão em y 60. Sorteador próprio; no fim consome
+## da sequência do Ártico os mesmos 120 sorteios do desenho antigo, para o gerador não mudar.
 func _aviao_pista() -> void:
-	var im := img(64, 40)
+	var principal := rng
+	rng = RandomNumberGenerator.new()
+	rng.seed = 8686
+	var im := img(160, 64)
+	var corpo := Color("8e979f")
+	var claro := Color("b4bcc4")
+	var escuro := Color("6a737b")
 	for fr in 2:
-		var o := fr * 32
-		ellipse(im, o + 19, 36, 14, 4, C_SOMBRA)
+		var o := fr * 80
+		ellipse(im, o + 44, 58, 34, 5, C_SOMBRA)
 		if fr == 0:
-			var corpo := Color("8e979f")
-			# fuselagem norte-sul, asas leste-oeste, cauda em cima
-			rect(im, o + 14, 6, 5, 30, corpo)
-			rect(im, o + 14, 6, 1, 30, Color("b0b8c0"))
-			rect(im, o + 2, 20, 29, 5, corpo)
-			rect(im, o + 2, 20, 29, 1, Color("b0b8c0"))
-			rect(im, o + 9, 8, 15, 3, corpo)
-			rect(im, o + 15, 28, 3, 4, Color("3a5068"))
-			rect(im, o + 4, 22, 3, 2, Color("5a6066"))
-			rect(im, o + 26, 22, 3, 2, Color("5a6066"))
-			rect(im, o + 15, 35, 3, 2, Color("2a2a2a"))
+			# asas (leste-oeste), afinando nas pontas
+			for x in range(2, 78):
+				var t := absf(x - 40.0) / 38.0
+				var h := int(round(lerpf(9.0, 4.0, t)))
+				rect(im, o + x, 26, 1, h, corpo)
+				px(im, o + x, 26, claro)
+				px(im, o + x, 26 + h - 1, escuro)
+			# fuselagem (norte-sul), mais larga no meio
+			for y in range(4, 58):
+				var w := 4 if y < 14 or y > 50 else 5
+				rect(im, o + 40 - w, y, w * 2, 1, corpo)
+				px(im, o + 40 - w, y, claro)
+				px(im, o + 39 + w, y, escuro)
+			# estabilizador da cauda
+			rect(im, o + 26, 6, 28, 4, corpo)
+			rect(im, o + 26, 6, 28, 1, claro)
+			rect(im, o + 39, 2, 2, 8, escuro)
+			# cabine envidraçada e nariz
+			rect(im, o + 37, 40, 6, 8, Color("3a5068"))
+			rect(im, o + 38, 41, 2, 3, Color("7fa6c4"))
+			rect(im, o + 38, 56, 4, 2, Color("3a3e42"))
+			# motores sob as asas e faixas de identificação (sem insígnia real)
+			for mx in [18, 62]:
+				rect(im, o + mx - 2, 30, 5, 9, escuro)
+				rect(im, o + mx - 1, 38, 3, 2, Color("2a2a2a"))
+			rect(im, o + 6, 27, 4, 6, Color("c0392b"))
+			rect(im, o + 70, 27, 4, 6, Color("c0392b"))
+			# trem de pouso
+			rect(im, o + 39, 58, 2, 2, Color("2a2a2a"))
+			rect(im, o + 30, 36, 2, 3, Color("2a2a2a"))
+			rect(im, o + 48, 36, 2, 3, Color("2a2a2a"))
 		else:
-			ellipse(im, o + 16, 28, 14, 7, Color("2a2420"))
-			rect(im, o + 6, 22, 10, 3, Color("5a5550"))
-			rect(im, o + 18, 18, 9, 3, Color("4a4540"))
-			rect(im, o + 14, 10, 4, 14, Color("4a4038"))
-			speckle(im, o + 3, 12, 26, 24, [Color("1e1a16"), Color("8a3a20")], 40)
-		outline(im, o, 0, 32, 40)
+			ellipse(im, o + 40, 44, 34, 13, Color("2a2420"))
+			# pedaços: asa quebrada, cauda caída, fuselagem partida
+			rect(im, o + 8, 30, 24, 5, Color("5a5550"))
+			rect(im, o + 46, 26, 22, 4, Color("4a4540"))
+			rect(im, o + 36, 14, 8, 30, Color("4a4038"))
+			rect(im, o + 30, 10, 14, 3, Color("3e3a36"))
+			speckle(im, o + 6, 18, 68, 40, [Color("1e1a16"), Color("8a3a20"), Color("d06a20")], 90)
+		outline(im, o, 0, 80, 64)
 	salvar(im, "sprites/objetos/aviao_pista.png")
+	rng = principal
+	for i in 120:
+		rng.randi()
 
 
 ## Gerador 2 quadros 32×40 (intacto, destruído): caixa com faixas de alerta e escapamento.

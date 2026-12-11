@@ -92,3 +92,18 @@ func test_nevasca_continua_com_o_soldado_a_bordo():
 	m.player.set_airborne(true)
 	await wait_physics_frames(2)
 	assert_true(p.is_visible_in_tree(), "a bordo do avião a nevasca continua na tela")
+
+
+func test_aviao_em_escala():
+	var out := []
+	await _make(func(lvl: MissionController) -> void:
+		out.append(lvl.add_objective("A", Vector2(600, 300), &"aviao_pista"))
+		out.append(lvl.add_objective("G", Vector2(400, 300), &"gerador")))
+	var aviao: ObjectiveTarget = out[0]
+	var spr: Sprite2D = aviao.find_children("*", "Sprite2D", false, false)[0]
+	assert_eq((spr.texture as AtlasTexture).region.size, Vector2(80, 64))
+	assert_gte(aviao.hit_extent, 28.0, "explosivo encostado na asa também conta")
+	# o gerador continua na moldura antiga
+	var g: ObjectiveTarget = out[1]
+	var gs: Sprite2D = g.find_children("*", "Sprite2D", false, false)[0]
+	assert_eq((gs.texture as AtlasTexture).region.size, Vector2(32, 40))
