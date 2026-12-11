@@ -159,3 +159,55 @@ func test_map_data_snow_categories():
 	assert_eq(MapData.CATEGORY[Terreno.NEVE2], &"neve")
 	assert_eq(MapData.CATEGORY[Terreno.NEVE_PISADA], &"estrada")
 	assert_eq(MapData.CATEGORY[Terreno.ROCHA_NEVE], &"rocha")
+
+
+func _forest_level() -> MissionController:
+	var lvl := preload("res://tests/integration/missao_objetivos.gd").new()
+	lvl.objective = MissionDef.Objective.DESTROY
+	lvl.fill = Terreno.GRAMA
+	lvl.build = func(l: MissionController) -> void:
+		l.paint_rect(Rect2i(20, 0, 6, 40), Terreno.RIO)
+		l.paint_rect(Rect2i(20, 30, 6, 2), Terreno.VAU)
+		l.add_bridge(Rect2i(20, 18, 6, 2))
+		l.paint_rect(Rect2i(30, 5, 10, 10), Terreno.MATA)
+		l.add_house(Vector2(600, 500), 1)
+	lvl.skip_parachute = true
+	add_child_autofree(lvl)
+	return lvl
+
+
+func test_map_data_floresta():
+	var lvl := _forest_level()
+	var d := MapData.from_level(lvl, true)
+	for cat in [&"mata", &"agua", &"vau", &"ponte"]:
+		assert_gt(d.terrain.get(cat, []).size(), 0, str(cat))
+	assert_true(_kinds(d).has(&"casa"))
+	assert_true(_kinds(d).has(&"alvo"), "a ponte é alvo")
+	(lvl.get_node(^"Ponte") as BridgeTarget).take_damage(&"time_bomb")
+	var d2 := MapData.from_level(lvl, true)
+	assert_eq(d2.terrain.get(&"ponte", []).size(), 0, "a ponte caiu")
+	assert_false(_kinds(d2).has(&"alvo"))
+
+
+func test_mapa_aberto_rele_o_terreno_quando_a_ponte_cai():
+	var lvl := _forest_level()
+	var mm := MissionMap.new()
+	mm.controller = lvl
+	mm.size = Vector2(320, 200)
+	add_child_autofree(mm)
+	await wait_process_frames(2)
+	assert_gt(mm.data.terrain.get(&"ponte", []).size(), 0)
+	(lvl.get_node(^"Ponte") as BridgeTarget).take_damage(&"time_bomb")
+	mm.queue_redraw()
+	await wait_process_frames(2)
+	assert_eq(mm.data.terrain.get(&"ponte", []).size(), 0)
+
+
+func test_carta_nomes_da_floresta():
+	assert_eq(Carta.NAMES[&"casa"], "Casa")
+	assert_eq(Carta.NAMES[&"mata"], "Mata")
+	assert_eq(Carta.NAMES[&"vau"], "Vau")
+	assert_eq(Carta.NAMES[&"ponte"], "Ponte")
+	assert_true(Carta.LEGEND_ORDER.has(&"casa"))
+	assert_eq(MapData.CATEGORY[Terreno.RIO], &"agua")
+	assert_eq(MapData.CATEGORY[Terreno.MATA2], &"mata")

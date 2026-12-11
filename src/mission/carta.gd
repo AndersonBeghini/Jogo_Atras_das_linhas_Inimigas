@@ -5,11 +5,12 @@ class_name Carta
 const NAMES := {
 	&"alvo": "Alvo", &"pasta": "Documentos", &"cela": "Prisioneiros", &"resgate": "Resgate",
 	&"insercao": "Salto", &"jogador": "Você", &"capsula": "Cápsula", &"torre": "Torre",
-	&"posicao": "Ninho/bunker", &"foto": "Fotografar",
+	&"posicao": "Ninho/bunker", &"foto": "Fotografar", &"casa": "Casa",
+	&"mata": "Mata", &"vau": "Vau", &"ponte": "Ponte",
 }
 ## Ordem dos itens na legenda.
 const LEGEND_ORDER: Array[StringName] = [&"jogador", &"insercao", &"alvo", &"foto", &"pasta", &"cela", &"resgate",
-	&"capsula", &"torre", &"posicao"]
+	&"capsula", &"torre", &"posicao", &"casa"]
 ## Espaço para as coordenadas da grade, em cima e à esquerda.
 const MARGIN := 12.0
 const COLUMNS := 10
@@ -27,11 +28,14 @@ const C_VERDE := Color("3f7a2c")
 ## Camadas do terreno, de baixo para cima: [categoria, borda (ou transparente), recheio, sombra?]
 const LAYERS := [
 	[&"grama", Color(0, 0, 0, 0), Color("c7d39c"), false],
+	[&"mata", Color(0, 0, 0, 0), Color("5f7a4a"), false],
 	[&"piso", Color("8f8a78"), Color("d3cdb6"), false],
 	[&"estrada", Color("a8916a"), Color("dccaa0"), false],
 	[&"neve", Color(0, 0, 0, 0), Color("eef0ea"), false],
 	[&"agua", Color("4f7f92"), Color("9cc6d2"), false],
 	[&"gelo", Color("7ea4b8"), Color("cfe3ea"), false],
+	[&"vau", Color(0, 0, 0, 0), Color("a9c8cf"), false],
+	[&"ponte", Color("1e1a16"), Color("7a5a3a"), false],
 	[&"sacos", Color("7c6640"), Color("c2a874"), false],
 	[&"concreto", Color("3f3f3a"), Color("aaa99e"), true],
 	[&"rocha", Color("5a4632"), Color("a48c6a"), true],
@@ -297,6 +301,12 @@ static func icon(ci: CanvasItem, kind: StringName, at: Vector2, s: float, dir: V
 		&"posicao":
 			ci.draw_rect(Rect2(at - Vector2(s * 0.7, s * 0.7), Vector2(s * 1.4, s * 1.4)), C_VERMELHO)
 			ci.draw_rect(Rect2(at - Vector2(s * 0.7, s * 0.7), Vector2(s * 1.4, s * 1.4)), dark, false, 1.0)
+		&"casa":
+			var r := Rect2(at - Vector2(s * 0.8, s * 0.3), Vector2(s * 1.6, s * 1.1))
+			ci.draw_rect(r, Color("c8b89a"))
+			ci.draw_rect(r, dark, false, 1.0)
+			var roof := PackedVector2Array([at + Vector2(-s, -s * 0.3), at + Vector2(0, -s), at + Vector2(s, -s * 0.3)])
+			ci.draw_colored_polygon(roof, Color("9a3a28"))
 		&"aviao":
 			var d := dir.normalized() if dir != Vector2.ZERO else Vector2.RIGHT
 			var o := d.orthogonal()

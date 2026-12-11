@@ -7,7 +7,7 @@ extends Control
 const LEGEND_H := 30.0
 
 var controller: MissionController
-## Lido da fase no primeiro desenho; depois só os marcadores mudam.
+## Lido da fase no primeiro desenho; depois só os marcadores mudam (ou tudo, se o terreno mudou).
 var data: MapData
 
 
@@ -18,7 +18,7 @@ func _init() -> void:
 func _draw_map() -> void:
 	if controller == null or controller.terrain() == null:
 		return
-	if data == null:
+	if data == null or data.terrain_rev != controller.terrain_rev:
 		data = MapData.from_level(controller, true)
 	else:
 		data.refresh_markers(controller, true)

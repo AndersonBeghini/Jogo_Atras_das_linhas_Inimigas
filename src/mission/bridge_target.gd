@@ -50,6 +50,7 @@ func take_damage(kind: StringName) -> void:
 				s.z_index = -5
 				s.flip_h = c.x == x1
 				add_child(s)
+		level.terrain_rev += 1
 		for e in get_tree().get_nodes_in_group("enemy"):
 			if e is SoldierEnemy and e.state != SoldierEnemy.State.DEAD \
 					and Terreno.is_river(Terreno.atlas_at(t, e.global_position)):

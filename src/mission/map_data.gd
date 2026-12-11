@@ -11,6 +11,8 @@ const CATEGORY := {
 	Terreno.PISO: &"piso",
 	Terreno.NEVE: &"neve", Terreno.NEVE2: &"neve", Terreno.NEVE_PISADA: &"estrada",
 	Terreno.GELO: &"gelo", Terreno.ROCHA_NEVE: &"rocha",
+	Terreno.MATA: &"mata", Terreno.MATA2: &"mata", Terreno.RIO: &"agua", Terreno.VAU: &"vau",
+	Terreno.PONTE: &"ponte",
 }
 
 ## Mundo em pixels (o retângulo usado do terreno).
@@ -23,6 +25,8 @@ var markers: Array[Dictionary] = []
 var grass_base := false
 ## O fundo de papel é branco-neve (Ártico).
 var snow_base := false
+## `MissionController.terrain_rev` quando o terreno foi lido (a ponte que cai muda o terreno).
+var terrain_rev := 0
 
 
 static func from_level(lvl: MissionController, live: bool) -> MapData:
@@ -32,6 +36,7 @@ static func from_level(lvl: MissionController, live: bool) -> MapData:
 		var used := t.get_used_rect()
 		d.world = Rect2(Vector2(used.position) * 16.0, Vector2(used.size) * 16.0)
 		d._read_terrain(t, used)
+	d.terrain_rev = lvl.terrain_rev
 	d.refresh_markers(lvl, live)
 	return d
 
@@ -61,13 +66,18 @@ func _read_terrain(t: TileMapLayer, used: Rect2i) -> void:
 	snow_base = snow > used.get_area() / 2
 
 
-## Refaz só os marcadores (o terreno não muda durante a missão).
+## Refaz só os marcadores (o terreno só muda com `terrain_rev`: aí o mapa é lido de novo).
 func refresh_markers(lvl: MissionController, live: bool) -> void:
 	markers.clear()
 	for n in lvl.find_children("*", "", true, false):
 		if n is ObjectiveTarget:
 			if not n.is_destroyed:
 				_add(&"alvo", n.position)
+		elif n is BridgeTarget:
+			if not n.is_destroyed:
+				_add(&"alvo", n.position)
+		elif n is StaticBody2D and n.is_in_group("casa"):
+			_add(&"casa", n.position + Vector2(0, -14))
 		elif n is PhotoTarget:
 			if not n.is_destroyed:
 				_add(&"foto", n.position)

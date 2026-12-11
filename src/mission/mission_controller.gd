@@ -32,6 +32,8 @@ var snowfall := false
 var _snow: CPUParticles2D
 var clock: MissionClock
 var alarm_raised := false
+## Sobe quando o terreno muda durante a missão (ponte que cai): o mapa relê o terreno.
+var terrain_rev := 0
 ## Civis atingidos pelo jogador nesta missão (penalidade nos pontos).
 var civilians_hit := 0
 var objective_done := false
