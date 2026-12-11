@@ -16,6 +16,8 @@ const FOV_DEG := 100.0
 const FIRE_INTERVAL := 0.7
 const SHOT_RANGE := 240.0
 const RESUME_S := 2.0
+## Rota bloqueada (ponte que caiu, por exemplo): sem avançar nesse tempo, faz a rota ao contrário.
+const STUCK_S := 0.6
 ## Velocidade mínima para atropelar.
 const RUN_OVER_SPEED := 20.0
 const RUN_OVER_CD := 1.0
@@ -40,6 +42,8 @@ var _unseen_t := RESUME_S
 var _alarmed := false
 var _hit_cd := 0.0
 var _crush: Area2D
+var _stuck_t := 0.0
+var _stuck_from := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -108,9 +112,27 @@ func _physics_process(delta: float) -> void:
 			velocity = (goal - global_position).normalized() * SPEED
 			facing = velocity.normalized()
 	move_and_slide()
+	_check_stuck(delta)
 	if velocity.length() > RUN_OVER_SPEED:
 		_run_over()
 	_update_sprite()
+
+
+## Pediu para andar e não saiu do lugar em STUCK_S: inverte a rota (volta para o ponto de onde veio).
+func _check_stuck(delta: float) -> void:
+	if velocity == Vector2.ZERO or route.size() < 2:
+		_stuck_t = 0.0
+		_stuck_from = global_position
+		return
+	_stuck_t += delta
+	if _stuck_t < STUCK_S:
+		return
+	if global_position.distance_to(_stuck_from) < SPEED * STUCK_S * 0.2:
+		var n := route.size()
+		route.reverse()
+		_i = (n - _i) % n
+	_stuck_t = 0.0
+	_stuck_from = global_position
 
 
 func _can_see(p: Node2D) -> bool:

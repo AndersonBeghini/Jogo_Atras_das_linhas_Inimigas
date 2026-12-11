@@ -28,6 +28,8 @@ const SCAN_PERIOD := 5.0
 const TRACK_CHECK_S := 0.3
 const TRACK_RANGE_MULT := 0.6
 const TRACK_MAX_STEPS := 8
+## Patrulha bloqueada (ponte que caiu, por exemplo): sem avançar nesse tempo, faz a rota ao contrário.
+const STUCK_S := 0.6
 
 ## "sentry", "patrol" ou "tower"
 @export var mode := "sentry"
@@ -53,6 +55,8 @@ var _cone: Polygon2D
 var _home := Vector2.ZERO
 var _base_facing := Vector2.DOWN
 var _patrol_i := 0
+var _stuck_t := 0.0
+var _stuck_from := Vector2.ZERO
 var _target := Vector2.ZERO
 var _seen_t := 0.0
 var _unseen_t := 0.0
@@ -182,6 +186,7 @@ func _physics_process(delta: float) -> void:
 					_wait_t = 0.0
 	velocity = move
 	move_and_slide()
+	_check_stuck(delta)
 	if move != Vector2.ZERO and get_slide_collision_count() > 0 and state == State.INVESTIGATE:
 		_wait_t += delta * 2.0
 		if _wait_t >= SEARCH_WAIT_S:
@@ -193,6 +198,23 @@ func _physics_process(delta: float) -> void:
 			else:
 				_return_to_post()
 	_update_visuals(move != Vector2.ZERO)
+
+
+## Em patrulha, pediu para andar e não saiu do lugar em STUCK_S: inverte a rota.
+func _check_stuck(delta: float) -> void:
+	if state != State.PATROL or velocity == Vector2.ZERO or patrol_points.size() < 2:
+		_stuck_t = 0.0
+		_stuck_from = global_position
+		return
+	_stuck_t += delta
+	if _stuck_t < STUCK_S:
+		return
+	if global_position.distance_to(_stuck_from) < PATROL_SPEED * STUCK_S * 0.2:
+		var n := patrol_points.size()
+		patrol_points.reverse()
+		_patrol_i = (n - _patrol_i) % n
+	_stuck_t = 0.0
+	_stuck_from = global_position
 
 
 ## Alvo visível mais próximo: o jogador ou um prisioneiro liberto.

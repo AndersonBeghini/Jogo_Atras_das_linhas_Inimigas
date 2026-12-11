@@ -201,6 +201,16 @@ func add_objective(n: String, pos: Vector2, art: StringName = &"radar") -> Objec
 	return o
 
 
+## Ponte explodível sobre o rio: pinta PONTE no retângulo (tiles) e cria o alvo.
+func add_bridge(r: Rect2i) -> BridgeTarget:
+	paint_rect(r, Terreno.PONTE)
+	var b := BridgeTarget.new()
+	b.name = "Ponte"
+	b.setup(r, self)
+	add_child(b)
+	return b
+
+
 ## Instalação do objetivo "fotografar".
 func add_photo_target(n: String, pos: Vector2) -> PhotoTarget:
 	var o := PhotoTarget.new()
@@ -733,6 +743,8 @@ func _on_objective_destroyed() -> void:
 	objective_done = true
 	if hud:
 		var msg := "Alvo destruído! Vá para o resgate."
+		if get_tree().get_nodes_in_group("objective").all(func(o): return o is BridgeTarget):
+			msg = Textos.MSG_BRIDGE_DOWN
 		if def.objective_type == MissionDef.Objective.COLLECT:
 			msg = Textos.MSG_COLLECTED
 		elif def.objective_type == MissionDef.Objective.PHOTO:
