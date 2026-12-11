@@ -145,15 +145,24 @@ func test_bomba_ao_lado_mata_guarda_na_ponte():
 	assert_eq(e.state, SoldierEnemy.State.DEAD, "a bomba ao lado mata antes de ele ir para a margem")
 
 
-func test_jipe_e_civil_na_ponte_vao_para_margem():
+func test_jipe_no_meio_da_ponte_vai_para_margem():
 	var out := []
 	await _make(func(lvl: MissionController) -> void:
-		out.append(lvl.add_jeep(PackedVector2Array([Vector2(340, 304), Vector2(400, 304)])))
-		out.append(lvl.add_civilian(Vector2(390, 296), PackedVector2Array())))
+		out.append(lvl.add_jeep(PackedVector2Array([MEIO, Vector2(540, 304)]))))
 	var j: Jeep = out[0]
-	var c: Civilian = out[1]
 	m.player.global_position = Vector2(80, 600)
 	bridge.take_damage(&"time_bomb")
 	await wait_physics_frames(3)
-	assert_false(_in_river(j), "jipe")
-	assert_false(_in_river(c), "civil")
+	assert_false(_in_river(j), "jipe fora da água")
+	await _keeps_moving(j, 2.0)
+
+
+func test_civil_no_meio_da_ponte_vai_para_margem():
+	var out := []
+	await _make(func(lvl: MissionController) -> void:
+		out.append(lvl.add_civilian(MEIO, PackedVector2Array())))
+	var c: Civilian = out[0]
+	m.player.global_position = Vector2(80, 600)
+	bridge.take_damage(&"time_bomb")
+	await wait_physics_frames(3)
+	assert_false(_in_river(c), "civil fora da água")

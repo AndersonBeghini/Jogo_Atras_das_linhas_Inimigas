@@ -2,7 +2,7 @@ class_name BridgeTarget
 extends Node2D
 ## Ponte explodível (Floresta 1): os tiles PONTE do retângulo. Só o explosivo de tempo derruba;
 ## então as células viram rio, as cabeceiras ficam partidas e quem estava em cima cai na água
-## (o soldado e os prisioneiros nadam; o guarda vai para a margem mais próxima).
+## (o soldado e os prisioneiros nadam; guardas, jipes e civis vão para a margem mais próxima).
 
 signal destroyed
 
@@ -61,7 +61,16 @@ func _to_shore() -> void:
 	var t := level.terrain() if level else null
 	if t == null:
 		return
-	for e in get_tree().get_nodes_in_group("enemy"):
-		if e is SoldierEnemy and e.state != SoldierEnemy.State.DEAD \
-				and Terreno.is_river(Terreno.atlas_at(t, e.global_position)):
-			e.global_position = level.dry_spot(e.global_position)
+	# Guardas, jipes e civis não nadam (o rio é sólido para eles): quem ficou na água vai
+	# para a margem; senão fica preso dentro do colisor, invertendo a rota sem sair do lugar.
+	var nodes: Array = get_tree().get_nodes_in_group("enemy") + get_tree().get_nodes_in_group("civilian")
+	for n in nodes:
+		var alive := false
+		if n is SoldierEnemy:
+			alive = n.state != SoldierEnemy.State.DEAD
+		elif n is Jeep:
+			alive = not n.destroyed
+		elif n is Civilian:
+			alive = n.state != Civilian.State.DOWN and not n.sheltered
+		if alive and Terreno.is_river(Terreno.atlas_at(t, n.global_position)):
+			n.global_position = level.dry_spot(n.global_position)
