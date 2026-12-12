@@ -2115,6 +2115,7 @@ func gerar_titulo() -> void:
 	_itens_carga()
 	_postos()
 	_medalhas()
+	_foto_familia()
 	rng = principal
 
 
@@ -2688,3 +2689,122 @@ func _medalhas() -> void:
 				px(im, o + 15, 24, Color.WHITE)
 		outline(im, o, 0, 32, 40)
 	salvar(im, "sprites/ui/medalhas.png")
+
+
+# ================================================================ foto da dedicatória
+const FOTO_W := 112
+const FOTO_H := 112
+## Contorno das duas pessoas na foto original (750×811), em pixels da foto.
+const FOTO_SILHUETA := [Vector2(0, 811), Vector2(0, 330), Vector2(60, 285), Vector2(170, 280), Vector2(270, 315), Vector2(322, 395), Vector2(378, 372), Vector2(382, 250), Vector2(398, 110), Vector2(470, 28), Vector2(560, 8), Vector2(650, 48), Vector2(688, 150), Vector2(700, 250), Vector2(688, 330), Vector2(730, 352), Vector2(750, 360), Vector2(750, 811)]
+
+
+## A foto do autor com o filho (arte_fonte/foto_familia.jpg) em pixel art: as pessoas
+## reduzidas a 14 cores com contorno escuro, e atrás delas a usina desenhada.
+## Não usa sorteio: não mexe nos outros desenhos.
+func _foto_familia() -> void:
+	var src := Image.load_from_file(ProjectSettings.globalize_path("res://arte_fonte/foto_familia.jpg"))
+	if src == null:
+		push_error("Falta arte_fonte/foto_familia.jpg")
+		return
+	src.convert(Image.FORMAT_RGBA8)
+	# recorte quadrado de cima: a parte de baixo da foto é só camiseta
+	var lado := mini(src.get_width(), src.get_height())
+	src = src.get_region(Rect2i(0, 0, lado, lado))
+	var sx := float(src.get_width()) / FOTO_W
+	var sy := float(src.get_height()) / FOTO_H
+	var pts := PackedVector2Array()
+	for p: Vector2 in FOTO_SILHUETA:
+		pts.append(Vector2(p.x / sx, p.y / sy))
+	src.resize(FOTO_W, FOTO_H, Image.INTERPOLATE_LANCZOS)
+	var dentro := PackedByteArray()
+	dentro.resize(FOTO_W * FOTO_H)
+	var gente: Array[Color] = []
+	for y in FOTO_H:
+		for x in FOTO_W:
+			if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), pts):
+				dentro[y * FOTO_W + x] = 1
+				var c := src.get_pixel(x, y)
+				gente.append(Color.from_hsv(c.h, clampf(c.s * 1.3, 0, 1), clampf((c.v - 0.4) * 1.3 + 0.6, 0, 1)))
+	var pal := _kmeans(gente, 14)
+	var im := img(FOTO_W, FOTO_H)
+	var i := 0
+	for y in FOTO_H:
+		for x in FOTO_W:
+			if dentro[y * FOTO_W + x] == 1:
+				im.set_pixel(x, y, pal[_cor_proxima(pal, gente[i])])
+				i += 1
+			else:
+				im.set_pixel(x, y, _foto_cenario(x, y))
+	# contorno escuro em volta das pessoas
+	for y in FOTO_H:
+		for x in FOTO_W:
+			if dentro[y * FOTO_W + x] == 0:
+				continue
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var q := Vector2i(x, y) + d
+				if q.x >= 0 and q.y >= 0 and q.x < FOTO_W and q.y < FOTO_H and dentro[q.y * FOTO_W + q.x] == 0:
+					im.set_pixel(x, y, C_SILHUETA)
+					break
+	salvar(im, "sprites/ui/foto_familia.png")
+
+
+func _cor_proxima(pal: Array[Color], c: Color) -> int:
+	var best := 0
+	var bd := INF
+	for k in pal.size():
+		var p := pal[k]
+		var d := (p.r - c.r) ** 2 * 0.3 + (p.g - c.g) ** 2 * 0.59 + (p.b - c.b) ** 2 * 0.11
+		if d < bd:
+			bd = d
+			best = k
+	return best
+
+
+## Paleta de k cores por k-means, partindo de quantis de luminância (determinístico).
+func _kmeans(cols: Array[Color], k: int) -> Array[Color]:
+	var ord := cols.duplicate()
+	ord.sort_custom(func(a: Color, b: Color) -> bool: return a.get_luminance() < b.get_luminance())
+	var pal: Array[Color] = []
+	for j in k:
+		pal.append(ord[int((j + 0.5) * ord.size() / k)])
+	for _it in 12:
+		var soma: Array[Vector3] = []
+		var n: Array[int] = []
+		for j in k:
+			soma.append(Vector3.ZERO)
+			n.append(0)
+		for c in cols:
+			var j := _cor_proxima(pal, c)
+			soma[j] += Vector3(c.r, c.g, c.b)
+			n[j] += 1
+		for j in k:
+			if n[j] > 0:
+				var m := soma[j] / n[j]
+				pal[j] = Color(m.x, m.y, m.z)
+	return pal
+
+
+## Cenário atrás das pessoas: céu, a muralha da usina com os pilares e a mata.
+func _foto_cenario(x: int, y: int) -> Color:
+	if y < 7:
+		return Color("bcd4e0") if y < 4 else Color("d4e2e6")
+	if y < 10:
+		return Color("7a7d7c")
+	if y < 58:
+		var k := x % 15
+		var topo := 12 + absi(k - 7)
+		if k >= 3 and k <= 11 and y >= topo:
+			if k == 3 or k == 11:
+				return Color("5a5e5e")
+			return Color("a7a9a2") if k < 7 else Color("8e918b")
+		if y < 14:
+			return Color("6c706e")
+		return Color("3e4446") if (y / 6) % 2 == 0 else Color("464c4e")
+	if y < 62:
+		return Color("c0c2ba") if (x / 3) % 2 == 0 else Color("a9aba3")
+	var bump := int(2 * sin(x * 0.55)) + int(sin(x * 1.7))
+	if y < 66 + bump:
+		return Color("8e918b")
+	if y < 72 + bump:
+		return Color("5c8a3a") if (x + y) % 5 else Color("74a44a")
+	return Color("3e6a2e") if (x * 3 + y) % 7 else Color("2e5222")

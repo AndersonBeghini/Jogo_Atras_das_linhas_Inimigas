@@ -58,6 +58,7 @@ const REQUIRED := [
 	"res://assets/sprites/ui/itens_carga.png",
 	"res://assets/sprites/ui/postos.png",
 	"res://assets/sprites/ui/medalhas.png",
+	"res://assets/sprites/ui/foto_familia.png",
 	"res://assets/sprites/particulas/fumaca.png",
 	"res://assets/sprites/particulas/fogo.png",
 	"res://assets/sprites/particulas/faisca.png",

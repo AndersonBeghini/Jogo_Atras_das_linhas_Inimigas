@@ -245,3 +245,17 @@ func test_civis_em_missao_falha():
 	add_child_autofree(scene)
 	await wait_process_frames(2)
 	assert_false(_labels(scene).any(func(t): return t.contains("Civis")))
+
+
+## Créditos: dedicatória com a foto em pixel art (112×112, em escala inteira) e, abaixo, como o jogo foi feito.
+func test_credits_dedication():
+	var c: Control = load("res://src/ui/credits.tscn").instantiate()
+	add_child_autofree(c)
+	await wait_process_frames(2)
+	var foto: TextureRect = c.find_child("Foto", true, false)
+	assert_not_null(foto)
+	assert_eq(foto.texture.get_size(), Vector2(112, 112))
+	assert_eq(foto.size, Vector2(224, 224))
+	assert_eq(foto.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST)
+	assert_true(Textos.DEDICATION.contains("Anthony"))
+	assert_true(Textos.CREDITS.begins_with("COMO O JOGO FOI FEITO"))

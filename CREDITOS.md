@@ -1,5 +1,13 @@
 # Créditos — Atrás das Linhas Inimigas
 
+## Dedicatória
+
+O jogo Atrás das Linhas Inimigas é inspirado no jogo Airborne Ranger, da MicroProse. Esse jogo era um dos meus favoritos em meados dos anos 90, quando eu jogava em um computador Itautec IS 30 Plus II com tela EGA. Bons tempos...
+
+Dedico este jogo ao meu filho mais novo, Anthony, que gosta muito de jogos 2D e está se interessando pela informática!
+
+A tela de créditos mostra uma foto nossa convertida em pixel art (`arte_fonte/foto_familia.jpg` → `assets/sprites/ui/foto_familia.png`, pelo gerador de arte).
+
 ## Arte e música originais do projeto
 
 Gerados por código em `tools/gerar_arte.gd` (rode `dev/gerar_arte.ps1`):
