@@ -853,15 +853,21 @@ func _terreno_floresta(im: Image) -> void:
 	speckle(im, o.x, o.y, 16, 16, [Color("24505a"), Color("306a6c")], 20)
 	for i in 3:
 		rect(im, o.x + rng.randi_range(1, 10), o.y + rng.randi_range(2, 14), rng.randi_range(3, 5), 1, Color("5a9a98"))
-	# vau: água rasa clara com pedras
+	# vau: fundo de areia molhada sob uma lâmina d'água, com pedras chatas para pisar
+	# (bem diferente do rio fundo e da ponte de tábuas: lê-se como passagem)
 	o = Terreno.VAU * 16
-	rect(im, o.x, o.y, 16, 16, Color("5f9a98"))
-	speckle(im, o.x, o.y, 16, 16, [Color("6eaaa6"), Color("528a88")], 18)
-	for i in 4:
-		var sx := o.x + rng.randi_range(1, 13)
-		var sy := o.y + rng.randi_range(1, 13)
-		rect(im, sx, sy, 2, 2, Color("8a8a80"))
-		px(im, sx, sy, Color("aaa89c"))
+	rect(im, o.x, o.y, 16, 16, Color("8c8456"))
+	speckle(im, o.x, o.y, 16, 16, [Color("9a9264"), Color("7a7448"), Color("86906a")], 30)
+	for i in 2:
+		rect(im, o.x + rng.randi_range(0, 9), o.y + rng.randi_range(1, 14), rng.randi_range(4, 6), 1, Color("b8d0c4"))
+	for st in [Vector2i(1, 2), Vector2i(9, 8)]:
+		var sx: int = o.x + st.x + rng.randi_range(0, 1)
+		var sy: int = o.y + st.y + rng.randi_range(0, 1)
+		rect(im, sx, sy + 1, 6, 4, Color("3e3a2c"))
+		rect(im, sx + 1, sy, 4, 6, Color("3e3a2c"))
+		rect(im, sx + 1, sy + 1, 4, 4, Color("b4ae98"))
+		rect(im, sx + 1, sy + 1, 4, 1, Color("d4d0bc"))
+		rect(im, sx + 1, sy + 4, 4, 1, Color("8a846e"))
 	# ponte: tábuas no sentido norte-sul (atravessada de leste a oeste)
 	o = Terreno.PONTE * 16
 	rect(im, o.x, o.y, 16, 16, Color("8a6440"))
