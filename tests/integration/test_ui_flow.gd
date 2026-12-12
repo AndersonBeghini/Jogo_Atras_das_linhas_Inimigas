@@ -20,6 +20,33 @@ func after_each():
 		DirAccess.remove_absolute(P)
 
 
+## Clicar no soldado abre a ficha: posto, escada de postos e medalhas; "Jogar" segue para as missões.
+func test_careers_card_shows_rank_and_medals():
+	var c := Game.create_career("Ficha", Difficulty.Level.RECRUTA)
+	c.points = 10385
+	c.medals.assign(["fantasma", "cenario_deserto"])
+	var scr: Control = load("res://src/ui/careers.tscn").instantiate()
+	add_child_autofree(scr)
+	await wait_process_frames(2)
+	var card: CareerCard = scr.get_node("Ficha")
+	assert_false(card.visible, "fechada até escolher alguém")
+	scr._pick(c)
+	assert_true(card.visible)
+	assert_eq(Game.current, c)
+	assert_has(_labels(card), "1º Sargento")
+	var ranks: Array = card.rank_icons()
+	assert_eq(ranks.size(), Progression.RANKS.size())
+	assert_eq(ranks.filter(func(r): return r.get_meta(&"earned")).size(), 6, "Recruta até 1º Sargento")
+	var medals: Array = card.medal_icons()
+	assert_eq(medals.size(), Progression.MEDAL_ORDER.size())
+	var earned := medals.filter(func(m): return m.get_meta(&"earned")).map(func(m): return m.get_meta(&"id"))
+	assert_eq(earned.size(), 2)
+	assert_has(earned, "fantasma")
+	assert_has(earned, "cenario_deserto")
+	assert_eq(card.progress.value, 10385.0)
+	assert_eq(card.progress.max_value, 10500.0)
+
+
 func test_finish_mission_updates_and_saves():
 	var c := Career.new()
 	c.name = "Fluxo"

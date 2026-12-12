@@ -6,6 +6,17 @@ func test_ranks():
 	assert_eq(Progression.rank_for(500), "Soldado")
 	assert_eq(Progression.rank_for(99999), "Capitão")
 
+func test_rank_index_and_next():
+	assert_eq(Progression.rank_index(0), 0)
+	assert_eq(Progression.rank_index(10385), 5, "1º Sargento")
+	assert_eq(Progression.rank_index(10500), 6, "Subtenente")
+	assert_eq(Progression.rank_index(99999), Progression.RANKS.size() - 1)
+	assert_eq(Progression.next_rank_points(10385), 10500)
+	assert_eq(Progression.next_rank_points(99999), -1, "Capitão é o último posto")
+	assert_eq(Progression.MEDAL_ORDER.size(), Progression.MEDAL_NAMES.size())
+	for m in Progression.MEDAL_ORDER:
+		assert_true(Progression.MEDAL_NAMES.has(m), m)
+
 func test_points():
 	# 500*1.5 + 500*0.5*0.4 = 850
 	assert_eq(Progression.mission_points(500, Difficulty.Level.VETERANO, 0.4, false), 850)

@@ -1,5 +1,5 @@
 extends Screen
-## Carreiras: escolher, criar, ver o memorial e excluir.
+## Carreiras: escolher (abre a ficha com posto e medalhas), criar, ver o memorial e excluir.
 
 var _list: VBoxContainer
 var _new_panel: PanelContainer
@@ -12,6 +12,9 @@ var _memorial := false
 var _confirm: PanelContainer
 var _to_delete: Career
 var _title: Label
+var _menu: HBoxContainer
+var _card: CareerCard
+var _hint: Label
 
 
 func _build() -> void:
@@ -24,14 +27,24 @@ func _build() -> void:
 	left.add_child(scroll)
 	_list = vbox(scroll, 4)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var right := VBoxContainer.new()
-	right.position = Vector2(340, 52)
-	right.custom_minimum_size = Vector2(270, 0)
-	right.add_theme_constant_override("separation", 6)
-	add_child(right)
-	right.add_child(Tema.button("Nova carreira", _open_new))
-	right.add_child(Tema.button("Memorial", func(): _memorial = not _memorial; _refresh()))
-	right.add_child(Tema.button("Voltar", _on_back))
+	# ficha do soldado escolhido
+	_hint = Tema.label("Escolha um soldado para ver a ficha:\nposto, promoções e medalhas.", 16, Tema.C_APAGADO)
+	_hint.position = Vector2(340, 60)
+	add_child(_hint)
+	_card = CareerCard.new()
+	_card.name = "Ficha"
+	_card.position = Vector2(334, 52)
+	_card.custom_minimum_size = Vector2(290, 0)
+	_card.visible = false
+	_card.play_pressed.connect(func(): go(&"mission_select"))
+	add_child(_card)
+	_menu = HBoxContainer.new()
+	_menu.position = Vector2(334, 316)
+	_menu.add_theme_constant_override("separation", 6)
+	add_child(_menu)
+	_menu.add_child(Tema.button("Nova carreira", _open_new))
+	_menu.add_child(Tema.button("Memorial", func(): _memorial = not _memorial; _refresh()))
+	_menu.add_child(Tema.button("Voltar", _on_back))
 	_build_new_panel()
 	_build_confirm()
 	_refresh()
@@ -47,6 +60,8 @@ func _refresh() -> void:
 	for c in _list.get_children():
 		c.queue_free()
 	_title.text = "MEMORIAL" if _memorial else "CARREIRAS"
+	_card.visible = false
+	_hint.visible = not _memorial
 	var items: Array = game().fallen_careers() if _memorial else game().active_careers()
 	_first_focus = null
 	if items.is_empty():
@@ -81,12 +96,16 @@ func _refresh() -> void:
 
 
 func _right_first() -> Control:
-	return get_children().filter(func(n): return n is VBoxContainer)[0].get_child(0)
+	return _menu.get_child(0)
 
 
+## Escolher um soldado abre a ficha; "Jogar com este soldado" segue para as missões.
 func _pick(c: Career) -> void:
 	game().current = c
-	go(&"mission_select")
+	_card.show_career(c)
+	_card.visible = true
+	_hint.visible = false
+	_card.play_button.grab_focus.call_deferred()
 
 
 func _build_new_panel() -> void:

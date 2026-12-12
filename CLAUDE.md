@@ -67,6 +67,8 @@ ferramentas/godot/Godot_v4.7.2-stable_win64.exe --path . -e   # editor
 
 **Mochila no planejamento** (`src/ui/backpack_view.gd`, `BackpackView`, nó "Mochila" do briefing): desenha `mochila.png` (288×76) com o compartimento dividido em espaços, um por unidade de capacidade. Cada item ocupa `Loadout.COST` espaços, com o ícone de `itens_carga.png` (células de 40×16 na ordem de `Loadout.ORDER`, larguras em `ICON_W`) no meio. Com peso demais, os espaços excedentes ficam vermelhos. A carga e os avisos ficam escritos sobre a mochila (`show_load`), e a lista de itens tem os mesmos ícones.
 
+**Ficha do soldado** (`src/ui/career_card.gd`, `CareerCard`, nó "Ficha" da tela de carreiras): clicar numa carreira (`_pick`) abre a ficha, e "Jogar com este soldado" segue para as missões. A ficha mostra a insígnia do posto (`postos.png`, 24×24 por posto na ordem de `Progression.RANKS`), uma barra até a próxima promoção (`Progression.rank_index`/`next_rank_points`), a escada dos postos e as medalhas (`medalhas.png`, 32×40 cada, na ordem de `Progression.MEDAL_ORDER`). O que ainda não foi conquistado aparece escuro. Uma medalha nova precisa entrar em `MEDAL_ORDER` e ganhar desenho em `_medalhas`.
+
 **Telas também em código**: `src/ui/*.gd` estendem `Screen` e usam o tema de `tema.gd`. Navegação por `Router.go(&"nome")`, com os nomes listados em `router.gd` `SCREENS`.
 
 **Física e grupos.** Camadas: 1 mundo, 2 atores, 3 oclusão da visão (bit 4), 4 projéteis (8), 5 áreas (16). Camada 6 (bit 32): rio fundo, só para inimigos e jipes. Grupos usados no código: `player`, `enemy`, `damageable`, `destructible`, `noise_bus`, `terreno`, `bush`, `objective`, `supply_pod`, `camera_shake`, `prisoner`, `civilian`, `casa`.

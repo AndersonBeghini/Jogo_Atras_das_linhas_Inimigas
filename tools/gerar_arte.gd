@@ -2113,6 +2113,8 @@ func gerar_titulo() -> void:
 	_paraquedista_perfil()
 	_mochila()
 	_itens_carga()
+	_postos()
+	_medalhas()
 	rng = principal
 
 
@@ -2563,3 +2565,126 @@ func _itens_carga() -> void:
 	rect(im, o + 5, 8, 6, 3, Color("c83228"))
 	outline(im, o, 0, 40, 16)
 	salvar(im, "sprites/ui/itens_carga.png")
+
+
+## Estrela de 5 pontas.
+func estrela(im: Image, c: Vector2, r: float, cor: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 10:
+		var a := -PI / 2.0 + i * PI / 5.0
+		var rr := r if i % 2 == 0 else r * 0.45
+		pts.append(c + Vector2(cos(a), sin(a)) * rr)
+	poly(im, pts, cor)
+
+
+const C_OURO := Color("e8c050")
+const C_OURO_ESC := Color("9a7224")
+const C_OURO_CLARO := Color("fff0a0")
+
+
+## Insígnias dos 10 postos (Progression.RANKS), 24×24 cada: distintivo oliva com bordado dourado.
+## Recruta liso; Soldado uma barra; Cabo duas divisas; 3º/2º/1º Sargento três divisas com 0/1/2
+## arcos; Subtenente um triângulo; 2º Tenente, 1º Tenente e Capitão 1, 2 e 3 estrelas.
+func _postos() -> void:
+	var im := img(240, 24)
+	for i in 10:
+		var o := i * 24
+		# distintivo
+		rect(im, o + 3, 2, 18, 20, Color("3e4a2a"))
+		rect(im, o + 2, 3, 20, 18, Color("3e4a2a"))
+		rect(im, o + 4, 3, 16, 18, Color("56663a"))
+		rect(im, o + 3, 4, 18, 16, Color("56663a"))
+		for x in range(o + 4, o + 20, 2):
+			px(im, x, 3, Color("6e7e4a"))
+		var divisa := func(y: float) -> void:
+			traco(im, Vector2(o + 6, y + 4), Vector2(o + 12, y), 0.9, C_OURO)
+			traco(im, Vector2(o + 12, y), Vector2(o + 18, y + 4), 0.9, C_OURO)
+			px(im, o + 12, int(y) - 1, C_OURO_CLARO)
+		var arco := func(y: float) -> void:
+			for k in 13:
+				var x := o + 6.0 + k
+				var dy := pow((x - (o + 12.0)) / 6.0, 2.0) * 3.0
+				ellipse(im, x, y - dy, 0.9, 0.9, C_OURO)
+		match i:
+			0:
+				ellipse(im, o + 12, 12, 3, 3, Color("6e7e4a"))
+			1:
+				rect(im, o + 6, 11, 12, 2, C_OURO)
+				rect(im, o + 6, 11, 12, 1, C_OURO_CLARO)
+			2:
+				divisa.call(7.0)
+				divisa.call(12.0)
+			3:
+				divisa.call(5.0)
+				divisa.call(9.0)
+				divisa.call(13.0)
+			4:
+				divisa.call(3.0)
+				divisa.call(6.5)
+				divisa.call(10.0)
+				arco.call(19.5)
+			5:
+				divisa.call(3.5)
+				divisa.call(6.5)
+				divisa.call(9.5)
+				arco.call(17.0)
+				arco.call(20.5)
+			6:
+				poly(im, PackedVector2Array([Vector2(o + 12, 5), Vector2(o + 19, 18), Vector2(o + 5, 18)]), C_OURO)
+				poly(im, PackedVector2Array([Vector2(o + 12, 9), Vector2(o + 15.5, 16), Vector2(o + 8.5, 16)]), Color("b03028"))
+			7:
+				estrela(im, Vector2(o + 12, 12), 6.0, C_OURO)
+			8:
+				estrela(im, Vector2(o + 8, 12), 4.5, C_OURO)
+				estrela(im, Vector2(o + 16, 12), 4.5, C_OURO)
+			9:
+				estrela(im, Vector2(o + 12, 8), 4.2, C_OURO)
+				estrela(im, Vector2(o + 7.5, 15.5), 4.2, C_OURO)
+				estrela(im, Vector2(o + 16.5, 15.5), 4.2, C_OURO)
+		outline(im, o, 0, 24, 24)
+	salvar(im, "sprites/ui/postos.png")
+
+
+## Medalhas (Progression.MEDAL_ORDER), 32×40 cada: fita listrada em cima e a peça pendurada.
+func _medalhas() -> void:
+	var im := img(160, 40)
+	var fitas := [
+		[Color("b02a26"), Color("f0e6cf")],     # Coração de Aço
+		[Color("26262c"), Color("6a6a74")],     # Sombra
+		[Color("d0a050"), Color("8a5a2a")],     # Estrela do Deserto
+		[Color("e8eef2"), Color("4a7ab0")],     # Estrela do Ártico
+		[Color("3e6a2a"), Color("6a4a2a")],     # Estrela da Floresta
+	]
+	for i in 5:
+		var o := i * 32
+		var f: Array = fitas[i]
+		# fita: listras verticais e a dobra em V embaixo
+		for x in range(9, 23):
+			var cor: Color = f[0] if (x - 9) / 2 % 2 == 0 else f[1]
+			rect(im, o + x, 0, 1, 12, cor)
+			var fundo := 12 + (2 - absi(x - 16) / 3)
+			rect(im, o + x, 12, 1, maxi(fundo - 12, 0), cor)
+		rect(im, o + 9, 0, 14, 1, f[0].lightened(0.25))
+		# argola
+		rect(im, o + 15, 14, 2, 3, C_OURO_ESC)
+		match i:
+			0:
+				ellipse(im, o + 16, 28, 11, 11, Color("8a8e96"))
+				ellipse(im, o + 16, 28, 9.5, 9.5, Color("b4b8c0"))
+				ellipse(im, o + 12.5, 25.5, 3.5, 3.5, Color("c83a30"))
+				ellipse(im, o + 19.5, 25.5, 3.5, 3.5, Color("c83a30"))
+				poly(im, PackedVector2Array([Vector2(o + 9, 26.5), Vector2(o + 23, 26.5), Vector2(o + 16, 35)]), Color("c83a30"))
+				px(im, o + 12, 24, Color("f08070"))
+			1:
+				ellipse(im, o + 16, 28, 11, 11, Color("1a1a20"))
+				ellipse(im, o + 16, 28, 9.5, 9.5, Color("34343e"))
+				ellipse(im, o + 16, 28, 6, 6, Color("8a8a96"))
+				ellipse(im, o + 18.5, 26.5, 5.5, 5.5, Color("34343e"))
+			_:
+				var base: Color = [C_OURO, Color("c8dce8"), Color("b07a3a")][i - 2]
+				ellipse(im, o + 16, 28, 11, 11, base.darkened(0.45))
+				ellipse(im, o + 16, 28, 9.5, 9.5, base.darkened(0.2))
+				estrela(im, Vector2(o + 16, 28.5), 8.5, base.lightened(0.45))
+				px(im, o + 15, 24, Color.WHITE)
+		outline(im, o, 0, 32, 40)
+	salvar(im, "sprites/ui/medalhas.png")

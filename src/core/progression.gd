@@ -15,6 +15,9 @@ const MEDAL_NAMES := {
 	"cenario_floresta": "Estrela da Floresta",
 }
 
+## Ordem de exibição das medalhas (e das células em medalhas.png).
+const MEDAL_ORDER: Array[String] = ["sem_ferimentos", "fantasma", "cenario_deserto", "cenario_artico", "cenario_floresta"]
+
 const MEDAL_DESCRIPTIONS := {
 	"sem_ferimentos": "Cumprir uma missão sem ser ferido.",
 	"fantasma": "Cumprir uma missão sem disparar o alarme.",
@@ -22,6 +25,21 @@ const MEDAL_DESCRIPTIONS := {
 	"cenario_artico": "Cumprir todas as missões do ártico.",
 	"cenario_floresta": "Cumprir todas as missões da floresta.",
 }
+
+
+## Índice do posto em RANKS (0 = Recruta).
+static func rank_index(points: int) -> int:
+	var idx := 0
+	for i in RANKS.size():
+		if points >= RANKS[i][0]:
+			idx = i
+	return idx
+
+
+## Pontos para o próximo posto; -1 no último.
+static func next_rank_points(points: int) -> int:
+	var i := rank_index(points)
+	return RANKS[i + 1][0] if i + 1 < RANKS.size() else -1
 
 
 static func rank_for(points: int) -> String:

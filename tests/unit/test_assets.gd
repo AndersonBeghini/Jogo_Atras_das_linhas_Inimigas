@@ -56,6 +56,8 @@ const REQUIRED := [
 	"res://assets/sprites/ui/paraquedista_perfil.png",
 	"res://assets/sprites/ui/mochila.png",
 	"res://assets/sprites/ui/itens_carga.png",
+	"res://assets/sprites/ui/postos.png",
+	"res://assets/sprites/ui/medalhas.png",
 	"res://assets/sprites/particulas/fumaca.png",
 	"res://assets/sprites/particulas/fogo.png",
 	"res://assets/sprites/particulas/faisca.png",
@@ -101,6 +103,14 @@ func test_backpack_art_sizes():
 	assert_eq(m.get_size(), Vector2i(288, 76))
 	var it := (load("res://assets/sprites/ui/itens_carga.png") as Texture2D).get_image()
 	assert_eq(it.get_size(), Vector2i(200, 16))
+
+
+## Insígnias dos 10 postos (24×24 cada) e as medalhas (32×40 cada), na ordem de MEDAL_ORDER.
+func test_rank_and_medal_art_sizes():
+	var r := (load("res://assets/sprites/ui/postos.png") as Texture2D).get_image()
+	assert_eq(r.get_size(), Vector2i(24 * Progression.RANKS.size(), 24))
+	var m := (load("res://assets/sprites/ui/medalhas.png") as Texture2D).get_image()
+	assert_eq(m.get_size(), Vector2i(32 * Progression.MEDAL_ORDER.size(), 40))
 
 
 func test_soldier_sheet_size():
