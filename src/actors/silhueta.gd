@@ -24,6 +24,7 @@ func follow(src: SoldierAnim) -> void:
 	frame = src.frame
 	flip_h = src.flip_h
 	offset = src.offset
+	material = src.material
 	position = src.position
 	modulate = src.modulate
 	self_modulate.a = ALPHA * src.self_modulate.a

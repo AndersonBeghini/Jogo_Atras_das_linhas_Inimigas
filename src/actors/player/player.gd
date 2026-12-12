@@ -323,6 +323,7 @@ func _update_cover() -> void:
 			break
 	# a bordo (sem colisão) não nada
 	swimming = Terreno.is_river(under) and collision_mask != 0
+	_anim.set_submerged(swimming)
 	if swimming:
 		in_bush = false
 		in_trench = false

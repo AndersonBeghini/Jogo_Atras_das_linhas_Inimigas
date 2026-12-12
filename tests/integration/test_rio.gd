@@ -133,3 +133,32 @@ func test_pouso_fora_do_rio():
 	await wait_physics_frames(2)
 	assert_false(_in_river(m.player))
 	assert_false(m.player.swimming)
+
+
+## Nadando só a cabeça aparece: o desenho desce SINK px e o resto fica abaixo da linha d'água.
+func test_soldado_afunda_ao_nadar():
+	await _make()
+	var a: SoldierAnim = m.player._anim
+	var y0: float = a.offset.y
+	m.player.global_position = Vector2(340, 300)
+	await wait_physics_frames(2)
+	assert_true(a.submerged)
+	assert_eq(a.offset.y, y0 + SoldierAnim.SINK)
+	assert_not_null(a.material, "corta o corpo abaixo da água")
+	assert_true(a.get_node("Ondas").visible)
+	m.player.global_position = Vector2(470, 300)
+	await wait_physics_frames(2)
+	assert_false(a.submerged)
+	assert_eq(a.offset.y, y0)
+	assert_null(a.material)
+	assert_false(a.get_node("Ondas").visible)
+
+
+func test_prisioneiro_afunda_ao_nadar():
+	var out := []
+	await _make(func(lvl: MissionController) -> void:
+		out.append(lvl.add_cell(Vector2(200, 300), 1)))
+	var p: Prisoner = out[0].prisoners[0]
+	p.global_position = Vector2(360, 300)
+	await wait_physics_frames(2)
+	assert_true(p._anim.submerged)

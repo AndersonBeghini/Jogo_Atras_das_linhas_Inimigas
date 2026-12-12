@@ -150,6 +150,7 @@ func _update_cover() -> void:
 			in_bush = true
 			break
 	swimming = Terreno.is_river(under)
+	_anim.set_submerged(swimming)
 	if swimming:
 		in_bush = false
 		in_trench = false

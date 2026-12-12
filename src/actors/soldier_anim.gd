@@ -10,7 +10,23 @@ const FPS := {"idle": 2.0, "walk": 8.0, "run": 12.0, "crawl": 5.0, "shoot": 14.0
 ## dir_index (0=L, sentido horário) -> [coluna desenhada, espelhar]
 const DIR_MAP := [[0, false], [1, false], [2, false], [1, true], [0, true], [3, true], [4, false], [3, false]]
 
+## Nadando: o desenho desce SINK px e só a cabeça (linhas 0–10 do quadro) fica acima da água.
+const SINK := 11.0
+## Linha da água em coordenadas locais com o desenho afundado: o topo do quadro fica em -13.
+const WATER_Y := -2.0
+const WATER_SHADER := """
+shader_type canvas_item;
+uniform float water_y = -2.0;
+varying float local_y;
+void vertex() { local_y = VERTEX.y; }
+void fragment() { if (local_y > water_y) { discard; } }
+"""
+
 static var _frames_cache: Dictionary = {}
+static var _water_mat: ShaderMaterial
+
+## Afundado no rio (só a cabeça aparece).
+var submerged := false
 
 var _state := "idle"
 var _col := 0
@@ -22,6 +38,56 @@ func setup(sheet_path: String) -> void:
 	sprite_frames = _frames_cache[sheet_path]
 	offset = Vector2(0, -FRAME.y / 2)
 	play("idle_0")
+	var r := Ondas.new()
+	r.name = "Ondas"
+	r.visible = false
+	add_child(r)
+
+
+## Liga/desliga o "nado": desce o desenho, corta abaixo da linha d'água e mostra as ondas.
+func set_submerged(on: bool) -> void:
+	if on == submerged:
+		return
+	submerged = on
+	offset.y = -FRAME.y / 2 + (SINK if on else 0.0)
+	if on and _water_mat == null:
+		var sh := Shader.new()
+		sh.code = WATER_SHADER
+		_water_mat = ShaderMaterial.new()
+		_water_mat.shader = sh
+		_water_mat.set_shader_parameter("water_y", WATER_Y)
+	material = _water_mat if on else null
+	get_node("Ondas").visible = on
+
+
+## Ondinhas em volta da cabeça de quem nada.
+class Ondas extends Node2D:
+	const LIGHT := Color(0.85, 0.95, 1.0, 0.75)
+	const DARK := Color(0.05, 0.15, 0.25, 0.35)
+	var _t := 0.0
+
+	func _process(delta: float) -> void:
+		if visible:
+			_t += delta
+			queue_redraw()
+
+	func _ellipse(c: Vector2, r: Vector2, col: Color, w: float) -> void:
+		var pts := PackedVector2Array()
+		for i in 17:
+			var a := TAU * i / 16.0
+			pts.append(c + Vector2(cos(a) * r.x, sin(a) * r.y))
+		draw_polyline(pts, col, w)
+
+	func _draw() -> void:
+		var c := Vector2(0, SoldierAnim.WATER_Y)
+		# sombra da água em volta do pescoço e a espuma na linha d'água
+		_ellipse(c, Vector2(6, 2), DARK, 2.0)
+		_ellipse(c, Vector2(7, 2.5), LIGHT, 1.0)
+		# anel que se abre e some
+		var k := fmod(_t, 1.2) / 1.2
+		var ring := LIGHT
+		ring.a = 0.6 * (1.0 - k)
+		_ellipse(c, Vector2(8 + 6 * k, 3 + 2 * k), ring, 1.0)
 
 
 static func _build(tex: Texture2D) -> SpriteFrames:
