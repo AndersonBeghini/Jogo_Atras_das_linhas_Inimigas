@@ -263,3 +263,9 @@ base em `levels/floresta_comum.gd` (`FlorestaFase`), `.tscn` só com o nó raiz.
   civil), desde que respeitem os anti-objetivos.
 
 ## Retorno do usuário
+
+**2026-12-11: as 4 fases jogadas e aprovadas pelo usuário.** Ajustes pedidos durante o teste, já feitos:
+
+- **Floresta 1:** o jipe ficava preso indo e voltando no mesmo lugar. A causa era a ponte cair com ele em cima. Agora, quando a ponte cai, jipes e civis vão para a margem, como os guardas.
+- **Nado:** o soldado parecia andar sobre a água. Agora só a cabeça fica acima da linha d'água, com ondas em volta. Os prisioneiros também.
+- **Floresta 2:** o vau tinha a mesma cor da água. Agora tem fundo de areia molhada e pedras chatas para pisar. O usuário aprovou.
