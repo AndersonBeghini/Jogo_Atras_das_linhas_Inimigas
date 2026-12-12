@@ -86,11 +86,13 @@ var rng_deserto := RandomNumberGenerator.new()
 var rng_artico := RandomNumberGenerator.new()
 ## Sequência própria da arte da Floresta: não mexe no que já foi aprovado.
 var rng_floresta := RandomNumberGenerator.new()
+## Sequência própria da tela de título.
+var rng_titulo := RandomNumberGenerator.new()
 
 
 func _init() -> void:
 	rng.seed = 1987
-	for d in ["tiles", "sprites/soldados", "sprites/objetos", "sprites/particulas", "sfx", "music", "fonts"]:
+	for d in ["tiles", "sprites/soldados", "sprites/objetos", "sprites/particulas", "sprites/ui", "sfx", "music", "fonts"]:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT + d))
 	gerar_terreno()
 	gerar_soldado("jogador", JOGADOR)
@@ -110,6 +112,7 @@ func _init() -> void:
 	gerar_som_aviao()
 	gerar_som_obturador()
 	gerar_sons_floresta()
+	gerar_titulo()
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		copiar_cc0(args[0])
@@ -2088,3 +2091,360 @@ func copiar_cc0(pasta: String) -> void:
 				c.a = snappedf(c.a, 0.25)
 				im.set_pixel(x, y, Color(1, 1, 1, c.a))
 		salvar(im, "sprites/particulas/" + particulas[src])
+
+
+# ================================================================ tela de título
+## Paleta do entardecer, do alto do céu até o horizonte.
+const CEU := [Color("10142e"), Color("1c1a40"), Color("2e2050"), Color("4a2458"), Color("72284e"),
+	Color("a03442"), Color("c84a38"), Color("e06a36"), Color("f08e42"), Color("f8b25a")]
+const C_SILHUETA := Color("1a1222")
+const C_ARO := Color("f08a40")
+const C_ARO2 := Color("9a3a34")
+const HORIZONTE := 214
+const BAYER := [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+
+
+func gerar_titulo() -> void:
+	var principal := rng
+	rng = rng_titulo
+	rng.seed = 7070
+	_titulo_fundo()
+	_aviao_perfil()
+	_paraquedista_perfil()
+	rng = principal
+
+
+## Preenche o polígono (coordenadas em pixels).
+func poly(im: Image, pts: PackedVector2Array, c: Color) -> void:
+	var r := Rect2(pts[0], Vector2.ZERO)
+	for p in pts:
+		r = r.expand(p)
+	for y in range(floori(r.position.y), ceili(r.end.y) + 1):
+		for x in range(floori(r.position.x), ceili(r.end.x) + 1):
+			if Geometry2D.is_point_in_polygon(Vector2(x + 0.5, y + 0.5), pts):
+				px(im, x, y, c)
+
+
+## Traço grosso: círculos de raio r ao longo do segmento.
+func traco(im: Image, a: Vector2, b: Vector2, r: float, c: Color) -> void:
+	var n := maxi(1, ceili(a.distance_to(b)))
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / n)
+		ellipse(im, p.x, p.y, r, r, c)
+
+
+## Traço que afina de r0 (em a) para r1 (em b).
+func traco_v(im: Image, a: Vector2, b: Vector2, r0: float, r1: float, c: Color) -> void:
+	var n := maxi(1, ceili(a.distance_to(b)))
+	for i in n + 1:
+		var t := float(i) / n
+		var p := a.lerp(b, t)
+		var r := lerpf(r0, r1, t)
+		ellipse(im, p.x, p.y, r, r, c)
+
+
+## Degradê com pontilhado ordenado (Bayer 4×4) entre as cores de `pal`, de y0 a y1.
+func degrade(im: Image, x0: int, y0: int, w: int, y1: int, pal: Array) -> void:
+	for y in range(y0, y1):
+		var t := float(y - y0) / float(y1 - y0) * (pal.size() - 1)
+		var i := mini(int(t), pal.size() - 2)
+		var f := t - i
+		for x in range(x0, x0 + w):
+			var lim: float = (BAYER[y % 4][x % 4] + 0.5) / 16.0
+			im.set_pixel(x, y, pal[i + 1] if f > lim else pal[i])
+
+
+## Linha de relevo: altura por coluna com senos e ruído (para mesas, dunas e cristas).
+func relevo(w: int, base: float, amp: Array, freq: Array, fase: Array, ruido: float) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	out.resize(w)
+	var acc := 0.0
+	for x in w:
+		var h := base
+		for k in amp.size():
+			h += amp[k] * sin(x * freq[k] + fase[k])
+		acc = acc * 0.8 + rng.randf_range(-ruido, ruido)
+		out[x] = h + acc
+	return out
+
+
+func _titulo_fundo() -> void:
+	var W := 640
+	var H := 360
+	var im := img(W, H)
+	degrade(im, 0, 0, W, HORIZONTE, CEU)
+	# estrelas no alto
+	for i in 90:
+		var sx := rng.randi_range(0, W - 1)
+		var sy := rng.randi_range(0, 90)
+		var a := clampf(1.0 - sy / 100.0, 0.2, 1.0) * rng.randf_range(0.4, 1.0)
+		px(im, sx, sy, Color(1, 0.95, 0.85, a))
+		if rng.randf() < 0.08:
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				px(im, sx + d.x, sy + d.y, Color(1, 0.95, 0.85, a * 0.4))
+	# sol se pondo, com halo
+	var sol := Vector2(470, 196)
+	for r in [78, 66, 56]:
+		ellipse(im, sol.x, sol.y, r, r, Color(1, 0.7, 0.35, 0.10))
+	ellipse(im, sol.x, sol.y, 44, 44, Color("f8c060"))
+	ellipse(im, sol.x - 4, sol.y - 6, 36, 36, Color("fcd884"))
+	ellipse(im, sol.x - 8, sol.y - 12, 22, 22, Color("fff0b0"))
+	# faixas de nuvem atravessando o sol e o céu baixo
+	for i in 9:
+		var cy := rng.randi_range(120, 200)
+		var cx := rng.randi_range(-40, W)
+		var cw := rng.randi_range(60, 200)
+		var ch := rng.randi_range(2, 4)
+		rect(im, cx, cy, cw, ch, Color("5a2848"))
+		rect(im, cx + 4, cy - 1, cw - 8, 1, Color("e07a50"))
+		rect(im, cx + 8, cy + ch, cw - 16, 1, Color("3a1a38"))
+	# mesas distantes: cordilheira baixa e três platôs de laterais íngremes
+	var serra := relevo(W, 204.0, [4.0, 2.0], [0.017, 0.06], [0.4, 1.3], 0.4)
+	var platos := [[40, 150, 178.0], [262, 330, 172.0], [560, 660, 182.0]]
+	var mesa := PackedFloat32Array()
+	mesa.resize(W)
+	for x in W:
+		var top := serra[x]
+		for pl in platos:
+			var x0: float = pl[0]
+			var x1: float = pl[1]
+			var alto: float = pl[2]
+			var borda := minf(x - x0, x1 - x)
+			if borda > -14.0:
+				var k := clampf((borda + 14.0) / 14.0, 0.0, 1.0)
+				top = minf(top, lerpf(serra[x], alto + rng.randf_range(-0.5, 0.5), k * k * (3.0 - 2.0 * k)))
+		mesa[x] = top
+		for y in range(int(top), 300):
+			px(im, x, y, Color("4a2440"))
+		px(im, x, int(top), Color("8a3a48"))
+	# estrias verticais nas encostas dos platôs
+	for i in 40:
+		var gx := rng.randi_range(0, W - 1)
+		if mesa[gx] < 196.0:
+			rect(im, gx, int(mesa[gx]) + 3, 1, rng.randi_range(4, 12), Color("3e1e38"))
+	# três fileiras de dunas com cristas pontudas: as do fundo mais claras, as da frente mais escuras;
+	# o lado oposto ao sol (à direita da crista) fica na sombra logo abaixo dela
+	var fileiras := [
+		[228.0, 9.0, 0.019, 0.3, Color("9a4a3a"), Color("6a3032"), Color("e88a5a")],
+		[248.0, 11.0, 0.014, 2.1, Color("7e3a2e"), Color("52242a"), Color("d0784a")],
+		[270.0, 13.0, 0.010, 4.0, Color("5e2a26"), Color("401c22"), Color("b05a3a")],
+	]
+	var duna := PackedFloat32Array()
+	for fl in fileiras:
+		var base: float = fl[0]
+		var amp: float = fl[1]
+		var f: float = fl[2]
+		var ph: float = fl[3]
+		var cor: Color = fl[4]
+		var sombra: Color = fl[5]
+		var aro_c: Color = fl[6]
+		duna.resize(W)
+		for x in W:
+			var r := 1.0 - absf(sin(x * f + ph))
+			duna[x] = base - amp * pow(r, 1.6) - 3.0 * sin(x * f * 2.7 + ph * 1.3)
+		for x in W:
+			var top := int(duna[x])
+			var desce := duna[mini(x + 1, W - 1)] > duna[x]
+			for y in range(top, H):
+				var d := y - top
+				var c := cor
+				var lim: float = (BAYER[y % 4][x % 4] + 0.5) / 16.0
+				if desce and d < 12 and float(d) / 12.0 < 1.0 - lim * 0.6:
+					c = sombra
+				elif d > 10 and clampf((d - 10) / 30.0, 0.0, 1.0) > lim:
+					c = sombra
+				im.set_pixel(x, y, c)
+			if not desce:
+				px(im, x, top, aro_c)
+	for i in 160:
+		var gx := rng.randi_range(0, W - 1)
+		var gy := rng.randi_range(int(duna[gx]) + 2, 298)
+		px(im, gx, gy, Color(0.1, 0.03, 0.03, 0.25))
+	# frente: crista escura onde o soldado está
+	var frente := relevo(W, 318.0, [14.0, 6.0], [0.008, 0.027], [3.6, 0.2], 0.4)
+	for x in W:
+		var top := int(frente[x])
+		for y in range(top, H):
+			var c := Color("2a1620")
+			if y > top + 3:
+				c = Color("1e1018") if (x + y) % 7 != 0 else Color("2a1620")
+			px(im, x, y, c)
+		px(im, x, top, Color("a04a32"))
+		px(im, x, top + 1, Color("5a2828"))
+	# cerca de arame caída à esquerda, em silhueta
+	var postes := [Vector2(40, 0), Vector2(98, 0), Vector2(160, 0), Vector2(226, 0)]
+	for i in postes.size():
+		var x: float = postes[i].x
+		var base := frente[int(x)] + 4.0
+		var incl := (i - 1.5) * 1.6
+		traco(im, Vector2(x, base), Vector2(x + incl, base - 26.0 + i * 3), 1.2, C_SILHUETA)
+		if i > 0:
+			var x0: float = postes[i - 1].x
+			var b0 := frente[int(x0)] + 4.0
+			for fio in [10.0, 20.0]:
+				var a := Vector2(x0 + (i - 2.5) * 1.6 * fio / 26.0, b0 - fio + (i - 1) * 3 * fio / 26.0)
+				var b := Vector2(x + incl * fio / 26.0, base - fio + i * 3 * fio / 26.0)
+				var n := int(a.distance_to(b))
+				for k in n:
+					var p := a.lerp(b, float(k) / n)
+					var sag := sin(PI * k / n) * 4.0
+					px(im, int(p.x), int(p.y + sag), C_SILHUETA)
+					if k % 6 == 0:
+						px(im, int(p.x) - 1, int(p.y + sag) - 1, C_SILHUETA)
+						px(im, int(p.x) + 1, int(p.y + sag) + 1, C_SILHUETA)
+	# o soldado em contraluz, de pé na crista
+	var sold := _soldado_silhueta()
+	var pe := Vector2i(520, int(frente[520]) + 3)
+	im.blend_rect(sold, Rect2i(Vector2i.ZERO, sold.get_size()), pe - Vector2i(60, 168))
+	salvar(im, "sprites/ui/titulo_fundo.png")
+
+
+## Paraquedista de pé, virado para a esquerda, fuzil atravessado no peito, mochila nas costas.
+## Silhueta escura com aro de luz do sol (que fica atrás, à esquerda). Pé em (60, 168).
+func _soldado_silhueta() -> Image:
+	var im := img(120, 172)
+	var c := C_SILHUETA
+	var o := Vector2(60, 168)
+	var P := func(x: float, y: float) -> Vector2: return o + Vector2(x, y)
+	# pernas abertas: coxa grossa, joelho, panturrilha e calça presa no cano da bota
+	traco_v(im, P.call(-8, -74), P.call(-15, -42), 8.0, 6.5, c)
+	traco_v(im, P.call(-15, -42), P.call(-21, -14), 6.5, 5.0, c)
+	traco_v(im, P.call(8, -74), P.call(13, -42), 8.0, 6.5, c)
+	traco_v(im, P.call(13, -42), P.call(19, -14), 6.5, 5.0, c)
+	ellipse(im, o.x - 21, o.y - 14, 6.5, 3.5, c)
+	ellipse(im, o.x + 19, o.y - 14, 6.5, 3.5, c)
+	# bolso na coxa
+	poly(im, PackedVector2Array([P.call(-22, -60), P.call(-15, -62), P.call(-14, -48), P.call(-22, -47)]), c)
+	# botas (bico para a esquerda)
+	poly(im, PackedVector2Array([P.call(-31, 0), P.call(-15, 0), P.call(-15, -11), P.call(-26, -11), P.call(-31, -5)]), c)
+	poly(im, PackedVector2Array([P.call(9, 0), P.call(25, 0), P.call(25, -11), P.call(14, -11), P.call(9, -5)]), c)
+	# tronco em V com cinto e bolsas
+	poly(im, PackedVector2Array([P.call(-16, -72), P.call(16, -72), P.call(24, -114), P.call(14, -122),
+		P.call(-14, -122), P.call(-24, -114)]), c)
+	rect(im, int(o.x) - 17, int(o.y) - 78, 34, 6, c)
+	for bx in [-18, -6, 6]:
+		rect(im, int(o.x) + bx, int(o.y) - 80, 8, 8, c)
+	# mochila do paraquedas, aparecendo atrás do ombro direito
+	poly(im, PackedVector2Array([P.call(18, -124), P.call(30, -121), P.call(32, -86), P.call(20, -84)]), c)
+	# ombros, pescoço, cabeça e capacete
+	ellipse(im, o.x - 20, o.y - 114, 8, 7, c)
+	ellipse(im, o.x + 20, o.y - 114, 8, 7, c)
+	rect(im, int(o.x) - 5, int(o.y) - 128, 9, 9, c)
+	ellipse(im, o.x - 3, o.y - 131, 8, 9, c)
+	ellipse(im, o.x - 1, o.y - 138, 12, 8, c)
+	rect(im, int(o.x) - 14, int(o.y) - 137, 27, 2, c)
+	# fuzil atravessado: coronha na cintura à direita, cano para o alto à esquerda
+	traco(im, P.call(14, -84), P.call(-28, -150), 2.0, c)
+	traco(im, P.call(14, -84), P.call(19, -76), 3.5, c)
+	poly(im, PackedVector2Array([P.call(-6, -114), P.call(-1, -110), P.call(-6, -100), P.call(-11, -104)]), c)
+	traco(im, P.call(-28, -150), P.call(-31, -155), 0.8, c)
+	# braços: o esquerdo segura a telha, o direito o punho
+	traco_v(im, P.call(-21, -112), P.call(-27, -98), 5.0, 4.5, c)
+	traco_v(im, P.call(-27, -98), P.call(-15, -124), 4.5, 3.5, c)
+	traco_v(im, P.call(21, -112), P.call(25, -96), 5.0, 4.5, c)
+	traco_v(im, P.call(25, -96), P.call(9, -92), 4.5, 3.5, c)
+	# aro de luz: borda virada para o sol (esquerda e alto)
+	var aro: Array[Vector2i] = []
+	var aro2: Array[Vector2i] = []
+	for y in im.get_height():
+		for x in im.get_width():
+			if im.get_pixel(x, y).a < 0.5:
+				continue
+			var l := x == 0 or im.get_pixel(x - 1, y).a < 0.5
+			var u := y == 0 or im.get_pixel(x, y - 1).a < 0.5
+			var ul := x == 0 or y == 0 or im.get_pixel(x - 1, y - 1).a < 0.5
+			if l or (u and ul):
+				aro.append(Vector2i(x, y))
+			elif x > 1 and im.get_pixel(x - 2, y).a < 0.5:
+				aro2.append(Vector2i(x, y))
+	for p in aro:
+		im.set_pixel(p.x, p.y, C_ARO)
+	for p in aro2:
+		im.set_pixel(p.x, p.y, C_ARO2)
+	# dobras do uniforme e a alça do capacete, quase invisíveis
+	for k in 5:
+		px(im, int(o.x) - 10 + k * 5, int(o.y) - 96 + (k % 2) * 4, Color("2c2036"))
+	traco(im, P.call(-9, -134), P.call(-6, -124), 0.5, Color("2c2036"))
+	return im
+
+
+## Avião de transporte bimotor de perfil, nariz para a esquerda: asa alta, motor sob a asa,
+## cauda alta e a porta lateral aberta (luz vermelha de salto).
+func _aviao_perfil() -> void:
+	var im := img(96, 32)
+	var c := Color("221828")
+	var c2 := Color("34263a")
+	# fuselagem gorda com o nariz arredondado e a cauda subindo
+	poly(im, PackedVector2Array([Vector2(8, 14), Vector2(14, 11), Vector2(64, 11), Vector2(82, 5), Vector2(91, 4),
+		Vector2(90, 13), Vector2(76, 19), Vector2(58, 23), Vector2(14, 23), Vector2(8, 19)]), c)
+	ellipse(im, 9.5, 17, 4.5, 5, c)
+	# leme e estabilizador
+	poly(im, PackedVector2Array([Vector2(80, 6), Vector2(86, 1), Vector2(92, 1), Vector2(91, 6)]), c)
+	rect(im, 76, 14, 18, 2, c2)
+	# asa alta e o motor pendurado nela, com a hélice girando à frente
+	rect(im, 28, 8, 32, 3, c)
+	rect(im, 30, 7, 26, 1, c2)
+	ellipse(im, 34, 12, 8, 2.5, c2)
+	rect(im, 25, 11, 3, 2, c2)
+	for y in range(5, 19):
+		px(im, 23, y, Color(0.55, 0.45, 0.5, 0.45))
+	# janelinhas, cabine e a porta aberta
+	for wx in range(22, 56, 6):
+		px(im, wx, 15, Color("3e3048"))
+	rect(im, 9, 13, 4, 2, Color("5a4a66"))
+	rect(im, 60, 14, 5, 8, Color("8a2a22"))
+	rect(im, 61, 15, 3, 6, Color("d04a32"))
+	px(im, 91, 2, Color("f05040"))
+	# aro do sol, que já se pôs: luz de baixo
+	for x in 96:
+		for y in range(31, 0, -1):
+			if im.get_pixel(x, y).a > 0.5:
+				if im.get_pixel(x, y) == c or im.get_pixel(x, y) == c2:
+					im.set_pixel(x, y, Color("8a3a40"))
+				break
+	salvar(im, "sprites/ui/aviao_perfil.png")
+
+
+## Paraquedista descendo, de perfil: 2 quadros de 32×48 (balanço para um lado e para o outro).
+func _paraquedista_perfil() -> void:
+	var im := img(64, 48)
+	var velame := Color("3a2a3a")
+	var velame_luz := Color("c86a48")
+	var corpo := C_SILHUETA
+	for fr in 2:
+		var ox := fr * 32
+		var lean := -2 if fr == 0 else 2
+		# velame em cúpula, com gomos
+		for y in range(2, 15):
+			var t := float(y - 2) / 12.0
+			var half := 14.0 * sqrt(1.0 - (1.0 - t) * (1.0 - t))
+			for x in range(int(16 - half), int(16 + half) + 1):
+				px(im, ox + x, y, velame)
+		for k in [-8, -3, 3, 8]:
+			for y in range(4, 15):
+				px(im, ox + 16 + k, y, Color("2a1e2c"))
+		for x in range(4, 28):
+			px(im, ox + x, 14, Color("1e1620"))
+		# borda de cima iluminada pelo sol
+		for x in range(3, 30):
+			for y in range(2, 15):
+				if im.get_pixel(ox + x, y).a > 0.5:
+					im.set_pixel(ox + x, y, velame_luz)
+					break
+		# cordas até o soldado
+		var harness := Vector2(16 + lean, 32)
+		for sx in [4, 10, 22, 28]:
+			var a := Vector2(sx, 14)
+			var n := int(a.distance_to(harness))
+			for i in n:
+				var p := a.lerp(harness, float(i) / n)
+				px(im, ox + int(p.x), int(p.y), Color(0.12, 0.08, 0.12, 0.8))
+		# soldado pendurado
+		var hx := ox + 16 + lean
+		ellipse(im, hx, 31, 2.5, 2.5, corpo)
+		rect(im, hx - 2, 33, 5, 7, corpo)
+		rect(im, hx - 2, 40, 2, 6, corpo)
+		rect(im, hx + 1, 40, 2, 5, corpo)
+		rect(im, hx - 4, 34, 2, 4, corpo)
+		rect(im, hx + 3, 34, 2, 4, corpo)
+	salvar(im, "sprites/ui/paraquedista_perfil.png")

@@ -51,6 +51,9 @@ const REQUIRED := [
 	"res://assets/sprites/soldados/piloto.png",
 	"res://assets/sfx/bracada.wav",
 	"res://assets/sfx/grito.wav",
+	"res://assets/sprites/ui/titulo_fundo.png",
+	"res://assets/sprites/ui/aviao_perfil.png",
+	"res://assets/sprites/ui/paraquedista_perfil.png",
 	"res://assets/sprites/particulas/fumaca.png",
 	"res://assets/sprites/particulas/fogo.png",
 	"res://assets/sprites/particulas/faisca.png",
@@ -75,6 +78,19 @@ const REQUIRED := [
 func test_required_assets_exist():
 	for p in REQUIRED:
 		assert_true(ResourceLoader.exists(p), p)
+
+
+## Tela de título: fundo do tamanho da tela; avião de perfil e paraquedista (2 quadros) com transparência.
+func test_title_art_sizes():
+	var bg := (load("res://assets/sprites/ui/titulo_fundo.png") as Texture2D).get_image()
+	assert_eq(bg.get_size(), Vector2i(640, 360))
+	assert_eq(bg.get_pixel(0, 0).a, 1.0, "fundo opaco")
+	var av := (load("res://assets/sprites/ui/aviao_perfil.png") as Texture2D).get_image()
+	assert_eq(av.get_size(), Vector2i(96, 32))
+	assert_eq(av.get_pixel(0, 0).a, 0.0)
+	var pq := (load("res://assets/sprites/ui/paraquedista_perfil.png") as Texture2D).get_image()
+	assert_eq(pq.get_size(), Vector2i(64, 48))
+	assert_eq(pq.get_pixel(0, 0).a, 0.0)
 
 
 func test_soldier_sheet_size():

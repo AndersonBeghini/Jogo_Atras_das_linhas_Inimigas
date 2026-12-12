@@ -78,6 +78,25 @@ func test_screens_build_without_errors():
 		await wait_process_frames(1)
 
 
+## Tela de título ilustrada: fundo pintado, avião cruzando, paraquedistas descendo e o menu.
+func test_title_scene():
+	var t: Control = load("res://src/ui/title.tscn").instantiate()
+	add_child_autofree(t)
+	await wait_process_frames(2)
+	var bg: TextureRect = t.get_node("Fundo")
+	assert_eq(bg.texture.get_size(), Vector2(640, 360))
+	var plane: Sprite2D = t.get_node("Aviao")
+	var x0 := plane.position.x
+	assert_gt(t.get_node("Paraquedistas").get_child_count(), 0)
+	await wait_process_frames(10)
+	assert_ne(plane.position.x, x0, "o avião anda")
+	var labels := _labels(t)
+	assert_has(labels, "ATRÁS DAS LINHAS")
+	assert_has(labels, "INIMIGAS")
+	for b in ["Jogar", "Opções", "Créditos", "Sair"]:
+		assert_eq(t.find_children("*", "Button", true, false).filter(func(x): return x.text == b).size(), 1, b)
+
+
 func test_briefing_sets_pod_order_without_map_marks():
 	Game.current = Game.create_career("Pods", Difficulty.Level.VETERANO)
 	Game.choose_mission(MissionCatalog.get_def("deserto_1"))
