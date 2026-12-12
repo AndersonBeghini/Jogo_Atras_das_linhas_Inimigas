@@ -54,6 +54,8 @@ const REQUIRED := [
 	"res://assets/sprites/ui/titulo_fundo.png",
 	"res://assets/sprites/ui/aviao_perfil.png",
 	"res://assets/sprites/ui/paraquedista_perfil.png",
+	"res://assets/sprites/ui/mochila.png",
+	"res://assets/sprites/ui/itens_carga.png",
 	"res://assets/sprites/particulas/fumaca.png",
 	"res://assets/sprites/particulas/fogo.png",
 	"res://assets/sprites/particulas/faisca.png",
@@ -91,6 +93,14 @@ func test_title_art_sizes():
 	var pq := (load("res://assets/sprites/ui/paraquedista_perfil.png") as Texture2D).get_image()
 	assert_eq(pq.get_size(), Vector2i(64, 48))
 	assert_eq(pq.get_pixel(0, 0).a, 0.0)
+
+
+## Mochila aberta (288×76) e os 5 ícones da carga em células de 40×16.
+func test_backpack_art_sizes():
+	var m := (load("res://assets/sprites/ui/mochila.png") as Texture2D).get_image()
+	assert_eq(m.get_size(), Vector2i(288, 76))
+	var it := (load("res://assets/sprites/ui/itens_carga.png") as Texture2D).get_image()
+	assert_eq(it.get_size(), Vector2i(200, 16))
 
 
 func test_soldier_sheet_size():

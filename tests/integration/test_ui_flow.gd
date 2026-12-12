@@ -147,6 +147,24 @@ func _briefing(id: String):
 	return b
 
 
+## A mochila desenhada mostra um ícone por item escolhido, dentro do compartimento.
+func test_briefing_backpack_shows_items():
+	var b = await _briefing("deserto_1")
+	var bag: BackpackView = b.get_node("Mochila")
+	var total := 0
+	for k in Game.loadout.counts:
+		total += int(Game.loadout.counts[k])
+	assert_eq(bag.placed().size(), total)
+	for p in bag.placed():
+		assert_true(BackpackView.INTERIOR.encloses(p.rect), "dentro da mochila: %s" % p.rect)
+	b._change(&"rockets", 1)
+	assert_eq(bag.placed().size(), total + 1)
+	assert_eq(bag.placed().filter(func(p): return p.item == &"rockets").size(), 2)
+	assert_true(bag.over, "12 de capacidade: o foguete a mais passa do peso")
+	b._change(&"rockets", -1)
+	assert_false(bag.over)
+
+
 func test_briefing_desert_3_marks_cell():
 	var b = await _briefing("deserto_3")
 	assert_true(b._data.has_kind(&"cela"))

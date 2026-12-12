@@ -65,6 +65,8 @@ ferramentas/godot/Godot_v4.7.2-stable_win64.exe --path . -e   # editor
 
 **Tela de título** (`src/ui/title.gd`): sobrescreve `Screen._background` com `assets/sprites/ui/titulo_fundo.png` (640×360, entardecer no deserto com o paraquedista em contraluz, desenhado em `_titulo_fundo`/`_soldado_silhueta` com os helpers `poly`, `traco`, `traco_v`, `degrade` e `relevo`). O avião de perfil (`aviao_perfil.png`) cruza o céu e lança paraquedistas (`paraquedista_perfil.png`, 2 quadros) só entre `DROP_MIN_X` e `DROP_MAX_X`, para ninguém passar na frente do soldado pintado. O nome usa letras cromadas: três `Label`s (sombra, contorno e o texto com o shader `CHROME_SHADER`).
 
+**Mochila no planejamento** (`src/ui/backpack_view.gd`, `BackpackView`, nó "Mochila" do briefing): desenha `mochila.png` (288×76) com o compartimento dividido em espaços, um por unidade de capacidade. Cada item ocupa `Loadout.COST` espaços, com o ícone de `itens_carga.png` (células de 40×16 na ordem de `Loadout.ORDER`, larguras em `ICON_W`) no meio. Com peso demais, os espaços excedentes ficam vermelhos. A carga e os avisos ficam escritos sobre a mochila (`show_load`), e a lista de itens tem os mesmos ícones.
+
 **Telas também em código**: `src/ui/*.gd` estendem `Screen` e usam o tema de `tema.gd`. Navegação por `Router.go(&"nome")`, com os nomes listados em `router.gd` `SCREENS`.
 
 **Física e grupos.** Camadas: 1 mundo, 2 atores, 3 oclusão da visão (bit 4), 4 projéteis (8), 5 áreas (16). Camada 6 (bit 32): rio fundo, só para inimigos e jipes. Grupos usados no código: `player`, `enemy`, `damageable`, `destructible`, `noise_bus`, `terreno`, `bush`, `objective`, `supply_pod`, `camera_shake`, `prisoner`, `civilian`, `casa`.

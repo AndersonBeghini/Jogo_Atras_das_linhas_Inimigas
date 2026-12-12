@@ -2,9 +2,14 @@ extends Screen
 ## Briefing e planejamento: texto da missão, carga, conteúdo e ordem das cápsulas e rota do avião.
 
 const ITEM_LABELS := {
-	&"rifle_mag": "Carregador (30 balas)", &"grenades": "Granada", &"time_bombs": "Explosivo de tempo",
+	&"rifle_mag": "Carregador", &"grenades": "Granada", &"time_bombs": "Explosivo",
 	&"rockets": "Foguete", &"medkits": "Kit médico",
 }
+const ITEM_TIPS := {
+	&"rifle_mag": "Carregador de 30 balas", &"grenades": "Granada de mão", &"time_bombs": "Explosivo de tempo",
+	&"rockets": "Foguete (lançador)", &"medkits": "Kit médico",
+}
+const ICONS := preload("res://assets/sprites/ui/itens_carga.png")
 
 var _def: MissionDef
 var _map: Control
@@ -16,8 +21,7 @@ var _extraction := Vector2.ZERO
 var _pods: Array = []           # PodKit.Kit na ordem de lançamento
 var _route: FlightPath
 var _counts: Dictionary = {}
-var _cap_label: Label
-var _warn: Label
+var _bag: BackpackView
 var _jump: Button
 var _route_label: Label
 var _pod_btns: Array[Button] = []
@@ -39,7 +43,7 @@ func _build() -> void:
 	t.add_theme_font_size_override("font_size", fs)
 	t.position = Vector2(12, 6)
 	add_child(t)
-	var left := panel(Vector2(12, 36), Vector2(290, 150))
+	var left := panel(Vector2(12, 36), Vector2(290, 100))
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	left.add_child(scroll)
@@ -50,15 +54,29 @@ func _build() -> void:
 	var limit := Difficulty.time_limit(_def.time_limit_s, lv)
 	var info := "Sem limite de tempo." if _def.time_limit_s <= 0.0 else "Tempo: %d:%02d · Dificuldade: %s" % [int(limit) / 60, int(limit) % 60, Difficulty.display_name(lv)]
 	var il := Tema.label(info, 16, Tema.C_DESTAQUE)
-	il.position = Vector2(14, 190)
+	il.position = Vector2(14, 140)
 	add_child(il)
-	var lp := panel(Vector2(12, 210), Vector2(290, 114))
+	# a mochila desenhada com os itens dentro, e a lista para tirar e pôr
+	_bag = BackpackView.new()
+	_bag.name = "Mochila"
+	_bag.position = Vector2(13, 158)
+	add_child(_bag)
+	var lp := panel(Vector2(12, 236), Vector2(290, 118))
 	var lvb := vbox(lp, 1)
 	_counts = game().loadout.counts
 	for item in Loadout.ORDER:
 		var row := hbox(lvb, 4)
+		row.tooltip_text = ITEM_TIPS[item]
+		var icon := TextureRect.new()
+		var at := AtlasTexture.new()
+		at.atlas = ICONS
+		at.region = Rect2(Loadout.ORDER.find(item) * 40, 0, BackpackView.ICON_W[item], 16)
+		icon.texture = at
+		icon.custom_minimum_size = Vector2(40, 16)
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		row.add_child(icon)
 		var name_l := Tema.label("%s (%d)" % [ITEM_LABELS[item], Loadout.COST[item]], 16)
-		name_l.custom_minimum_size = Vector2(170, 0)
+		name_l.custom_minimum_size = Vector2(128, 0)
 		row.add_child(name_l)
 		var minus := Tema.button("-", _change.bind(item, -1))
 		row.add_child(minus)
@@ -68,12 +86,6 @@ func _build() -> void:
 		cnt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		row.add_child(cnt)
 		row.add_child(Tema.button("+", _change.bind(item, 1)))
-	_cap_label = Tema.label("", 16)
-	_cap_label.position = Vector2(14, 326)
-	add_child(_cap_label)
-	_warn = Tema.label("", 16, Tema.C_PERIGO)
-	_warn.position = Vector2(14, 342)
-	add_child(_warn)
 	# coluna direita: mapa + cápsulas
 	var mp := panel(Vector2(310, 6), Vector2(322, 212))
 	_map = Control.new()
@@ -138,12 +150,10 @@ func _refresh() -> void:
 		var n := find_child("n_" + str(item), true, false)
 		if n:
 			n.text = str(_counts[item])
-	_cap_label.text = "Carga: %d / %d" % [lo.used_capacity(), cap]
-	_cap_label.add_theme_color_override("font_color", Tema.C_PERIGO if not lo.fits(cap) else Tema.C_TEXTO)
 	var w := lo.warnings(_def.objective_type, _def.bombs_needed)
 	if not lo.fits(cap):
 		w.append("Peso demais! Tire alguma coisa.")
-	_warn.text = " ".join(w)
+	_bag.show_load(_counts, lo.used_capacity(), cap, w)
 	_jump.disabled = not lo.fits(cap)
 	for i in _pod_btns.size():
 		_pod_btns[i].text = "Cápsula %d: %s" % [i + 1, PodKit.display_name(_pods[i])]

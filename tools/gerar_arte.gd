@@ -2111,6 +2111,8 @@ func gerar_titulo() -> void:
 	_titulo_fundo()
 	_aviao_perfil()
 	_paraquedista_perfil()
+	_mochila()
+	_itens_carga()
 	rng = principal
 
 
@@ -2448,3 +2450,116 @@ func _paraquedista_perfil() -> void:
 		rect(im, hx - 4, 34, 2, 4, corpo)
 		rect(im, hx + 3, 34, 2, 4, corpo)
 	salvar(im, "sprites/ui/paraquedista_perfil.png")
+
+
+## Mochila aberta vista de cima, deitada (288×76): lona verde-oliva, aba aberta em cima, alças com
+## fivelas, bolsos nas pontas e o compartimento escuro (24, 14)–(264, 62) onde os itens aparecem.
+func _mochila() -> void:
+	var im := img(288, 76)
+	var lona := Color("5a6a3a")
+	var lona_esc := Color("44522c")
+	var lona_clara := Color("72844a")
+	var costura := Color("2e3820")
+	# sombra no chão
+	ellipse(im, 146, 70, 136, 6, C_SOMBRA)
+	# bolsos laterais
+	for bx in [12, 276]:
+		ellipse(im, bx, 40, 12, 22, lona_esc)
+		ellipse(im, bx, 38, 10, 19, lona)
+		rect(im, bx - 8, 30, 16, 1, costura)
+	# corpo estufado, com as pontas arredondadas
+	rect(im, 30, 8, 228, 60, lona_esc)
+	ellipse(im, 30, 38, 20, 30, lona_esc)
+	ellipse(im, 258, 38, 20, 30, lona_esc)
+	rect(im, 30, 9, 228, 57, lona)
+	ellipse(im, 30, 38, 18, 28.5, lona)
+	ellipse(im, 258, 38, 18, 28.5, lona)
+	speckle(im, 26, 10, 236, 55, [lona_esc, lona_clara], 240)
+	# aba aberta, dobrada para trás
+	poly(im, PackedVector2Array([Vector2(44, 0), Vector2(244, 0), Vector2(258, 10), Vector2(30, 10)]), lona_clara)
+	rect(im, 30, 9, 228, 1, costura)
+	for x in range(46, 242, 6):
+		px(im, x, 3, lona)
+	# compartimento
+	rect(im, 23, 12, 242, 52, costura)
+	rect(im, 22, 13, 244, 50, costura)
+	rect(im, 24, 14, 240, 48, Color("1e2416"))
+	speckle(im, 24, 14, 240, 48, [Color("262e1c"), Color("181d12")], 120)
+	rect(im, 24, 14, 240, 2, Color("12160c"))
+	# alças com fivelas, por cima da lona (fora do compartimento)
+	for sx in [44, 236]:
+		rect(im, sx, 62, 10, 12, Color("3a4426"))
+		rect(im, sx + 1, 62, 1, 12, lona_clara)
+		rect(im, sx - 1, 66, 12, 4, Color("8a8a7a"))
+		rect(im, sx + 1, 67, 8, 2, Color("3a4426"))
+	# costura em volta
+	for x in range(16, 272, 4):
+		px(im, x, 10, costura)
+		px(im, x, 65, costura)
+	outline(im, 0, 0, 288, 76)
+	salvar(im, "sprites/ui/mochila.png")
+
+
+## Ícones da carga, um por célula de 40×16, na ordem de Loadout.ORDER:
+## carregador (8 px), granada (12), explosivo de tempo (20), foguete (40), kit médico (16).
+func _itens_carga() -> void:
+	var im := img(200, 16)
+	# carregador curvo com as balas aparecendo
+	var o := 0
+	for y in range(3, 15):
+		var dx := int((y - 3) * 0.25)
+		rect(im, o + 1 + dx, y, 5, 1, Color("3a3a3e"))
+		px(im, o + 1 + dx, y, Color("56565c"))
+	rect(im, o + 2, 1, 3, 2, Color("d0a040"))
+	px(im, o + 3, 0, Color("f0d070"))
+	rect(im, o + 3, 14, 5, 2, Color("2a2a2e"))
+	outline(im, o, 0, 40, 16)
+	# granada: corpo oliva quadriculado, alavanca e argola
+	o = 40
+	ellipse(im, o + 6, 10, 5, 5.5, Color("4e5a32"))
+	for k in [7, 10, 13]:
+		rect(im, o + 2, k, 9, 1, Color("3a4424"))
+	rect(im, o + 6, 5, 1, 10, Color("3a4424"))
+	ellipse(im, o + 4.5, 8.5, 1.5, 1.5, Color("6e7c48"))
+	rect(im, o + 4, 2, 4, 3, Color("8a8a7a"))
+	rect(im, o + 8, 3, 2, 7, Color("a0a090"))
+	ellipse(im, o + 3, 2.5, 2, 2, Color(0, 0, 0, 0))
+	px(im, o + 1, 2, Color("c0c0b0"))
+	px(im, o + 2, 1, Color("c0c0b0"))
+	px(im, o + 2, 3, Color("c0c0b0"))
+	outline(im, o, 0, 40, 16)
+	# explosivo de tempo: tijolo de carga, fita, relógio digital e fios
+	o = 80
+	rect(im, o + 1, 5, 18, 10, Color("b8a070"))
+	rect(im, o + 1, 5, 18, 1, Color("d8c090"))
+	rect(im, o + 1, 13, 18, 2, Color("8a7450"))
+	rect(im, o + 5, 5, 2, 10, Color("4a4a40"))
+	rect(im, o + 13, 5, 2, 10, Color("4a4a40"))
+	rect(im, o + 7, 2, 6, 5, Color("2a2a2a"))
+	rect(im, o + 8, 3, 4, 2, Color("e03a2a"))
+	px(im, o + 6, 3, Color("d03030"))
+	px(im, o + 5, 4, Color("d03030"))
+	px(im, o + 14, 3, Color("3060d0"))
+	px(im, o + 15, 4, Color("3060d0"))
+	outline(im, o, 0, 40, 16)
+	# foguete: tubo lançador oliva com tampas, mira e alça
+	o = 120
+	rect(im, o + 1, 5, 37, 7, Color("4e5a32"))
+	rect(im, o + 1, 6, 37, 1, Color("6e7c48"))
+	rect(im, o + 1, 10, 37, 2, Color("3a4424"))
+	rect(im, o + 0, 4, 3, 9, Color("2e3420"))
+	rect(im, o + 36, 4, 3, 9, Color("2e3420"))
+	rect(im, o + 14, 2, 4, 3, Color("2a2a2a"))
+	rect(im, o + 22, 12, 2, 3, Color("2a2a2a"))
+	rect(im, o + 6, 7, 8, 1, Color("e0d0a0"))
+	outline(im, o, 0, 40, 16)
+	# kit médico: estojo oliva claro com a cruz vermelha
+	o = 160
+	rect(im, o + 1, 4, 14, 11, Color("c8c4b0"))
+	rect(im, o + 1, 4, 14, 1, Color("e8e4d0"))
+	rect(im, o + 1, 13, 14, 2, Color("9a9682"))
+	rect(im, o + 6, 1, 4, 3, Color("6a6650"))
+	rect(im, o + 7, 6, 2, 7, Color("c83228"))
+	rect(im, o + 5, 8, 6, 3, Color("c83228"))
+	outline(im, o, 0, 40, 16)
+	salvar(im, "sprites/ui/itens_carga.png")
