@@ -11,6 +11,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Instruções de jogo e controles: `LEIA-ME.md`.
 
 Repositório público: https://github.com/AndersonBeghini/Jogo_Atras_das_linhas_Inimigas (`origin`, branch `main`). Os commits usam o e-mail privado do GitHub (`307797018+AndersonBeghini@users.noreply.github.com`, no `git config` local); não publique dados pessoais nem a foto original.
+- **Releases:** o `.exe` sai como zip (`.exe`, os dois `.bat` de `build/windows/`, `LEIA-ME.md`, `CREDITOS.md`) numa Release do GitHub com tag `vX.Y.Z` (a `v1.0.0` foi publicada em 2026-12-15). Rode `dev/exportar.ps1` antes, monte o zip em `Temporarios/release/` e crie com `gh release create` (o `gh` não tem login próprio: use a credencial do git como `GH_TOKEN`, com autorização do usuário).
 
 ## Comandos (PowerShell, a partir da raiz)
 
