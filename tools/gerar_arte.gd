@@ -2702,9 +2702,14 @@ const FOTO_SILHUETA := [Vector2(0, 811), Vector2(0, 330), Vector2(60, 285), Vect
 ## reduzidas a 14 cores com contorno escuro, e atrás delas a usina desenhada.
 ## Não usa sorteio: não mexe nos outros desenhos.
 func _foto_familia() -> void:
-	var src := Image.load_from_file(ProjectSettings.globalize_path("res://arte_fonte/foto_familia.jpg"))
+	# a foto original é particular e não está no repositório: sem ela, o PNG já gerado fica
+	var caminho := ProjectSettings.globalize_path("res://arte_fonte/foto_familia.jpg")
+	if not FileAccess.file_exists(caminho):
+		print("Sem arte_fonte/foto_familia.jpg: mantido o foto_familia.png atual")
+		return
+	var src := Image.load_from_file(caminho)
 	if src == null:
-		push_error("Falta arte_fonte/foto_familia.jpg")
+		push_error("Não foi possível ler arte_fonte/foto_familia.jpg")
 		return
 	src.convert(Image.FORMAT_RGBA8)
 	# recorte quadrado de cima: a parte de baixo da foto é só camiseta

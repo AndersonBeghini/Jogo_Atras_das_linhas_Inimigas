@@ -6,7 +6,7 @@ O jogo Atrás das Linhas Inimigas é inspirado no jogo Airborne Ranger, da Micro
 
 Dedico este jogo ao meu filho mais novo, Anthony, que gosta muito de jogos 2D e está se interessando pela informática!
 
-A tela de créditos mostra uma foto nossa convertida em pixel art (`arte_fonte/foto_familia.jpg` → `assets/sprites/ui/foto_familia.png`, pelo gerador de arte).
+A tela de créditos mostra uma foto nossa convertida em pixel art (`assets/sprites/ui/foto_familia.png`, feita pelo gerador de arte a partir de uma foto particular que não está no repositório).
 
 ## Arte e música originais do projeto
 

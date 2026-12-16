@@ -10,6 +10,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Design aprovado e retorno de testes do usuário: `docs/superpowers/specs/2026-12-07-jogo-comando-paraquedista-design.md` (a seção "Retorno do Marco 1" guia o Marco 2: perspectiva 3/4, mapa em F2 etc.). Plano do Marco 1: `docs/superpowers/plans/2026-12-07-fatia-vertical.md`.
 - Instruções de jogo e controles: `LEIA-ME.md`.
 
+Repositório público: https://github.com/AndersonBeghini/Jogo_Atras_das_linhas_Inimigas (`origin`, branch `main`). Os commits usam o e-mail privado do GitHub (`307797018+AndersonBeghini@users.noreply.github.com`, no `git config` local); não publique dados pessoais nem a foto original.
+
 ## Comandos (PowerShell, a partir da raiz)
 
 ```powershell
@@ -69,7 +71,7 @@ ferramentas/godot/Godot_v4.7.2-stable_win64.exe --path . -e   # editor
 
 **Ficha do soldado** (`src/ui/career_card.gd`, `CareerCard`, nó "Ficha" da tela de carreiras): clicar numa carreira (`_pick`) abre a ficha, e "Jogar com este soldado" segue para as missões. A ficha mostra a insígnia do posto (`postos.png`, 24×24 por posto na ordem de `Progression.RANKS`), uma barra até a próxima promoção (`Progression.rank_index`/`next_rank_points`), a escada dos postos e as medalhas (`medalhas.png`, 32×40 cada, na ordem de `Progression.MEDAL_ORDER`). O que ainda não foi conquistado aparece escuro. Uma medalha nova precisa entrar em `MEDAL_ORDER` e ganhar desenho em `_medalhas`.
 
-**Créditos** (`src/ui/credits.gd`): no topo, a dedicatória do autor (`Textos.DEDICATION`) ao lado da foto dele com o filho em pixel art (`foto_familia.png`, 112×112, mostrada em 2× com filtro nearest, legenda `DEDICATION_CAPTION`); abaixo, "Como o jogo foi feito" (`Textos.CREDITS`, mesmo conteúdo de `CREDITOS.md`). A foto vem de `arte_fonte/foto_familia.jpg` (pasta com `.gdignore`, não entra no `.exe`): `_foto_familia` no gerador recorta o quadrado de cima, reduz, pinta as pessoas (polígono `FOTO_SILHUETA`, em pixels da foto original) com 14 cores por k-means e contorno escuro, e desenha a usina atrás (`_foto_cenario`). Não usa sorteio.
+**Créditos** (`src/ui/credits.gd`): no topo, a dedicatória do autor (`Textos.DEDICATION`) ao lado da foto dele com o filho em pixel art (`foto_familia.png`, 112×112, mostrada em 2× com filtro nearest, legenda `DEDICATION_CAPTION`); abaixo, "Como o jogo foi feito" (`Textos.CREDITS`, mesmo conteúdo de `CREDITOS.md`). A foto vem de `arte_fonte/foto_familia.jpg` (pasta com `.gdignore`, não entra no `.exe`). Ela é particular: está no `.gitignore` e foi retirada do histórico, porque o repositório é público. Sem ela, o gerador mantém o PNG atual. `_foto_familia` no gerador recorta o quadrado de cima, reduz, pinta as pessoas (polígono `FOTO_SILHUETA`, em pixels da foto original) com 14 cores por k-means e contorno escuro, e desenha a usina atrás (`_foto_cenario`). Não usa sorteio.
 
 **Telas também em código**: `src/ui/*.gd` estendem `Screen` e usam o tema de `tema.gd`. Navegação por `Router.go(&"nome")`, com os nomes listados em `router.gd` `SCREENS`.
 
